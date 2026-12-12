@@ -18,7 +18,7 @@ metadata:
   category: process
 license: MIT
 compatibility: >-
-  The doctrine is language- and stack-agnostic and needs no runtime. The shipped detectors
+  The doctrine is stack-agnostic and needs no runtime. The shipped detectors
   `references/check-identifier-locale.py` and `references/check-prose-locale.py` need Python 3.9+
   and no third-party package; they tokenize Python, Lua, JavaScript, TypeScript, C#, Rust, SQL,
   YAML, JSON and Bash (the prose one also Markdown) and report any other file type as skipped. The
