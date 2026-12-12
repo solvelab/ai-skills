@@ -9,7 +9,7 @@ description: >-
   variant use openspec-drivezone.
 metadata:
   author: solvelab
-  version: 1.1.2
+  version: 1.1.3
   category: process
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
