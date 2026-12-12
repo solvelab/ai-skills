@@ -189,6 +189,13 @@ jobs:
         # cap is never a silent pass. Needs only python3 and git.
         run: python3 claude/global/hooks/locale-stop-gate.py --selftest
 
+      - name: Card mover self-test (the shipped script is itself gated)
+        # Drives every column decision over an in-memory board; no network and no token (#270).
+        run: python3 skills/execute-backlog/references/move-card.py --selftest
+
+      - name: Board rite hook self-test (the shipped hook is itself gated)
+        run: python3 claude/global/hooks/board-rite.py --selftest
+
       - name: Backlog rite hook self-test (the shipped hook is itself gated)
         run: python3 claude/global/hooks/backlog-rite.py --selftest
 

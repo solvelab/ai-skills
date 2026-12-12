@@ -257,7 +257,7 @@ The rules file states that every code change starts as a backlog item ([`backlog
 it — and the failure mode is specific: a request to *diagnose* something drifts into implementing the
 fix, and no new prompt ever arrives to trigger the rite.
 
-Four hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
+Five hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
 be measured. This is the complete wiring; every block is optional, and each hook is described below.
 
 ```jsonc
@@ -288,6 +288,16 @@ be measured. This is the complete wiring; every block is optional, and each hook
             "type": "command",
             "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/locale-rite.py",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/board-rite.py",
+            "timeout": 15
           }
         ]
       }
@@ -342,6 +352,20 @@ purpose: the matcher is deliberately generous because a false positive costs one
 while a false negative costs traceability, the reminder itself says diagnosis is free, and the hook's
 `--selftest` fixes that case as one that fires so a well-meant "fix" cannot revert it unread.
 
+**The board rite.** `claude/global/hooks/board-rite.py` is a `PreToolUse` hook on `Bash`. It denies
+creating the branch `backlog/<n>-<slug>` while the Project card of issue `<n>` sits before Ready, and
+the denial names the issue, the column and the command that moves the card. The order
+Backlog → Ready → In progress was already written in `execute-backlog` and was still skipped: measured
+on 2026-12-12, 2096 of 2626 worked cards across 8 boards had no Ready event (issue #270).
+
+It reads the card through [`move-card.py`](skills/execute-backlog/references/move-card.py), the script
+the skill uses to move it, with one GitHub query per such branch and none for any other command. When
+the card cannot be read — no network, no config, issue off the board, a number held in a shell
+variable — the command runs and a message says the column was not verified. `BOARD_RITE_MODE=inform`,
+exported or prefixed to one command, turns the denial into that message. What it does not see is
+declared in its docstring: a branch with another name, one created by a script, and how long the card
+stayed in Ready.
+
 ### The grounding rite (anti-achismo)
 
 `claude/global/hooks/verify-rite.py` is the second hook in the `UserPromptSubmit` array above. It
@@ -367,7 +391,7 @@ missing evidence visible.
 
 ### The locale rite, at the write (English machine layer, measured on the tool call)
 
-`claude/global/hooks/locale-rite.py` is the third hook, and the first that measures an artifact
+`claude/global/hooks/locale-rite.py` is the first hook that measures an artifact
 instead of matching a prompt. It runs for `Write|Edit|MultiEdit|NotebookEdit` and feeds the written
 **path** and the written **content** to
 [`check-identifier-locale.py`](skills/code-locale/references/check-identifier-locale.py).
@@ -410,7 +434,7 @@ The write hooks see the **tool**, not the **result**. Anything written through B
 to edit files exactly that way; measured live on 2026-09-05, a heredoc wrote `servico_cliente.py`
 with `def buscar_cliente(id_usuario)` and no hook fired (issue #138).
 
-`claude/global/hooks/locale-stop-gate.py` is the fourth hook and runs on `Stop`, once per turn. It
+`claude/global/hooks/locale-stop-gate.py` runs on `Stop`, once per turn. It
 finds the git work tree the working directory is in, builds the **uncommitted diff** — tracked files
 against `HEAD` (or the empty tree in a repository with no commit yet), plus every untracked file the
 repository does not ignore, each as an added file — and runs the same check over it in `--diff` mode,
