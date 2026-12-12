@@ -36,7 +36,8 @@ after the word `test` or after `<` passed the gate (issue #117, measured 2026-09
 KNOWN LIMIT: the selftest proves each pattern fires on its own sample and stays silent on the
 placeholder shapes listed below; it does not read the tree, and it cannot judge a placeholder the
 documentation invents that the filter does not know. A token that itself contains a placeholder
-word (`ghp_test…`) is silenced on purpose and is not a class this scanner claims. The pattern set
+word (`ghp_test…`) is silenced on purpose and is not a class this scanner claims; an NKEY seed is the
+exception, because its checksum says whether it is real. The pattern set
 is what it is: a credential format not listed in PATTERNS passes. A credential inside a binary file is
 not seen; the number of binary files skipped is printed. A symlink is not followed: its target is read on
 its own if git lists it.
@@ -45,6 +46,8 @@ Usage:  python3 scripts/scan-secrets.py [--history | --selftest]
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import collections
 import os
 import re
@@ -68,6 +71,7 @@ PATTERNS = {
         r"['\"]([^'\"\s]{12,})['\"]"),
     "connection string w/ creds": re.compile(
         r"(?i)\b(postgres|postgresql|mysql|mongodb|redis|amqp)://[^:\s]+:[^@\s]{6,}@"),
+    "NKEY seed":          re.compile(r"\bS[AUONCX][A-Z2-7]{56}\b"),
     "public IPv4": re.compile(
         r"\b(?!10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.)"
         r"(\d{1,3}\.){3}\d{1,3}\b"),
@@ -103,12 +107,24 @@ def as_text(data: bytes) -> str | None:
     return None if b"\0" in data[:8000] else data.decode("utf-8", errors="replace")
 
 
+def is_nkey_seed(value: str) -> bool:
+    """True when the checksum an NKEY carries in its last two bytes holds.
+
+    It is what tells a seed from 58 capital letters, and from a made-up one such as `SU` and 56 `A`,
+    which opens nothing and is how a test or a page shows the shape."""
+    raw = base64.b32decode(value + "======")
+    return binascii.crc_hqx(raw[:-2], 0) == int.from_bytes(raw[-2:], "little")
+
+
 def find(body: str, where: str, hits: dict) -> None:
     """Record (file:line, value) per class. The value is kept to count distinct ones, never to print."""
     for name, rx in PATTERNS.items():
         for m in rx.finditer(body):
             value = m.group(0)
-            if PLACEHOLDER.search(value):
+            if name == "NKEY seed":                        # the checksum decides, not the word filter:
+                if not is_nkey_seed(value):                # `XXX` or `FAKE` turns up in real base32
+                    continue
+            elif PLACEHOLDER.search(value):
                 continue
             if name == "public IPv4" and any(int(o) > 255 for o in value.split(".")):
                 continue                                   # a version string, not an address
@@ -171,6 +187,14 @@ def _fill(n: int) -> str:
     return (_ALPHABET * (n // len(_ALPHABET) + 1))[:n]
 
 
+def _nkey(letter: str, seed: bool = True, key: bytes = bytes(range(32))) -> str:
+    """An NKEY of the type `letter` names, over fixed bytes: the seed, or the public key."""
+    kind = (string.ascii_uppercase.index(letter) << 3)
+    head = bytes([18 << 3 | kind >> 5, (kind & 31) << 3]) if seed else bytes([kind])
+    body = head + key
+    return base64.b32encode(body + binascii.crc_hqx(body, 0).to_bytes(2, "little")).decode().rstrip("=")
+
+
 def _samples() -> dict[str, str]:
     return {
         "AWS access key":            "AKIA" + _fill(16).upper(),
@@ -183,6 +207,7 @@ def _samples() -> dict[str, str]:
         "JWT":                       "eyJ" + _fill(12) + "." + _fill(12) + "." + _fill(12),
         "generic assigned secret":   "password = " + '"' + _fill(16) + '"',
         "connection string w/ creds": "postgres://app:" + _fill(10) + "@db.internal/app",
+        "NKEY seed":                 _nkey("U"),
         "public IPv4":               ".".join(["203", "0", "113", "7"]),
         "private IPv4":              ".".join(["10", "0", "0", "1"]),
     }
@@ -258,6 +283,11 @@ def selftest() -> int:
         ("token between angle brackets", "<" + samples["GitHub token"] + ">", "GitHub token"),
         ("key after the word example", "example: " + samples["sk- API key"], "sk- API key"),
     ]
+    # One seed per NKEY type: account, user, operator, server, cluster, curve.
+    context_cases += [(f"NKEY seed of type {kind}", f"seed={_nkey(kind)}", "NKEY seed") for kind in "AUONCX"]
+    # Base32 that happens to spell a placeholder word is still a real seed.
+    spelled = _nkey("U", key=base64.b32decode("TEST" * 14)[2:34])
+    context_cases.append(("NKEY seed that spells a placeholder word", spelled, "NKEY seed"))
     context_ok = 0
     for label, body, expected in context_cases:
         if expected in _classes(body):
@@ -271,6 +301,8 @@ def selftest() -> int:
     silent_cases = [
         ("token that is itself a placeholder", "ghp_" + "x" * 36),
         ("connection string with a <password> placeholder", "postgres://app:<password>@db/app"),
+        ("NKEY public key", _nkey("U", seed=False)),
+        ("NKEY seed whose checksum does not hold", "SU" + "A" * 56),
         ("assigned secret set to a placeholder", "api_key = " + '"' + "REPLACE_ME_WITH_YOURS" + '"'),
     ]
     quiet = 0
