@@ -15,35 +15,41 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12: `skills/code-locale/references/check-identifier-locale.py`,
-      `skills/code-locale/references/ci-step.md`, `skills/code-locale/references/pre-commit-locale.sh`,
-      `claude/global/hooks/locale-stop-gate.py` e `openspec/specs/skills-catalog/spec.md`.
+      Lidos em 2026-12-12 no commit `0c0875f`: `generate.sh`, `README.md`, `skills/sprite-animation/SKILL.md`,
+      `skills/react-api-client/SKILL.md`, `skills/fivem-nui-react/SKILL.md`, `openspec/specs/skills-authoring/spec.md` e
+      `openspec/specs/skills-catalog/spec.md`. As três fontes foram baixadas nos commits da issue.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      A reprodução da issue, no detector publicado:
+      O painel do decision-hub antes (`4f9a07b`) e depois (`d2d49ed`), com API simulada, medido pelo trecho extraído do
+      próprio `floor.md`:
       ```
-      git diff | check-identifier-locale.py --diff - --no-english -> findings: 2 (instalação, próxima)
-      check-identifier-locale.py mod.py --no-english              -> findings: 0
+      node snip2.mjs floor.md (antes, 390 px, /versions)  -> "low":[["ATIVA",3.65]]
+      node snip2.mjs floor.md (depois, 390 px, /versions) -> "low":[["Usar",4.17],["Ensinar",4.17],["Conectar programas",4.17]]
+      node snip2.mjs floor.md (página em branco)          -> "texts":0,"overflow":0,"low":[]
+      node w.mjs (bloco de 600 px, emulação de celular)   -> innerWidth 608, clientWidth 390
+      chrome --headless=new --window-size=390,844         -> 500
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: o Stop gate em 9p com arquivos grandes. O custo foi medido em disco local.
+      - O disparo da descrição numa sessão nova não foi exercitado: o login do `claude` no terminal expirou.
+      - O exercício usou o mesmo painel que a skill traz como exemplo, então parte dos achados já estava nela.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      O detector de prosa tem o mesmo limite, declarado no cabeçalho dele, e nesse caso só deixa de medir.
+      O painel aprovado do decision-hub tem bordas de campo em 1,3:1 e dicas em 2,63:1; fica para uma issue de lá.
 
-## 2. Detector de identificadores
+## 2. Skill
 
-- [x] 2.1 `check-identifier-locale.py`: `scan_diff` lê a versão nova do arquivo e mede só as linhas adicionadas
-- [x] 2.2 `--selftest`: os quatro tipos de bloco, outra versão do arquivo e `locale-ok` já presente
-- [x] 2.3 `locale-stop-gate.py`: passa a raiz do repositório medido
-- [x] 2.4 KNOWN LIMIT 7 e `skills/code-locale/SKILL.md`
+- [x] 2.1 `skills/ui-design/SKILL.md`
+- [x] 2.2 `references/`: piso, texto, padrões recusados e fontes
+- [x] 2.3 Registro no plugin, no `generate.sh` e no `README.md`; referência nas duas vizinhas
+- [x] 2.4 Comparação do texto com as fontes
+- [x] 2.5 Auditoria pelo `skill-auditor` e exercício numa sessão nova
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -68,24 +74,26 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      A reprodução da issue e arquivos reais do Mantis, em clones descartáveis:
+      Um agente de contexto novo carregou a skill e revisou o painel antigo a partir da frase de um dono leigo:
       ```
-      reprodução da issue -> findings: 0 ; com um identificador depois da docstring -> 1 achado, pt-noun
-      44 arquivos com prosa plantada dentro de um bloco -> falsos achados: antes 44, agora 0
+      revisão pedida em português -> 20 achados, capturas de 26 situações em 1280 e 390 px
+      defeitos que o dono apontou -> rótulos do contrato (itens 1, 6, 7), tela sem explicação (item 2), sem hierarquia (item 18)
+      fora do exemplo da skill    -> versão reprovada com "Promover" em destaque (item 4)
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Identificador plantado depois do bloco: 44/44 acusados, antes e depois.
-      - Casos novos do selftest: 7/7. Os casos antigos mantêm nome e resultado.
-      - 180 commits reais de três repositórios: 0 achados antes e depois.
+      - Defeitos apontados pelo dono: 3/3 encontrados.
+      - Trecho de medição: 30/30 telas medidas, 15 por largura.
+      - Auditoria: 14/14 achados resolvidos no texto.
+      - Comparação com as 7 fontes: nenhuma sequência de 7 palavras em comum.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      A primeira comparação, só com commits reais, deu 0 nos dois lados e não provava nada. Por isso a prosa e o identificador
-      foram plantados.
+      O exercício e a auditoria acharam falhas na primeira versão, todas corrigidas: o critério de medição aprovava uma página em
+      branco, a largura saía errada em emulação de celular, e bordas de campo e dicas não eram medidas.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -114,10 +122,13 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
+      `npx -y skills add <worktree> --list` -> `Found 41 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` não descreve o modo `--diff` nesse detalhe; composição do catálogo inalterada.
+      `README.md` e as descrições dos plugins contam 41 skills; `validate-repo-hygiene.py` -> 0 findings.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #306 (`81290bd`): `openspec archive add-ui-design-skill --yes` ->
+      `skills-authoring: update` / `Totals: + 1, ~ 1, - 0, → 0` / arquivada como `2026-12-12-add-ui-design-skill`.

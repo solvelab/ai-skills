@@ -15,16 +15,16 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `a6e244e`: `scripts/validate-spec-rite.py`, `scripts/validate-rite.sh`,
-      `scripts/validate-skill-version.py`, `README.md` e `openspec/specs/skills-catalog/spec.md`.
+      Lidos em 2026-12-12 no commit `a6e244e`: `claude/global/hooks/backlog-rite.py`,
+      `claude/global/hooks/locale-stop-gate.py`, `skills/backlog/SKILL.md`, `skills/backlog/references/backlog-config.md`,
+      `README.md` e `openspec/specs/skills-catalog/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      O defeito, visto de dentro do `mantis-contracts`, cuja branch padrão é `main`:
+      Filhos com `.git` na `~` desta máquina:
       ```
-      python3 ~/ai-skills/scripts/validate-spec-rite.py (antes) -> 0 findings (base origin/master, ...)
-      python3 scripts/validate-spec-rite.py desta branch        -> 0 findings (base origin/main, ...)
+      ls -d ~/*/.git ~/.[!.]*/.git -> ai-skills, bisclip-worker, .oh-my-zsh
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
@@ -35,13 +35,14 @@
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Nenhum acompanhamento necessário; re-pinar é de cada repositório.
+      Nenhum acompanhamento necessário.
 
-## 2. Gate de spec rite
+## 2. Hooks e skill backlog
 
-- [x] 2.1 `scripts/validate-spec-rite.py`: raiz pelo diretório atual e opção `--root`
-- [x] 2.2 `--selftest`: o script fora do repositório conferido, por chamada de processo real
-- [x] 2.3 `README.md`: qual repositório é conferido
+- [x] 2.1 `backlog-rite.py` e `locale-stop-gate.py`: `child_repos` pula nomes ocultos; docstrings e KNOWN LIMIT
+- [x] 2.2 Selftest dos dois hooks: filho oculto e diretório de trabalho oculto
+- [x] 2.3 `skills/backlog/SKILL.md` e `references/backlog-config.md`: a mesma definição; versão
+- [x] 2.4 `README.md`: ocultos ficam de fora
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -66,17 +67,19 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      O script rodou como processo, fora dos repositórios que conferiu:
+      Os dois hooks rodaram com payload no stdin:
       ```
-      validate-spec-rite.py --selftest -> 7/7 root cases correct
-      cópia em .rite/, chamada da raiz -> saída idêntica à de chamar o original
+      locale-stop-gate.py, pasta com um clone oculto sujo, antes -> {"decision": "block", ...}
+      locale-stop-gate.py, pasta com um clone oculto sujo, agora -> sem saída
+      os dois hooks na ~ e na raiz do workspace do mantis -> nenhum cita .oh-my-zsh ; os 5 repositórios visíveis continuam
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Casos de raiz: 7/7.
-      - Casos anteriores: 6/6 defeitos, 10/10 silenciosos, 6/6 e 2/2 de leitura, iguais aos de antes.
+      - Casos novos: 4/4, dois por hook.
+      - Mutante sem o filtro: 2/2 reprovados.
+      - `child_repos` nos dois hooks: corpo idêntico, 1/1.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
@@ -110,10 +113,13 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      Nenhuma skill alterada; `npx -y skills add` não se aplica a esta change.
+      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` diz qual repositório é conferido; composição do catálogo inalterada.
+      `README.md` diz que os ocultos ficam de fora; composição do catálogo inalterada.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #305 (`267cbe9`): `openspec archive update-workspace-hidden-children --yes` ->
+      `skills-catalog: update` / `Totals: + 0, ~ 2, - 0, → 0` / arquivada como `2026-12-12-update-workspace-hidden-children`.

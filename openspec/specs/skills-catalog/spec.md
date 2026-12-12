@@ -255,7 +255,8 @@ the workflow's directory SHALL be the one that counts, which is how the workflow
 tool resolves its root. A repository whose root runs the workflow is then found from any depth, and
 a working directory that carries the workflow below a root that does not keeps the sentence it
 carries today. When the working directory is a workspace root — outside any repository, with
-repositories as its direct subdirectories — the artifact SHALL look in each of those repositories
+repositories as its direct subdirectories, a subdirectory whose name starts with `.` never counting as
+one — the artifact SHALL look in each of those repositories
 and SHALL name, in one sentence, the ones that run the workflow, staying silent about the spec rite
 when none does. A directory outside any repository that carries the workflow's directory itself
 SHALL keep the sentence, because the workflow does not require version control. The position of the
@@ -349,6 +350,13 @@ or failing on the runner's layout.
   directory itself
 - **THEN** the reminder carries the spec sentence, exactly as it did before the artifact looked for
   repository roots
+
+#### Scenario: A hidden clone is not a child of the workspace
+
+- **WHEN** a workspace root holds a hidden directory and a visible one, both repositories that run the
+  spec-driven workflow
+- **THEN** the reminder names only the visible one
+- **AND** with the working directory inside the hidden repository, the reminder carries the spec sentence
 
 ### Requirement: The backlog skills declare their place in one rite
 
@@ -681,7 +689,9 @@ classes that were measured escaping them SHALL be covered:
   diff touches the directory of an active change, or the pull request body names an active change
   on a `Spec-rite: <id>` line, or the diff archives a change, or the body carries the written
   waiver. The mere presence of an unrelated active change SHALL NOT register a diff. The line
-  naming a change SHALL be matched as text, anchored to the start of a line, and never executed.
+  naming a change SHALL be matched as text, anchored to the start of a line, and never executed. The
+  repository it checks SHALL be the one it is run from, or the one its `--root` option names, never the
+  one the script's own file is in; with no repository to check it SHALL exit with an error.
 - The frontmatter checks on `skills/*/SKILL.md` SHALL read only the frontmatter block — the text
   between the two `---` delimiters, extracted the same way the wrapper generator extracts it — so a
   field that appears only inside a code block in the body does not satisfy a check on the
@@ -788,6 +798,17 @@ that no consumer reads SHALL be removed or wired to one.
   and passes, instead of reporting the quoted path as an unregistered file outside the workflow's
   directory
 
+#### Scenario: The gate is called from another repository
+
+- **WHEN** the catalog's copy of the spec-rite gate is run inside another repository, at any depth, without
+  `--root`
+- **THEN** it reads that repository's diff and active changes, and not the catalog's
+
+#### Scenario: The gate is called outside any repository
+
+- **WHEN** the working directory, or the path `--root` names, is in no git repository
+- **THEN** the gate exits non-zero and says so, instead of reporting zero findings
+
 ### Requirement: Code locale has a canonical home
 
 The catalog SHALL contain one skill that governs which natural language each artifact of a change is
@@ -813,7 +834,8 @@ already holds (an explicit path, or the catalog's local clone) and SHALL state i
 those sources carry no pin. Both SHALL fix the shape of the diff they read so that a repository's or
 a user's git configuration cannot empty it or alter its paths, and neither SHALL approve when it
 could not measure — a diff command that fails, or a detector that exits without completing its scan,
-fails the commit or the step. Each SHALL declare, in its own header, what it does not cover, and
+fails the commit or the step. A line the change adds inside a comment or docstring SHALL be read as prose
+even when the block opens above the part of the file the diff shows. Each SHALL declare, in its own header, what it does not cover, and
 SHALL name the exits the doctrine already defines — the inline waiver, the allowlist file, and the
 deliberate bypass — so that a refused commit or a failed pull request tells its author what to do
 next. The skill SHALL state which layer catches what: a session hook measures
@@ -927,6 +949,13 @@ Portuguese.
 - **THEN** a word present in both lists fails the load and the self-test, so that a word both
   languages share can never count as evidence for either
 
+#### Scenario: A line added in the middle of a docstring is prose
+
+- **WHEN** a change adds a Portuguese line inside a docstring or a block comment whose opening is not in the diff's
+  hunk, and the working tree holds the version the diff describes
+- **THEN** the detector's diff mode reports nothing for that line, as its file mode does
+- **AND** a Portuguese identifier added after the block, in the same hunk, is still reported at its own line
+
 ### Requirement: A shipped enforcement script declares what escapes it
 
 A catalog skill that ships an executable check SHALL state, inside the check itself, the conditions
@@ -934,6 +963,9 @@ under which it does not fire, so that a passing run is not read as full coverage
 carry a self-test that injects one known defect per detection tier and fails when any goes
 undetected, and any catalog-side wiring of that script SHALL be exercised by the catalog's own
 validator self-test.
+
+A check that skips a file because it cannot read its type SHALL count it as skipped in every input mode, the diff mode
+included, so that zero findings is never printed over lines nobody read.
 
 #### Scenario: A heuristic check states its blind spots
 
@@ -952,6 +984,17 @@ validator self-test.
 - **WHEN** the catalog documents that target repositories should wire the script into their own CI
 - **THEN** the catalog's own CI executes that same script rather than a reimplementation of it, so
   the instruction is backed by a run and not by an assertion
+
+#### Scenario: A diff touches a file the check cannot read
+
+- **WHEN** a diff adds a line to a file whose type has no language profile, such as a `.toml`
+- **THEN** the check prints how many files it skipped for that reason, and the exit code does not change
+
+#### Scenario: A Portuguese identifier in Rust
+
+- **WHEN** `fn buscar_cliente() {}` in a `.rs` file reaches the identifier check as a file, as a diff or on stdin
+- **THEN** it is reported as a gating finding, while Portuguese in a comment, a doc comment, a string or a raw string is
+  not
 
 ### Requirement: The identifier-locale check reads the path it is given
 
@@ -1717,7 +1760,8 @@ turn.
 The artifact SHALL run on the harness event that ends a turn, SHALL read the working directory from
 the payload, and SHALL measure the repositories the work belongs to: the git work tree that directory
 is inside, or — when it is outside any work tree and its direct subdirectories are work trees, a
-workspace root — each of those children. For each, it SHALL build the uncommitted diff — tracked
+workspace root — each of those children, a subdirectory whose name starts with `.` never counting as
+one. For each, it SHALL build the uncommitted diff — tracked
 files against the current commit, plus every untracked file the repository does not ignore, each as
 an added file — and measure it with the shipped identifier-locale check in its diff mode, honouring
 that repository's own allowlist and the check's own exclusions. It SHALL measure only what the turn
@@ -1885,6 +1929,13 @@ judged by its own declaration, never by another child's.
   same content, and the artifact's git call is killed at its timeout
 - **THEN** the repository has no `.git/index.lock` and its `.git/index` has the same modification time as
   before
+
+#### Scenario: A hidden clone does not hold the turn
+
+- **WHEN** the working directory is a workspace root, a hidden child such as `.oh-my-zsh` holds an untracked
+  file with a Portuguese name, and the visible children are clean
+- **THEN** the artifact produces no output, and it never names the hidden child as not measured
+- **AND** with the working directory inside that hidden repository, the file is measured as in any other
 
 ### Requirement: Code volume has a canonical home
 
@@ -2811,4 +2862,45 @@ session SHALL NOT take a lock the user's own commands need.
 
 - **WHEN** the shipped status line runs in a repository with stat-dirty files
 - **THEN** no `.git/index.lock` is created
+
+### Requirement: UI design has a canonical home
+
+The catalog SHALL contain one skill, `ui-design`, that governs the visual and textual quality of screens people
+work in. It SHALL start from who uses the screen and what they know, SHALL require that each screen says what it
+is for and what to do next, and SHALL keep names taken from code or a contract out of the main labels.
+
+The skill SHALL state a floor that style never overrides — contrast, keyboard reach with visible focus, loading,
+empty and error states, a 390 px width, reduced motion, and meaning never carried by colour alone — and each
+floor row SHALL state the value or the observation that passes. A value that has neither a measurement nor a
+published standard behind it SHALL be marked as judgement.
+
+The skill SHALL end in proof: every screen captured from the running application at desktop width and at 390 px,
+each capture looked at, before the interface is called done. The measured pass criterion SHALL fail on a blank page and on a viewport that was not
+applied. Where the interface cannot be run, the skill SHALL
+require the visual result to be reported as unverified.
+
+Its boundary SHALL be stated in the description: pages meant to persuade, animation, the API client and FiveM
+interface constraints belong elsewhere. External sources SHALL be credited with repository, commit and licence,
+and no sentence SHALL be copied from a source whose licence the skill's own does not satisfy. The skill SHALL
+fetch nothing at run time.
+
+#### Scenario: A panel that works and cannot be understood
+
+- **WHEN** a screen passes its tests and its main labels are contract names with no explanation of the screen
+- **THEN** a review that follows the skill reports both as defects, naming the element and the replacement text
+
+#### Scenario: Measurements of a page that did not load
+
+- **WHEN** the measuring snippet runs on a blank page
+- **THEN** its output shows that no text was measured, and the skill says that this is not a pass
+
+#### Scenario: The interface cannot be captured
+
+- **WHEN** the application cannot be run where the work is done
+- **THEN** the delivery says that the visual result is unverified, instead of claiming it from the code
+
+#### Scenario: A landing page is asked for
+
+- **WHEN** the request is a page whose job is to convince a visitor
+- **THEN** the description routes it away from this skill
 

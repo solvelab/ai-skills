@@ -15,34 +15,35 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `a6e244e`: `claude/global/hooks/backlog-rite.py`,
-      `claude/global/hooks/locale-stop-gate.py`, `skills/backlog/SKILL.md`, `skills/backlog/references/backlog-config.md`,
-      `README.md` e `openspec/specs/skills-catalog/spec.md`.
+      Lidos em 2026-12-12: `skills/code-locale/references/check-identifier-locale.py`,
+      `skills/code-locale/references/ci-step.md`, `skills/code-locale/references/pre-commit-locale.sh`,
+      `claude/global/hooks/locale-stop-gate.py` e `openspec/specs/skills-catalog/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Filhos com `.git` na `~` desta máquina:
+      A reprodução da issue, no detector publicado:
       ```
-      ls -d ~/*/.git ~/.[!.]*/.git -> ai-skills, bisclip-worker, .oh-my-zsh
+      git diff | check-identifier-locale.py --diff - --no-english -> findings: 2 (instalação, próxima)
+      check-identifier-locale.py mod.py --no-english              -> findings: 0
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Nada ficou sem medir no escopo da issue; nenhuma lacuna conhecida.
+      Não medido: o Stop gate em 9p com arquivos grandes. O custo foi medido em disco local.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Nenhum acompanhamento necessário.
+      O detector de prosa tem o mesmo limite, declarado no cabeçalho dele, e nesse caso só deixa de medir.
 
-## 2. Hooks e skill backlog
+## 2. Detector de identificadores
 
-- [x] 2.1 `backlog-rite.py` e `locale-stop-gate.py`: `child_repos` pula nomes ocultos; docstrings e KNOWN LIMIT
-- [x] 2.2 Selftest dos dois hooks: filho oculto e diretório de trabalho oculto
-- [x] 2.3 `skills/backlog/SKILL.md` e `references/backlog-config.md`: a mesma definição; versão
-- [x] 2.4 `README.md`: ocultos ficam de fora
+- [x] 2.1 `check-identifier-locale.py`: `scan_diff` lê a versão nova do arquivo e mede só as linhas adicionadas
+- [x] 2.2 `--selftest`: os quatro tipos de bloco, outra versão do arquivo e `locale-ok` já presente
+- [x] 2.3 `locale-stop-gate.py`: passa a raiz do repositório medido
+- [x] 2.4 KNOWN LIMIT 7 e `skills/code-locale/SKILL.md`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -67,24 +68,24 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      Os dois hooks rodaram com payload no stdin:
+      A reprodução da issue e arquivos reais do Mantis, em clones descartáveis:
       ```
-      locale-stop-gate.py, pasta com um clone oculto sujo, antes -> {"decision": "block", ...}
-      locale-stop-gate.py, pasta com um clone oculto sujo, agora -> sem saída
-      os dois hooks na ~ e na raiz do workspace do mantis -> nenhum cita .oh-my-zsh ; os 5 repositórios visíveis continuam
+      reprodução da issue -> findings: 0 ; com um identificador depois da docstring -> 1 achado, pt-noun
+      44 arquivos com prosa plantada dentro de um bloco -> falsos achados: antes 44, agora 0
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Casos novos: 4/4, dois por hook.
-      - Mutante sem o filtro: 2/2 reprovados.
-      - `child_repos` nos dois hooks: corpo idêntico, 1/1.
+      - Identificador plantado depois do bloco: 44/44 acusados, antes e depois.
+      - Casos novos do selftest: 7/7. Os casos antigos mantêm nome e resultado.
+      - 180 commits reais de três repositórios: 0 achados antes e depois.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      Nada escapou na simulação.
+      A primeira comparação, só com commits reais, deu 0 nos dois lados e não provava nada. Por isso a prosa e o identificador
+      foram plantados.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -117,6 +118,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` diz que os ocultos ficam de fora; composição do catálogo inalterada.
+      `README.md` não descreve o modo `--diff` nesse detalhe; composição do catálogo inalterada.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #303 (`51d8125`): `openspec archive update-locale-diff-block-state --yes` ->
+      `skills-catalog: update` / `Totals: + 0, ~ 1, - 0, → 0` / arquivada como `2026-12-12-update-locale-diff-block-state`.
