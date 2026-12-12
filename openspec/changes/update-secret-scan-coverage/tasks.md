@@ -12,21 +12,33 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `4385aec`: `scripts/scan-secrets.py`, o requisito em
+      `openspec/specs/skills-authoring/spec.md`, `README.md` e os passos do scanner em `.github/workflows/ci.yml`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Não há API externa nova. `git ls-files`, `git rev-list --objects` e `git cat-file --batch` rodaram no git instalado.
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      Não medido: Windows. Credencial dentro de arquivo binário continua sem ser vista, e a saída conta os pulados.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Seed NKEY é a #268. Re-pinar os consumidores é de cada repositório.
 
 ## 2. Scanner
 
-- [ ] 2.1 `scripts/scan-secrets.py`: leitura pela lista do git, na árvore e no histórico
-- [ ] 2.2 `scripts/scan-secrets.py`: saída sem o valor; IPv4 público como detalhe operacional; código 2 quando não mede
-- [ ] 2.3 `--selftest`: repositório descartável com credencial em `.rs`, `.html`, sem sufixo, `.env`, UTF-16 e binário
-- [ ] 2.4 `README.md`: o que o scanner lê e imprime
+- [x] 2.1 `scripts/scan-secrets.py`: leitura pela lista do git, na árvore e no histórico
+- [x] 2.2 `scripts/scan-secrets.py`: saída sem o valor; IPv4 público como detalhe operacional; código 2 quando não mede
+- [x] 2.3 `--selftest`: repositório descartável com credencial em `.rs`, `.html`, sem sufixo, `.env`, UTF-16 e binário
+- [x] 2.4 `README.md`: o que o scanner lê e imprime
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -48,27 +60,42 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      O script foi executado como o CI o executa, em repositórios descartáveis e em repositórios reais:
+      ```
+      scan-secrets.py --selftest -> 15/15 end-to-end scans correct
+      ai-skills                  -> 1227 arquivos, 0 credenciais (o histórico: 4027 blobs em 9,7 s)
+      mantis-brain, -contracts, -computer, -intent, -web -> 0 credenciais, rc 0 nos cinco
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Cenários de ponta a ponta: 15/15.
+      - Repositórios reais sem falso positivo de credencial: 6/6.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      No `mantis-computer` o scanner antigo lia 7179 arquivos, quase todos ignorados pelo git, e nenhum `.rs`. O novo lê 674, os
+      do repositório, e passa a ver 61 endereços privados que estavam nos `.rs`.
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -78,8 +105,14 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Nenhuma skill alterada; `npx -y skills add` não se aplica a esta change.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `README.md` descreve o que o scanner lê e imprime.
+
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
