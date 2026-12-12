@@ -1749,6 +1749,10 @@ path that does not exist. Untracked files the check itself calls vendored, and e
 files, SHALL be skipped before git is asked, so they consume neither the measuring budget nor a
 process each.
 
+Measuring SHALL NOT write to the measured repository: its index keeps its content and its modification
+time, and no lock file is created there, so a version-control call the artifact kills at its timeout
+leaves nothing that blocks the user's next command.
+
 The artifact SHALL be silent — no output, exit zero — where the working directory is outside any
 git work tree and none of its direct subdirectories is one, on an empty diff, on advisory-only
 findings, in the informative mode, and on a payload it cannot read. Where it measures, it SHALL
@@ -1874,6 +1878,13 @@ judged by its own declaration, never by another child's.
 - **THEN** the artifact says what was not measured — in its reason when the measured part has a
   finding, and as a block of its own when it is clean, then a message on the Stop that follows —
   exactly as it does for one capped diff
+
+#### Scenario: A killed git leaves no lock behind
+
+- **WHEN** two or more tracked files of the measured repository have a changed modification time and the
+  same content, and the artifact's git call is killed at its timeout
+- **THEN** the repository has no `.git/index.lock` and its `.git/index` has the same modification time as
+  before
 
 ### Requirement: Code volume has a canonical home
 
@@ -2778,7 +2789,8 @@ that guards against bad input SHALL not raise on it.
 ### Requirement: Tooling skills show what the tool prints today
 
 Example output in a skill that ships a script SHALL be what that script prints for the example input, and a field a
-skill documents SHALL carry the meaning the vendor documents for it.
+skill documents SHALL carry the meaning the vendor documents for it. A script that runs in the background of the user's
+session SHALL NOT take a lock the user's own commands need.
 
 #### Scenario: Status line example
 
@@ -2794,4 +2806,9 @@ skill documents SHALL carry the meaning the vendor documents for it.
 
 - **WHEN** a skill depends on a browser setting whose default changed between measurements
 - **THEN** it tells the reader to set the value and does not state a default
+
+#### Scenario: The status line takes no index lock
+
+- **WHEN** the shipped status line runs in a repository with stat-dirty files
+- **THEN** no `.git/index.lock` is created
 
