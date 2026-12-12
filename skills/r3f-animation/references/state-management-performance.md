@@ -10,7 +10,7 @@ Part of the `r3f-animation` skill. Conventions, version pin and topic index: [..
 import { create } from 'zustand'
 import { useFrame } from '@react-three/fiber'
 
-const useStore = create((set) => ({
+const useStore = create<any>((set) => ({
   isAnimating: false,
   speed: 1,
   toggleAnimation: () => set((state) => ({ isAnimating: !state.isAnimating })),
@@ -64,12 +64,14 @@ Use `getState()` instead of hooks inside useFrame for zero subscription overhead
 
 ```tsx
 import { create } from 'zustand'
+import { subscribeWithSelector } from 'zustand/middleware'
 
-const useGameStore = create((set) => ({
+// subscribeWithSelector is what enables subscribe(selector, listener) further down
+const useGameStore = create<any>()(subscribeWithSelector((set) => ({
   playerPosition: [0, 0, 0],
   targetPosition: [0, 0, 0],
   setPlayerPosition: (pos) => set({ playerPosition: pos }),
-}))
+})))
 
 function Player() {
   const meshRef = useRef<THREE.Mesh>(null!)
@@ -80,7 +82,7 @@ function Player() {
 
     // Lerp towards target
     meshRef.current.position.lerp(
-      new THREE.Vector3(...targetPosition),
+      new THREE.Vector3(...(targetPosition as [number, number, number])),
       delta * 5
     )
   })
@@ -96,7 +98,8 @@ function Player() {
 
 ### Transient Subscriptions
 
-Subscribe to state changes without triggering React re-renders:
+Subscribe to state changes without triggering React re-renders. The two-argument form needs the
+`subscribeWithSelector` middleware: on a plain store the listener is silently never called.
 
 ```tsx
 import { useEffect, useRef } from 'react'
@@ -108,7 +111,7 @@ function Enemy() {
     // Subscribe directly - updates mesh without re-rendering component
     const unsub = useGameStore.subscribe(
       (state) => state.playerPosition,
-      (playerPos) => {
+      (playerPos: [number, number, number]) => {
         // Look at player (runs on every state change, no re-render)
         meshRef.current.lookAt(...playerPos)
       }
@@ -127,16 +130,16 @@ function Enemy() {
 
 ### Selective Subscriptions with Shallow
 
-Subscribe to multiple values efficiently:
+Subscribe to multiple values efficiently. Zustand 5 dropped the equality argument of the hook
+(`useGameStore(selector, shallow)` loops until React throws); wrap the selector in `useShallow`:
 
 ```tsx
-import { shallow } from 'zustand/shallow'
+import { useShallow } from 'zustand/react/shallow'
 
 function HUD() {
   // Only re-renders when health OR score actually changes
   const { health, score } = useGameStore(
-    (state) => ({ health: state.health, score: state.score }),
-    shallow
+    useShallow((state: any) => ({ health: state.health, score: state.score }))
   )
 
   return (
@@ -148,7 +151,10 @@ function HUD() {
 }
 
 // For single values, no shallow needed
-const health = useGameStore((state) => state.health)
+function HealthLabel() {
+  const health = useGameStore((state) => state.health)
+  return <Html>{health}</Html>
+}
 ```
 
 ### Isolate Animated Components
@@ -168,7 +174,7 @@ function BadPattern() {
   return (
     <>
       <mesh ref={meshRef}>...</mesh>
-      <ScoreDisplay score={score} />
+      <Html><div>Score: {score}</div></Html>
     </>
   )
 }

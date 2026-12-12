@@ -159,7 +159,7 @@ function AnimatedInstance({ index }) {
   const ref = useRef<THREE.Object3D>(null!)
 
   // Random initial position
-  const position = useMemo(() => [
+  const position = useMemo<[number, number, number]>(() => [
     (Math.random() - 0.5) * 20,
     (Math.random() - 0.5) * 20,
     (Math.random() - 0.5) * 20,
@@ -196,12 +196,15 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 
 function MergedMeshes() {
-  // Create geometries to merge
-  const meshes = useMemo(() => ({
-    Sphere: new THREE.SphereGeometry(0.5, 32, 32),
-    Box: new THREE.BoxGeometry(1, 1, 1),
-    Cone: new THREE.ConeGeometry(0.5, 1, 32),
-  }), [])
+  // Merged takes meshes — bare geometries are dropped and the render throws
+  const meshes = useMemo(() => {
+    const material = new THREE.MeshStandardMaterial()
+    return {
+      Sphere: new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), material),
+      Box: new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material),
+      Cone: new THREE.Mesh(new THREE.ConeGeometry(0.5, 1, 32), material),
+    }
+  }, [])
 
   return (
     <Merged meshes={meshes}>

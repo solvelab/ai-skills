@@ -12,11 +12,11 @@ Part of the `r3f-interaction` skill. Conventions, version pin and topic index: [
 import { useState } from 'react'
 
 function SelectableScene() {
-  const [selected, setSelected] = useState(null)
+  const [selected, setSelected] = useState<number | null>(null)
 
   return (
     <>
-      {[[-2, 0, 0], [0, 0, 0], [2, 0, 0]].map((position, i) => (
+      {([[-2, 0, 0], [0, 0, 0], [2, 0, 0]] as [number, number, number][]).map((position, i) => (
         <mesh
           key={i}
           position={position}
@@ -236,7 +236,7 @@ function ProductShowcase() {
       rotation={[0, 0, 0]}   // Initial rotation
       polar={[-Math.PI / 4, Math.PI / 4]}    // Vertical limits
       azimuth={[-Math.PI / 4, Math.PI / 4]}  // Horizontal limits
-      config={{ mass: 1, tension: 170, friction: 26 }}
+      damping={0.25}         // Smoothing time (drei 10 dropped the spring `config`)
     >
       <mesh>
         <boxGeometry />

@@ -17,7 +17,7 @@ import * as THREE from 'three'
 
 function ModifiedStandardMaterial() {
   const materialRef = useRef<THREE.MeshStandardMaterial>(null!)
-  const shaderRef = useRef()
+  const shaderRef = useRef<THREE.WebGLProgramParametersWithUniforms>(null)
 
   useEffect(() => {
     if (materialRef.current) {
@@ -66,7 +66,7 @@ function ModifiedStandardMaterial() {
 
 // Fragment shader chunks
 '#include <color_fragment>'     // After diffuse color
-'#include <output_fragment>'    // Final output
+'#include <opaque_fragment>'    // Final output (`output_fragment` before three r154)
 '#include <fog_fragment>'       // After fog applied
 ```
 
@@ -154,7 +154,7 @@ function InstancedShaderMesh({ count = 1000 }) {
   })
 
   return (
-    <instancedMesh ref={meshRef} args={[null, null, count]} material={shaderMaterial}>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]} material={shaderMaterial}>
       <boxGeometry args={[0.5, 0.5, 0.5]}>
         <instancedBufferAttribute attach="attributes-offset" args={[offsets, 3]} />
         <instancedBufferAttribute attach="attributes-instanceColor" args={[colors, 3]} />

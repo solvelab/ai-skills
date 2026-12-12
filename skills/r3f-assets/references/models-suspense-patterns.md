@@ -96,10 +96,14 @@ function App() {
 useGLTF.preload('/models/hero.glb')      // Critical
 useTexture.preload('/textures/main.jpg')  // Critical
 
+function DetailModel() {
+  const { scene } = useGLTF('/models/detail.glb')
+  return <primitive object={scene} />
+}
+
 function LazyModel({ visible }) {
-  // Only load when visible
-  const { scene } = useGLTF(visible ? '/models/detail.glb' : null)
-  return scene ? <primitive object={scene} /> : null
+  // Only load when visible — mount conditionally, useGLTF(null) throws
+  return visible ? <DetailModel /> : null
 }
 ```
 

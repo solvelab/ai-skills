@@ -11,7 +11,7 @@ Part of the `r3f-lighting` skill. Conventions, version pin and topic index: [../
 ```tsx
 // excerpt — not a complete module; see the surrounding section for context
 <Canvas
-  shadows  // or shadows="soft" | "basic" | "percentage" | "variance"
+  shadows  // or shadows="basic" | "percentage" | "variance"
 >
 ```
 
@@ -25,8 +25,9 @@ Part of the `r3f-lighting` skill. Conventions, version pin and topic index: [../
 // PCF shadows (default, filtered)
 <Canvas shadows>
 
-// Soft shadows (PCFSoft, softer edges)
-<Canvas shadows="soft">
+// "soft" maps to PCFSoftShadowMap, deprecated in three r182: it logs a warning and renders PCF.
+// <Canvas shadows> logs it too; "percentage" gives the same result without the warning
+<Canvas shadows="percentage">
 
 // VSM shadows (variance shadow map)
 <Canvas shadows="variance">
@@ -59,20 +60,20 @@ import { useHelper } from '@react-three/drei'
 import { CameraHelper } from 'three'
 
 function LightWithShadowHelper() {
-  const lightRef = useRef<THREE.DirectionalLight>(null!)
+  const shadowCameraRef = useRef<THREE.OrthographicCamera>(null!)
 
-  // Visualize shadow camera frustum
-  useHelper(lightRef.current?.shadow.camera, CameraHelper)
+  // Visualize shadow camera frustum. useHelper takes a ref: passing ref.current is undefined on
+  // the first render and nothing re-renders afterwards, so the helper never appears
+  useHelper(shadowCameraRef, CameraHelper)
 
   return (
-    <directionalLight
-      ref={lightRef}
-      castShadow
-      shadow-camera-left={-10}
-      shadow-camera-right={10}
-      shadow-camera-top={10}
-      shadow-camera-bottom={-10}
-    />
+    <directionalLight castShadow>
+      <orthographicCamera
+        ref={shadowCameraRef}
+        attach="shadow-camera"
+        args={[-10, 10, 10, -10]}  // left, right, top, bottom
+      />
+    </directionalLight>
   )
 }
 ```
@@ -153,7 +154,7 @@ import { Sky } from '@react-three/drei'
 <Sky
   distance={450000}
   sunPosition={[0, 1, 0]}   // Or calculate from inclination/azimuth
-  inclination={0.6}         // Sun elevation (0 = horizon, 0.5 = zenith)
+  inclination={0.6}         // Sun elevation (0.5 = horizon, 1 = zenith); ignored when sunPosition is set
   azimuth={0.25}            // Sun rotation around horizon
   turbidity={10}            // Haziness
   rayleigh={2}              // Light scattering

@@ -13,12 +13,11 @@ import { useTexture } from '@react-three/drei'
 
 function TexturedShaderMesh() {
   const texture = useTexture('/textures/color.jpg')
-  const materialRef = useRef<THREE.ShaderMaterial>(null!)
 
   return (
     <mesh>
       <planeGeometry args={[2, 2]} />
-      <myShaderMaterial ref={materialRef} map={texture} />
+      <textureMaterial map={texture} />
     </mesh>
   )
 }
@@ -43,6 +42,8 @@ const TextureMaterial = shaderMaterial(
     }
   `
 )
+
+extend({ TextureMaterial })
 ```
 
 ### Vertex Displacement
@@ -78,7 +79,7 @@ const WaveMaterial = shaderMaterial(
 extend({ WaveMaterial })
 
 function WavePlane() {
-  const ref = useRef<THREE.ShaderMaterial>(null!)
+  const ref = useRef<THREE.ShaderMaterial & { time: number }>(null!)
 
   useFrame(({ clock }) => {
     ref.current.time = clock.elapsedTime

@@ -129,7 +129,7 @@ function DebugActions() {
       meshRef.current.position.set(0, 0, 0)
     }),
     'Random Color': button(() => {
-      meshRef.current.material.color.setHex(Math.random() * 0xffffff)
+      (meshRef.current.material as THREE.MeshStandardMaterial).color.setHex(Math.random() * 0xffffff)
     }),
     'Log State': button(() => {
       console.log(meshRef.current.position)

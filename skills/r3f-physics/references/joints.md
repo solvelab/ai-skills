@@ -16,8 +16,8 @@ Bodies don't move relative to each other:
 import { useFixedJoint, RapierRigidBody } from '@react-three/rapier'
 
 function FixedJointExample() {
-  const bodyA = useRef<RapierRigidBody>(null)
-  const bodyB = useRef<RapierRigidBody>(null)
+  const bodyA = useRef<RapierRigidBody>(null!)
+  const bodyB = useRef<RapierRigidBody>(null!)
 
   useFixedJoint(bodyA, bodyB, [
     [0, 0, 0],      // Position in bodyA's local space
@@ -47,8 +47,8 @@ Rotation around one axis:
 import { useRevoluteJoint } from '@react-three/rapier'
 
 function HingeDoor() {
-  const frame = useRef<RapierRigidBody>(null)
-  const door = useRef<RapierRigidBody>(null)
+  const frame = useRef<RapierRigidBody>(null!)
+  const door = useRef<RapierRigidBody>(null!)
 
   useRevoluteJoint(frame, door, [
     [0.5, 0, 0],    // Joint position in frame's local space
@@ -77,8 +77,8 @@ Rotation in all directions:
 import { useSphericalJoint } from '@react-three/rapier'
 
 function BallJoint() {
-  const bodyA = useRef<RapierRigidBody>(null)
-  const bodyB = useRef<RapierRigidBody>(null)
+  const bodyA = useRef<RapierRigidBody>(null!)
+  const bodyB = useRef<RapierRigidBody>(null!)
 
   useSphericalJoint(bodyA, bodyB, [
     [0, -0.5, 0],   // Position in bodyA's local space
@@ -106,8 +106,8 @@ Translation along one axis:
 import { usePrismaticJoint } from '@react-three/rapier'
 
 function Slider() {
-  const track = useRef<RapierRigidBody>(null)
-  const slider = useRef<RapierRigidBody>(null)
+  const track = useRef<RapierRigidBody>(null!)
+  const slider = useRef<RapierRigidBody>(null!)
 
   usePrismaticJoint(track, slider, [
     [0, 0, 0],      // Position in track's local space
@@ -136,8 +136,8 @@ Elastic connection:
 import { useSpringJoint } from '@react-three/rapier'
 
 function SpringConnection() {
-  const anchor = useRef<RapierRigidBody>(null)
-  const ball = useRef<RapierRigidBody>(null)
+  const anchor = useRef<RapierRigidBody>(null!)
+  const ball = useRef<RapierRigidBody>(null!)
 
   useSpringJoint(anchor, ball, [
     [0, 0, 0],      // Position in anchor's local space
@@ -168,8 +168,8 @@ Maximum distance constraint:
 import { useRopeJoint } from '@react-three/rapier'
 
 function RopeConnection() {
-  const anchor = useRef<RapierRigidBody>(null)
-  const weight = useRef<RapierRigidBody>(null)
+  const anchor = useRef<RapierRigidBody>(null!)
+  const weight = useRef<RapierRigidBody>(null!)
 
   useRopeJoint(anchor, weight, [
     [0, 0, 0],      // Position in anchor's local space

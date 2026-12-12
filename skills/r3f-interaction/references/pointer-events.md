@@ -141,9 +141,10 @@ function HoverableMesh() {
   <meshStandardMaterial />
 </mesh>
 
-// Or use layers
+// Or use layers: the raycaster and the camera both test layer 0 by default, so on layer 1 this
+// mesh is not hit AND not drawn. Run camera.layers.enable(1) to keep it visible.
 <mesh
-  layers={1}  // Only raycast against layer 1
+  layers={1}
   onClick={() => console.log('clicked')}
 >
   <boxGeometry />

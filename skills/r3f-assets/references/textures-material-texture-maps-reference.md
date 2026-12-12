@@ -100,7 +100,7 @@ function SpriteAnimation() {
   metalnessMap={metalnessTexture}
   metalness={1}  // Multiplier
 
-  // Ambient Occlusion (Linear, requires uv2)
+  // Ambient Occlusion (Linear; reads `uv` unless aoMap.channel = 1)
   aoMap={aoTexture}
   aoMapIntensity={1}
 
@@ -122,7 +122,7 @@ function SpriteAnimation() {
   envMap={envTexture}
   envMapIntensity={1}
 
-  // Lightmap (requires uv2)
+  // Lightmap (reads `uv` unless lightMap.channel = 1)
   lightMap={lightmapTexture}
   lightMapIntensity={1}
 />
@@ -132,14 +132,18 @@ function SpriteAnimation() {
 
 ```tsx
 import { useEffect, useRef } from 'react'
+import { useTexture } from '@react-three/drei'
 
-function MeshWithUV2() {
+function MeshWithSecondUV() {
   const meshRef = useRef<THREE.Mesh>(null!)
+  const aoTexture = useTexture('/textures/ao.jpg', (tex) => {
+    tex.channel = 1  // 0 = `uv` (default), 1 = `uv1`
+  })
 
   useEffect(() => {
-    // Copy uv to uv2 for aoMap/lightMap
+    // The second UV set is named `uv1` since three r152 — `uv2` is the third
     const geometry = meshRef.current.geometry
-    geometry.setAttribute('uv2', geometry.attributes.uv)
+    geometry.setAttribute('uv1', geometry.attributes.uv)
   }, [])
 
   return (

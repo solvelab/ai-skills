@@ -63,12 +63,12 @@ function Model() {
     <group>
       {/* Use specific meshes */}
       <mesh
-        geometry={nodes.Body.geometry}
+        geometry={(nodes.Body as THREE.Mesh).geometry}
         material={materials.Metal}
         position={[0, 0, 0]}
       />
       <mesh
-        geometry={nodes.Head.geometry}
+        geometry={(nodes.Head as THREE.Mesh).geometry}
         material={materials.Plastic}
         position={[0, 1, 0]}
       />
@@ -88,7 +88,8 @@ npx gltfjsx model.glb --types
 ```tsx
 // Generated component
 import { useGLTF } from '@react-three/drei'
-import { GLTF } from 'three-stdlib'
+import type { ThreeElements } from '@react-three/fiber'
+import type { GLTF } from 'three-stdlib'
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -101,8 +102,8 @@ type GLTFResult = GLTF & {
   }
 }
 
-export function Model(props: JSX.IntrinsicElements['group']) {
-  const { nodes, materials } = useGLTF('/model.glb') as GLTFResult
+export function Model(props: ThreeElements['group']) {
+  const { nodes, materials } = useGLTF('/model.glb') as unknown as GLTFResult
 
   return (
     <group {...props} dispose={null}>
@@ -155,7 +156,7 @@ function Model() {
   useEffect(() => {
     // Enable shadows on all meshes
     scene.traverse((child) => {
-      if (child.isMesh) {
+      if (child instanceof THREE.Mesh) {
         child.castShadow = true
         child.receiveShadow = true
       }

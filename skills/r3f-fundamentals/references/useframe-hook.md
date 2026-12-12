@@ -55,9 +55,8 @@ function App() {
         near: 0.1,
         far: 1000,
       }}
-      // Or use orthographic
-      orthographic
-      camera={{ zoom: 50, position: [0, 0, 100] }}
+      // Or use orthographic, with camera={{ zoom: 50, position: [0, 0, 100] }} instead:
+      // orthographic
 
       // Renderer settings
       gl={{
@@ -69,16 +68,16 @@ function App() {
       dpr={[1, 2]}  // Pixel ratio min/max
 
       // Shadows
-      shadows  // or shadows="soft" | "basic" | "percentage"
+      shadows  // or shadows="basic" | "percentage" | "variance"
 
       // Color management
-      flat  // Disable automatic sRGB color management
+      flat  // NoToneMapping instead of ACESFilmic (`linear` is the one that turns sRGB output off)
 
       // Frame loop control
       frameloop="demand"  // 'always' | 'demand' | 'never'
 
       // Event handling
-      eventSource={document.getElementById('root')}
+      eventSource={document.getElementById('root')!}
       eventPrefix="client"  // 'offset' | 'client' | 'page' | 'layer' | 'screen'
 
       // Callbacks

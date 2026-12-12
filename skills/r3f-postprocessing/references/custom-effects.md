@@ -133,6 +133,7 @@ export const Invert = wrapEffect(InvertEffect)
 
 ```tsx
 import { useState } from 'react'
+import { Html } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Glitch } from '@react-three/postprocessing'
 
 function ConditionalPostProcessing() {
@@ -156,8 +157,8 @@ function ConditionalPostProcessing() {
         )}
       </EffectComposer>
 
-      {/* UI to toggle effects */}
-      <div className="controls">
+      {/* UI to toggle effects — inside <Canvas>, DOM needs <Html>; a bare <div> throws */}
+      <Html fullscreen className="controls">
         <button onClick={() => setEffects(e => ({ ...e, bloom: !e.bloom }))}>
           Toggle Bloom
         </button>
@@ -167,7 +168,7 @@ function ConditionalPostProcessing() {
         <button onClick={() => setEffects(e => ({ ...e, glitch: !e.glitch }))}>
           Toggle Glitch
         </button>
-      </div>
+      </Html>
     </>
   )
 }

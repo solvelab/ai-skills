@@ -87,6 +87,7 @@ function ConfigureColorSpace() {
 Short reference for loading environment/cube textures as data (not for lighting setup — see below).
 
 ```tsx
+// excerpt — three alternatives, each called inside a component
 import { useEnvironment } from '@react-three/drei'
 
 // Preset
@@ -139,19 +140,17 @@ function VideoPlane() {
 ### Canvas Textures
 
 ```tsx
-import { useRef, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 function CanvasTexture() {
-  const meshRef = useRef<THREE.Mesh>(null!)
-  const textureRef = useRef()
-
-  useEffect(() => {
+  // useMemo, not a ref filled in an effect: the material needs the texture on the first render
+  const texture = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 256
     canvas.height = 256
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d')!
 
     // Draw on canvas
     ctx.fillStyle = 'red'
@@ -160,24 +159,21 @@ function CanvasTexture() {
     ctx.font = '48px Arial'
     ctx.fillText('Hello', 50, 150)
 
-    textureRef.current = new THREE.CanvasTexture(canvas)
+    return new THREE.CanvasTexture(canvas)
   }, [])
 
   // Update texture dynamically
   useFrame(({ clock }) => {
-    if (textureRef.current) {
-      const canvas = textureRef.current.image
-      const ctx = canvas.getContext('2d')
-      ctx.fillStyle = `hsl(${clock.elapsedTime * 50}, 100%, 50%)`
-      ctx.fillRect(0, 0, 256, 256)
-      textureRef.current.needsUpdate = true
-    }
+    const ctx = texture.image.getContext('2d')!
+    ctx.fillStyle = `hsl(${clock.elapsedTime * 50}, 100%, 50%)`
+    ctx.fillRect(0, 0, 256, 256)
+    texture.needsUpdate = true
   })
 
   return (
-    <mesh ref={meshRef}>
+    <mesh>
       <planeGeometry args={[2, 2]} />
-      <meshBasicMaterial map={textureRef.current} />
+      <meshBasicMaterial map={texture} />
     </mesh>
   )
 }

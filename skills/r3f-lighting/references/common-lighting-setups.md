@@ -165,7 +165,7 @@ function LightWithHelpers() {
   useHelper(dirLightRef, DirectionalLightHelper, 5, 'red')
   useHelper(pointLightRef, PointLightHelper, 1, 'green')
   useHelper(spotLightRef, SpotLightHelper, 'blue')
-  useHelper(hemiLightRef, HemisphereLightHelper, 5, 'yellow', 'brown')
+  useHelper(hemiLightRef, HemisphereLightHelper, 5, 'yellow')
 
   return (
     <>
@@ -197,9 +197,7 @@ function LightWithHelpers() {
 // Only update shadows when needed
 <ContactShadows frames={isAnimating ? Infinity : 1} />
 
-// Use layers to exclude objects from lights
-<directionalLight layers={1} />
-<mesh layers={1}>  {/* Affected by light */}
-<mesh layers={2}>  {/* Not affected */}
+// Layers do NOT exclude an object from a light: three.js tests a light's layers against the camera,
+// not against each mesh. A mesh on layer 1 is hidden until camera.layers.enable(1).
 ```
 

@@ -8,23 +8,24 @@ Part of the `r3f-postprocessing` skill. Conventions, version pin and topic index
 
 ```tsx
 import { EffectComposer, GodRays } from '@react-three/postprocessing'
-import { useRef } from 'react'
+import { useState } from 'react'
 
 function Scene() {
-  const sunRef = useRef<THREE.Mesh>(null!)
+  // State, not a ref: mounting the sun has to re-render, or GodRays never mounts
+  const [sun, setSun] = useState<THREE.Mesh | null>(null)
 
   return (
     <Canvas>
       {/* Sun mesh (light source for god rays) */}
-      <mesh ref={sunRef} position={[0, 5, -10]}>
+      <mesh ref={setSun} position={[0, 5, -10]}>
         <sphereGeometry args={[1]} />
         <meshBasicMaterial color="#ffddaa" />
       </mesh>
 
-      <EffectComposer>
-        {sunRef.current && (
+      <EffectComposer autoClear={false}>
+        {sun && (
           <GodRays
-            sun={sunRef}
+            sun={sun}
             blendFunction={BlendFunction.SCREEN}
             samples={60}
             density={0.96}
@@ -113,14 +114,14 @@ BlendFunction.VIVID_LIGHT    // Vivid Light
 ```tsx
 // excerpt — not a complete module; see the surrounding section for context
 // Disable all effects
-<EffectComposer enabled={performanceMode}>
+<EffectComposer enabled={!performanceMode}>
   ...
 </EffectComposer>
 
 // Reduce effect quality on mobile
 const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent)
 
-<EffectComposer multisampling={isMobile ? 0 : 8}>
+<EffectComposer enableNormalPass={!isMobile} multisampling={isMobile ? 0 : 8}>
   <Bloom mipmapBlur={!isMobile} radius={isMobile ? 0.4 : 0.8} />
   {!isMobile && <SSAO samples={16} />}
 </EffectComposer>

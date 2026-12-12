@@ -54,7 +54,7 @@ function WorldAccess() {
 
   useEffect(() => {
     // Change gravity
-    world.setGravity({ x: 0, y: -20, z: 0 })
+    world.gravity = { x: 0, y: -20, z: 0 }
 
     // Iterate over bodies
     world.bodies.forEach((body) => {
@@ -69,6 +69,8 @@ function WorldAccess() {
 ### Manual Stepping
 
 ```tsx
+import { Html } from '@react-three/drei'
+
 function ManualStep() {
   const { step } = useRapier()
 
@@ -76,7 +78,8 @@ function ManualStep() {
     step(1 / 60)  // Advance by one frame
   }
 
-  return <button onClick={advancePhysics}>Step</button>
+  // useRapier only works inside <Physics>, where a bare <button> throws — wrap DOM in <Html>
+  return <Html><button onClick={advancePhysics}>Step</button></Html>
 }
 ```
 
@@ -87,7 +90,7 @@ Save and restore physics state:
 ```tsx
 function SnapshotSystem() {
   const { world, setWorld, rapier } = useRapier()
-  const snapshot = useRef<Uint8Array>()
+  const snapshot = useRef<Uint8Array>(null)
 
   const saveState = () => {
     snapshot.current = world.takeSnapshot()
@@ -100,10 +103,10 @@ function SnapshotSystem() {
   }
 
   return (
-    <>
+    <Html>
       <button onClick={saveState}>Save</button>
       <button onClick={loadState}>Load</button>
-    </>
+    </Html>
   )
 }
 ```
