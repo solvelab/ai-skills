@@ -14,7 +14,7 @@ An execution starts at a main-conversation line that is the `/execute-backlog` c
 tool call for it (the command followed at once by the call for the same issue is one execution) and
 lasts until the next start or the end of the file. A subagent belongs to the execution whose interval
 holds its first line. One API message is written as several lines with the same id; each id is counted
-once across the whole run, attributed to the first file in sorted order.
+once across the whole run, in the first execution that holds it.
 
 EXIT STATUS
     0  report printed (also when no execution was found, which is said plainly)
@@ -25,8 +25,6 @@ WHAT IT DOES NOT COVER
     - Prices are the table below, read on one date; a model absent from it is shown as unpriced and
       the total is flagged partial, never counted as free. The 1M-context surcharge, if any, is not read.
     - Transcripts rotated away, or a session cleared mid-run, are invisible: cost is only what is on disk.
-    - A message copied into a forked session goes to the first file in sorted order, which may hold no
-      execution: its cost is then left out. Measured on 2026-12-12: 92 messages, $4.58.
     - `--issue` matches the number only. Point --root at one project's directory to keep repositories apart.
     - It never prints or stores conversation text, project names, paths, session ids, branch names or
       agent descriptions. A run is named only by an opaque id.
@@ -141,8 +139,8 @@ def api_message(o: dict) -> "tuple[str, tuple] | None":
 
 
 def load(root: Path, stats: dict) -> dict:
-    """session dir -> {starts, api: [(ts, msg)], subs: [{ts, api, named}]}; ids deduped run-wide."""
-    sessions, seen, not_named = {}, set(), {}
+    """session dir -> {starts, api: [(ts, id, msg)], subs: [{ts, api, named}]}."""
+    sessions, not_named = {}, {}
     for p in sorted(root.rglob("*.jsonl")):
         is_sub = p.parent.name == "subagents"
         key = p.parent.parent if is_sub else p.with_suffix("")
@@ -173,9 +171,8 @@ def load(root: Path, stats: dict) -> dict:
                 if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") in ("Agent", "Task"):
                     not_named[b.get("id")] = not (b.get("input") or {}).get("model")
             am = api_message(o)
-            if am and am[0] not in seen:
-                seen.add(am[0])
-                (sub["api"] if sub is not None else s["api"]).append((ts, am[1]) if sub is None else am[1])
+            if am:
+                (s["api"] if sub is None else sub["api"]).append((ts, *am))
     for s in sessions.values():
         for sub in s["subs"]:  # the call says whether a model was stated; the meta's flag is often absent
             sub["named"] = not_named.get(sub["call"])
@@ -183,20 +180,25 @@ def load(root: Path, stats: dict) -> dict:
 
 
 def executions(sessions: dict) -> list:
-    out = []
+    """Each message id is counted once, in the first execution that holds it: a forked session copies lines."""
+    out, seen = [], set()
+
+    def fresh(mid: str) -> bool:
+        return not (mid in seen or seen.add(mid))
+
     for key, s in sessions.items():
         starts = sorted(s["starts"], key=lambda x: x["ts"])
         times = [x["ts"] for x in starts]
         ex = [dict(x, run=hashlib.sha256((key.name + x["raw"]).encode()).hexdigest()[:8], main=[], subs=[])
               for x in starts]
-        for ts, m in s["api"]:
+        for ts, mid, m in s["api"]:
             i = bisect.bisect_right(times, ts) - 1
-            if i >= 0:
+            if i >= 0 and fresh(mid):
                 ex[i]["main"].append(m)
         for sub in s["subs"]:
             i = bisect.bisect_right(times, sub["ts"]) - 1 if sub["ts"] else -1
             if i >= 0:
-                ex[i]["subs"].append(sub)
+                ex[i]["subs"].append(dict(sub, api=[m for _, mid, m in sub["api"] if fresh(mid)]))
         out += ex
     return sorted(out, key=lambda e: e["raw"])
 
@@ -348,6 +350,9 @@ def selftest() -> int:
         sub(P, s2, "f", asst(T("11-25", "09:40:00"), "sf", "claude-sonnet-5-5", i=10**6), dict(spawnDepth=1))
         put(P / (s3 + ".jsonl"), asst(T("12-01", "10:00:00"), "k2", "claude-opus-5-5", [skill("55")]))
 
+        # sorts before every session and has no execution: a copied message must not be lost to it
+        put(P / ("a0-" + M + ".jsonl"), asst(T("11-20", "10:01:00"), "m1", "claude-opus-5-5", cr=10**6, w5=10**6, w1=10**6))
+
         rep = build(root)
         by = {r["issue"]: r for r in rep["executions"]}
         r42 = by.get("42", {})
@@ -357,7 +362,7 @@ def selftest() -> int:
         check("issue: owner/repo#n ignores digits in the name, a longer number is not an issue",
               [issue_of(x) for x in ("o/r2#42", "v2 rollout, issue 42", "call 5511999990000 back", "7 now")]
               == ["42", "42", "?", "7"])
-        check("main cost of 42: duplicated pieces counted once, 5m and 1h cache writes priced apart",
+        check("main cost of 42: duplicated pieces counted once, a forked copy outside any execution ignored, 5m and 1h cache writes priced apart",
               near(r42.get("main"), 13.214))
         check("subagent cost of 42: same id in two files counted once, Haiku priced at both sides of 100,000",
               near(r42.get("subagent"), 13.0600005))
