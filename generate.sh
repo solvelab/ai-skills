@@ -57,7 +57,7 @@ declare -A GROUP_THEME=(
   [docs]="Project documentation against a fixed document map"
   [workflow]="Commit format, OpenSpec spec-driven workflow, the backlog rite, the anti-guessing rite, the code-locale rule, the lean-code doctrine and the artifact-boundary rule for delegation"
   [nui]="FiveM/RedM NUI React conventions — Lua↔React bridge, CEF rendering quirks, tokens design system"
-  [frontend]="React SPA API-client conventions and physically-grounded SVG/CSS animation"
+  [frontend]="Interface design for screens people work in, React SPA API-client conventions and physically-grounded SVG/CSS animation"
   [tooling]="AI-assistant developer tooling — Claude Code status line setup and customization"
 )
 

@@ -10,7 +10,7 @@ description: >-
   react-api-client.
 metadata:
   author: solvelab
-  version: 1.0.1
+  version: 1.0.2
   category: nui
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -98,6 +98,8 @@ Full hook implementations + the Lua counterpart: `references/nui-bridge.md`.
 ## See also
 
 - `code-locale` — NUI action names and message payload keys are English even when the repo's prose is not; a domain term with no faithful translation is kept only when the item's glossary lists it.
+- `ui-design` — labels, hierarchy, states and proof by screenshot for menus and panels. This skill wins
+  inside CEF: glass backgrounds and text shadows here are for legibility over the game, not decoration.
 - `fivem-lua` — the Lua side: SetNuiFocus pairing, callback validation (payload is forgeable),
   disconnect/resource-stop cleanup.
 - `react-api-client` — for standalone (non-CEF) React SPAs talking to a REST API.
