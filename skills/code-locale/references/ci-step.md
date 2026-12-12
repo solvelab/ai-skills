@@ -173,8 +173,8 @@ tag and digest-checked like the first one.
 - **Pushes to the default branch.** It runs on pull requests only. A repository that accepts direct
   pushes has no gate on them here; branch protection is what closes that.
 - **Content outside the detector's `EXT_LANG`** (`.py .lua .js .jsx .mjs .cjs .ts .tsx .cs .sql .yml
-  .yaml .json .sh .bash`): the path of an added file is still measured; its content is reported as
-  skipped, never as passing.
+  .yaml .json .sh .bash .rs`): the path of an added file is still measured; its content is reported as
+  skipped, never as passing, in the diff mode too.
 - **Existing content.** Only added lines. A pull request that moves a legacy Portuguese name from
   one file to another adds it, and is reported — that is the migration policy meeting the gate, and
   the waiver line is the answer when the move is deliberate. With `--no-renames` a **renamed file** is

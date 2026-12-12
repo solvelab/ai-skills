@@ -101,6 +101,24 @@ pcall
 tostring
 tonumber
 
+# ── Rust: the standard library and the crates every project pulls in ───────
+alloc
+consts
+deque
+deref
+deserialize
+deserializer
+eprintln
+mpsc
+mutex
+powf
+powi
+recv
+rustls
+serde
+stdio
+tokio
+
 # ── JavaScript, TypeScript and the browser ───────────────────────────────
 async
 await

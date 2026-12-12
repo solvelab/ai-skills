@@ -80,6 +80,9 @@ KNOWN LIMIT — what this check does NOT catch. A passing run is not proof of fu
        without reading the surrounding meaning.
     17. `en-unknown` is advisory by default: it never changes the exit code unless --gate-unknown is
        passed. A run that prints advisory findings and exits 0 is behaving as designed.
+    18. Rust: a nested block comment (`/* /* */ */`) ends at the first `*/`; a plain string that runs over
+       several lines, and a raw string with three or more `#`, can leak their content as code; a char
+       literal holding a double quote (`'"'`) hides the rest of its line.
 
 THE TWO QUESTIONS
     `pt-verb`, `pt-noun`, `pt-morphology` ask "is this word Portuguese?" — open world, high
@@ -213,13 +216,16 @@ COMMENT_SYNTAX = {
     "yaml": (["#"], [], ['"', "'"]),
     "json": ([], [], ['"']),
     "bash": (["#"], [], ['"', "'"]),
+    # `'` is not a quote here: a lifetime (`&'static str`) opens one that never closes, and the rest of
+    # the line would go unmeasured. See KNOWN LIMIT 18.
+    "rust": (["//"], [("/*", "*/"), ('r##"', '"##'), ('r#"', '"#')], ['"']),
 }
 
 EXT_LANG = {
     ".py": "python", ".lua": "lua", ".js": "javascript", ".jsx": "javascript",
     ".mjs": "javascript", ".cjs": "javascript", ".ts": "typescript", ".tsx": "typescript",
     ".cs": "csharp", ".sql": "sql", ".yml": "yaml", ".yaml": "yaml", ".json": "json",
-    ".sh": "bash", ".bash": "bash",
+    ".sh": "bash", ".bash": "bash", ".rs": "rust",
 }
 
 FENCE_LANG = {
@@ -227,6 +233,7 @@ FENCE_LANG = {
     "javascript": "javascript", "jsx": "javascript", "ts": "typescript",
     "typescript": "typescript", "tsx": "typescript", "csharp": "csharp", "cs": "csharp",
     "sql": "sql", "yaml": "yaml", "yml": "yaml", "json": "json", "bash": "bash", "sh": "bash",
+    "rust": "rust", "rs": "rust",
 }
 
 # Keywords are not identifiers the author chose, so they never carry a locale decision.
@@ -238,6 +245,7 @@ KEYWORDS = {
     "private", "protected", "static", "void", "string", "int", "bool", "float", "select",
     "insert", "update", "delete", "create", "table", "where", "join", "index", "alter", "add",
     "column", "primary", "key", "foreign", "references", "not", "and", "or", "in", "is", "as",
+    "impl", "enum", "usize", "isize",
 }
 
 # String literals that ARE the machine layer, re-added after literals are stripped.
@@ -303,7 +311,10 @@ class PathFinding(Finding):
 
 
 def _block_kind(delimiter: str) -> str:
-    """The prose kind a block delimiter opens: the triple quotes are docstrings, the rest comments."""
+    """The prose kind a block delimiter opens: the triple quotes are docstrings, a Rust raw string is a
+    string, the rest comments."""
+    if delimiter.startswith('"#'):
+        return "string"
     return "docstring" if delimiter in ('\"\"\"', "'''") else "comment"
 
 
@@ -665,13 +676,16 @@ def scan_markdown_fences(path: Path, allow: set, english: "set | None" = None) -
 
 
 def scan_diff(stream, allow: set, english: "set | None" = None,
-              vendored: "list | None" = None) -> list:
+              vendored: "list | None" = None, skipped: "list | None" = None) -> list:
     """Added lines only. This is what makes the rule adoptable in a legacy repository.
 
     A `+++` path in a vendored or generated tree is skipped whole — path tier and added lines — and
     appended to `vendored` when the caller hands a list in, so the CLI can count it as skipped, not
     passed, the same way file mode does (KNOWN LIMIT 12). The decision is `is_vendored()` on the path
-    alone: a diff carries no body for `is_minified()` to read."""
+    alone: a diff carries no body for `is_minified()` to read.
+
+    A file with added lines and no language profile is appended to `skipped` the same way: its path may
+    have been measured, its lines were not, and a silent `findings: 0` would say they were."""
     findings, path, lineno, lang = [], "<diff>", 0, None
     run: list = []                                   # consecutive added lines, scanned together
     adds_file = False                                # the previous `--- ` header said /dev/null
@@ -723,7 +737,10 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
             lineno = int(m.group(1)) if m else 0
             continue
         if line.startswith("+") and not line.startswith("+++"):
-            if lang:
+            if not lang:
+                if skipped is not None and path not in skipped and not is_vendored(Path(path)):
+                    skipped.append(path)
+            else:
                 # Added lines are scanned as a RUN, not individually: a docstring opened on one
                 # added line closes on another, and scanning each alone reintroduces the very bug
                 # this mode is supposed to enforce against (issue #85). Runs are flushed whenever
@@ -748,6 +765,9 @@ SELFTEST_HITS = [
     # would report 0 everywhere and look perfect.
     ("resumes after block", "python",
      '"""\nDocstring em português com saldo e transação.\n"""\ndef buscar_usuario(x):\n    return x\n'),
+    ("rust", "rust", "fn buscar_cliente() {}\n"),
+    ("rust resumes after a raw string", "rust",
+     'let body = r#"{"titulo":"a"}"#; let usuario = 1;\n'),
 ]
 
 SELFTEST_CLEAN = [
@@ -774,6 +794,11 @@ SELFTEST_CLEAN = [
      "/*\n * calcula o saldo do usuario\n * verifica a transação\n */\nconst total = 1;\n"),
     ("PT lua block comment", "lua",
      "--[[\n  cria o jogador e devolve a permissão\n]]\nlocal playerId = 1\n"),
+    ("PT rust comments", "rust",
+     "//! Módulo do usuário.\n/// Busca o cliente.\n// saldo do pedido\n/* transação\n do usuário */\nstruct Order;\n"),
+    ("rust lifetime", "rust", "#[derive(Serialize)]\npub fn name() -> &'static str { \"usuário\" }\n"),
+    ("rust raw strings", "rust",
+     'let a = r#"{"usuario":"café"}"#;\nlet b = r##"um "#pedido"# aqui"##;\nlet c = r#"\n  senha do usuário\n"#;\n'),
 ]
 
 
@@ -862,6 +887,16 @@ def selftest_paths() -> list:
     print(f"  {'CLEAN  ' if not modified else 'FALSE+ '} path-clean/diff modifies existing file")
     if modified:
         failed.append("path-clean/diff modifies existing file")
+    # Diff mode counts a file it has no profile for, once, and only when it adds a line (issue #262).
+    unread: list = []
+    found = scan_diff(io.StringIO(
+        "--- a/Cargo.toml\n+++ b/Cargo.toml\n@@ -1 +1,3 @@\n x = 1\n+usuario = 2\n+senha = 3\n"
+        "--- a/old.toml\n+++ b/old.toml\n@@ -1,2 +1 @@\n x = 1\n-y = 2\n"
+        "--- a/gone.toml\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 1\n"), set(), skipped=unread)
+    ok = not found and unread == ["Cargo.toml"]
+    print(f"  {'CLEAN  ' if ok else 'FAILED '} path-clean/diff adds lines to a file with no profile (skipped, counted)")
+    if not ok:
+        failed.append("path-clean/diff file with no profile")
     # Diff mode applies the vendored exclusion to the whole file, not only to its path: the added
     # lines below are Portuguese on purpose, and before issue #172 they were measured.
     skipped: list = []
@@ -898,7 +933,7 @@ def selftest() -> int:
     print(
         f"selftest OK: {len(SELFTEST_HITS)} content tiers fire, {len(SELFTEST_CLEAN)} clean cases "
         f"stay silent, {len(SELFTEST_PATH_HITS) + 1} path tiers fire, "
-        f"{len(SELFTEST_PATH_CLEAN) + 4} path cases stay silent, "
+        f"{len(SELFTEST_PATH_CLEAN) + 5} path cases stay silent, "
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if c[2])} en-unknown tiers fire, "
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if not c[2]) + 1} en-unknown cases stay silent"
     )
@@ -934,7 +969,7 @@ def main(argv: "list[str] | None" = None) -> int:
 
     if args.diff:
         stream = sys.stdin if args.diff == "-" else open(args.diff, encoding="utf-8")
-        findings.extend(scan_diff(stream, allow, english, vendored=vendored))
+        findings.extend(scan_diff(stream, allow, english, vendored=vendored, skipped=skipped))
     elif args.stdin:
         lang = EXT_LANG.get("." + (args.lang or ""), args.lang)
         if lang not in COMMENT_SYNTAX:
