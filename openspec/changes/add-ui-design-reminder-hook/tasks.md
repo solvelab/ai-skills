@@ -21,12 +21,12 @@
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Payload real de uma sessão `claude -p` (Claude Code 2.1.318), gravado por um hook de teste:
+      Sessão real (`claude --version` -> `2.1.318 (Claude Code)`), com um hook de teste que grava o payload:
       ```
-      PreToolUse tool_name=Skill tool_input={"skill": "ai-skills-frontend:ui-design"} session_id=3e56dc06-...
-      PreToolUse tool_name=Write tool_input.file_path=/.../proj/src/Hello.tsx session_id=3e56dc06-...
+      claude -p "Load the ui-design skill ..., then write src/Hello.tsx" -> PreToolUse Skill {"skill": "ai-skills-frontend:ui-design"}
+      claude -p "Load the ui-design skill ..., then write src/Hello.tsx" -> PreToolUse Write {"file_path": ".../src/Hello.tsx"}
       ```
-      Nenhum evento da sessão trouxe a lista de skills disponíveis; daí a leitura de `enabledPlugins`.
+      Os dois eventos traziam o mesmo `session_id`. Nenhum trouxe a lista de skills disponíveis; daí a leitura de `enabledPlugins`.
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
