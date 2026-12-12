@@ -48,10 +48,12 @@ take no model parameter, everything runs in the calling loop and the plan carrie
 **Slices** — they come from the item's *Execution profile*. An item without one does not block:
 decide the tiers in the plan.
 
-- Small item: when dispatching costs more than doing, the calling loop does it and the plan says so,
-  unless that loop's model is one no tier maps to. Then the item is one slice, and it is dispatched.
-  This exception is for a whole item, never for one slice of a larger one: a slice whose tier maps to
-  the loop's own model is still dispatched, because the dispatch also buys a short context.
+- **Small item — decide this before drawing the table.** When the whole item is a few edits in files
+  step 5 already read, the calling loop does it: starting an agent and checking its return is more
+  work than the edit. The plan says so in one line, in place of the slice table. Two limits: a loop
+  whose model no tier maps to dispatches it as one slice anyway; and the exception never covers one
+  slice of a larger item, not even one whose tier maps to the loop's own model, because the dispatch
+  also buys a short context.
 - A slice whose tier is unbound, or that does not meet the conditions for an agent to write it, stays
   in the calling loop. If that loop's model implements nothing, the plan asks the user.
 
