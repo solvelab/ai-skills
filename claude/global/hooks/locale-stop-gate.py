@@ -116,6 +116,14 @@ WHY ONE TIME BOUND, AND WHY WHAT IT LEAVES OUT IS NAMED
     blocks once per turn, naming what was left out; the exits are ending the turn from inside the
     child (only its repository is then measured) or LOCALE_RITE_MODE=inform.
 
+WHY MEASURING NEVER WRITES TO THE REPOSITORY (issue #266)
+    By default `git diff` rewrites the index when two or more tracked files are stat-dirty, holding
+    `.git/index.lock` meanwhile, and the timeout kills git with SIGKILL, which leaves the lock
+    behind: one orphan blocked a `git switch` for 43 minutes. `diff.autoRefreshIndex=false` in
+    GIT_PIN turns that rewrite off and the diff reads the same; GIT_OPTIONAL_LOCKS=0 does not stop it
+    (both observed with inotify on git 2.47.3). The price: a stat-dirty file is read again on every
+    Stop, until a git command of the user's refreshes the index.
+
 WHY `stop_hook_active` NEVER BLOCKS TWICE
     The harness sets `stop_hook_active: true` on the Stop that follows a block. This hook blocks
     once; on the next Stop it returns only a `systemMessage` naming what is still in Portuguese and
@@ -162,9 +170,6 @@ KNOWN LIMIT — what this hook does NOT see
     - Measuring a child of a workspace root runs the clean filters its own config and attributes
       declare (`filter.<x>.clean`), as `git diff` typed there would; only `core.fsmonitor` is
       pinned off.
-    - `git diff` rewrites the measured repository's index, holding `.git/index.lock` for that
-      moment, when two or more tracked files are stat-dirty, and GIT_OPTIONAL_LOCKS=0 does not stop
-      it (measured on git 2.47.3): a concurrent `git commit` there can meet the lock.
     - A diff longer than MAX_DIFF_LINES (one cap for every child of a workspace root), or a run
       longer than TIME_BUDGET: the rest is not measured, and the hook SAYS so, naming the children
       it left out (the first MAX_NAMED_CHILDREN, then how many more) — in the reason when it has
@@ -246,7 +251,9 @@ BINARY_PROBE_BYTES = 8192
 # `diff.mnemonicPrefix` renames `b/` to `w/`, `core.quotePath` (default true) quotes `relatório.py`.
 # `core.fsmonitor` in a measured repository's own .git/config is a command `git diff` runs (measured
 # on git 2.47.3), and from a workspace root that is every child's: pinned off, it runs nothing.
-GIT_PIN = ["--no-pager", "-c", "core.quotePath=false", "-c", "core.fsmonitor=false"]
+# `diff.autoRefreshIndex=false` keeps `git diff` from rewriting the measured index (see the docstring).
+GIT_PIN = ["--no-pager", "-c", "core.quotePath=false", "-c", "core.fsmonitor=false",
+           "-c", "diff.autoRefreshIndex=false"]
 DIFF_FLAGS = ["--no-ext-diff", "--no-textconv", "--no-color", "--no-relative",
               "--src-prefix=a/", "--dst-prefix=b/"]
 
@@ -1224,6 +1231,28 @@ def selftest() -> int:
               bool(found) and "\na1.py:1: buscar_cliente" in found.get("reason", "")
               and f"[diff truncated at the {2 * bound:g} s time bound; NOT measured: the rest of the diff"
               in found.get("reason", ""))
+        # git killed while it measures leaves the repository as it was. The clean filter is what holds
+        # git at a known point: it hangs once the index is locked (a git that rewrites the index then
+        # dies holding the lock), or on every call (a git that dies while it reads).
+        for label, hangs_when in (("if it ever locks the index", "[ -e .git/index.lock ]"),
+                                  ("while it reads a stat-dirty file", "true")):
+            repo = _repo(tmp, env, "killed-" + label.replace(" ", "-"))
+            names = ["one.txt", "two.txt", "three.txt"]
+            (repo / ".gitattributes").write_text("*.txt filter=hold\n")
+            for name in names:
+                (repo / name).write_text("same content\n")
+            _git(repo, env, "add", "-A")
+            _git(repo, env, "commit", "-q", "-m", "filtered")     # the filter comes after: `add` locks too
+            _git(repo, env, "config", "filter.hold.clean", f"if {hangs_when}; then exec sleep 3; fi; cat")
+            index = repo / ".git" / "index"
+            for name in names:                      # stat-dirty: a new mtime over the same content
+                os.utime(repo / name, (1, 1))
+            before = index.read_bytes(), index.stat().st_mtime_ns
+            evaluate(_payload(repo), check, env, time_budget=2 * bound)
+            claim(f"a git killed {label} leaves no index.lock and the index untouched",
+                  not (repo / ".git" / "index.lock").exists()
+                  and (index.read_bytes(), index.stat().st_mtime_ns) == before)
+
         # past the deadline no git process is started at all (a zero or negative timeout would still
         # start one), and a first call that never ran locates nothing, so nothing blocks
         started = []

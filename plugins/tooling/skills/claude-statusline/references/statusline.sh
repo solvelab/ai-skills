@@ -179,6 +179,10 @@ BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD
 # WHAT IS NOT CACHED: the branch. It is 1 ms, and it says what a command would act on — a stale
 # branch in the footer causes real mistakes, a file counter two seconds behind does not.
 #
+# GIT_OPTIONAL_LOCKS=0: plain `git status` rewrites .git/index under .git/index.lock. Claude Code cancels
+# a status line that is still running when the next update comes, and a git killed there can leave the
+# lock behind, which blocks the next commit or switch.
+#
 # EPOCHSECONDS is a bash 5 builtin: `date +%s` would fork a process, which is part of the saving.
 # Older bash (macOS ships 3.2) falls back to date: a constant 0 there would never expire the cache.
 STAGED=0; MODIFIED=0; CACHED=""
@@ -195,7 +199,7 @@ if [ -r "$git_cache" ]; then
   fi
 fi
 if [ -z "$CACHED" ]; then
-  STATUS=$(git status --porcelain 2>/dev/null)
+  STATUS=$(GIT_OPTIONAL_LOCKS=0 git status --porcelain 2>/dev/null)
   if [ -n "$STATUS" ]; then
     STAGED=$(grep -c '^[MADRC]' <<< "$STATUS")
     MODIFIED=$(grep -c '^.[MD]' <<< "$STATUS")

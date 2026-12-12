@@ -480,12 +480,11 @@ the cost of a clean repository depends on the filesystem it sits on; the docstri
 measured cost and how many children fit in the bound. What it does not see is declared there too: a
 file committed inside the same turn, another repository when the working directory is already inside
 one, a repository more than one level below a workspace root, and the event's other name
-(`SubagentStop`) inside a subagent. So are two side effects of measuring. A child of a workspace
+(`SubagentStop`) inside a subagent. So is one side effect of measuring: a child of a workspace
 root runs the clean filters its own config and attributes declare (`filter.<x>.clean`), as
-`git diff` typed there would; only `core.fsmonitor` is pinned off. And `git diff` rewrites the
-measured repository's index, holding `.git/index.lock` for that moment, when two or more tracked
-files are stat-dirty — `GIT_OPTIONAL_LOCKS=0` does not stop it (git 2.47.3), so a concurrent
-`git commit` there can meet the lock. Where the work tree root carries
+`git diff` typed there would; only `core.fsmonitor` is pinned off. Measuring never writes to the
+repository: `diff.autoRefreshIndex=false` keeps `git diff` from rewriting the index, so a git killed
+at its timeout leaves no `.git/index.lock` behind (#266). Where the work tree root carries
 `.code-locale` (#179) the same diff is measured by the prose detector as well: a comment or docstring
 in the wrong language blocks in the same reason, a Markdown paragraph is a `systemMessage` that never
 blocks, and a declaration the detector cannot read is named in a message rather than silencing the
