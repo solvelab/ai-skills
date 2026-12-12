@@ -316,8 +316,10 @@ jobs:
             ${{ runner.os }}-npm-semantic-release-
 
       - name: Install semantic-release
-        # conventional-changelog-conventionalcommits is pinned to @8: v9 is silently
-        # incompatible with release-notes-generator and produces EMPTY release notes.
+        # conventional-changelog-conventionalcommits is pinned to @8. Measured 2026-12-12 with
+        # semantic-release@25.0.9: 9.3.1 renders the same notes as 8.0.0; 10.4.1 fails generateNotes
+        # ("Missing helper", it needs the writer semantic-release@26 carries). Preset 10 also ignores
+        # `hidden: true` in presetConfig.types and wants `effect: "hidden"`: move both together.
         run: npm install -g semantic-release@25 @semantic-release/git@10 @semantic-release/changelog@6 @semantic-release/exec@7 conventional-changelog-conventionalcommits@8
 
       - name: Run semantic-release
