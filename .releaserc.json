@@ -10,6 +10,10 @@
         "preset": "conventionalcommits",
         "releaseRules": [
           {
+            "breaking": true,
+            "release": "major"
+          },
+          {
             "type": "docs",
             "release": false
           },
@@ -28,6 +32,7 @@
         ],
         "parserOpts": {
           "headerPattern": "^(?:[^\\w\\s]+\\s+)?(\\w+)(?:\\((.*)\\))?!?: (.*)$",
+          "breakingHeaderPattern": "^(?:[^\\w\\s]+\\s+)?(\\w+)(?:\\((.*)\\))?!: (.*)$",
           "headerCorrespondence": ["type", "scope", "subject"]
         }
       }
@@ -67,6 +72,7 @@
         },
         "parserOpts": {
           "headerPattern": "^(?:[^\\w\\s]+\\s+)?(\\w+)(?:\\((.*)\\))?!?: (.*)$",
+          "breakingHeaderPattern": "^(?:[^\\w\\s]+\\s+)?(\\w+)(?:\\((.*)\\))?!: (.*)$",
           "headerCorrespondence": ["type", "scope", "subject"]
         }
       }

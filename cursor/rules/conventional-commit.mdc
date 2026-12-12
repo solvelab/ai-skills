@@ -13,7 +13,9 @@ alwaysApply: false
 > through). Probed on 2026-09-05 against the release history: `✨ feat(code-locale): …` (b1f527f)
 > cut `v2.24.0`, `✨ feat(hooks): …` (69aaf73) cut `v2.23.0` and `✨ feat(hooks): …` (49c44d0) cut
 > `v2.22.0`, all on that date. The message format itself is a convention with no tool version; the
-> pin covers the release tooling that parses it.
+> pin covers the release tooling that parses it. Probed on 2026-12-12 with `semantic-release 25.0.9`
+> and `commit-analyzer 13.0.1`: twenty messages through this repository's configuration, for the
+> breaking-change rules below.
 
 Every commit message must follow **Conventional Commits**, prefixed with a **gitmoji icon** matching
 the type.
@@ -50,7 +52,15 @@ the type.
 | `revert` | ⏪ | revert a previous commit | no |
 | `security` | 🔒 | security fixes | **no — see below** |
 
-Any type plus `!` (or a `BREAKING CHANGE:` footer) is a **major**, regardless of the row above.
+Any type plus `!` (or a `BREAKING CHANGE:` footer) is a **major**, regardless of the row above —
+under the preset alone. A repo that customizes the release tooling can break this silently; its
+`.releaserc.json` needs both:
+
+- `{ "breaking": true, "release": "major" }` in `releaseRules`. A custom rule that matches the type
+  wins over the default major, so without it a breaking `skill` is a minor and a breaking `docs` is
+  nothing. Measured here: `✨ skill(documentation)!` with a `BREAKING CHANGE:` footer cut v3.5.0.
+- a `breakingHeaderPattern` beside an emoji-tolerant `headerPattern`. The preset's own pattern does
+  not accept the prefix, so `✨ feat!: …` with no footer reads as a plain minor.
 
 When the change doesn't cleanly fit one type (e.g. multiple concerns), pick the dominant one — don't
 stack icons.
@@ -65,8 +75,9 @@ repo overrides it in `releaseRules`. Two consequences worth memorising:
   unreleased. Type a shippable security fix as **`fix`** and put the emphasis in the scope or body:
   `🔒 fix(auth): rotate leaked service token`. Keep `security` only for changes that genuinely must
   not trigger a release.
-- **`ci`, `test`, `build`, `style`, `revert` ship nothing either.** That is usually right, but it
-  means a change that users depend on must not be typed `ci` for tidiness.
+- **`ci`, `test`, `build`, `style`, `revert` ship nothing either** — except a message in the form
+  `git revert` writes (`Revert "…"` plus `This reverts commit <sha>.`), which cuts a **patch**. That
+  is usually right, but it means a change that users depend on must not be typed `ci` for tidiness.
 
 Verified in this repo: `🐛 fix(r3f): …` cut v2.0.1, while `✅ ci(skills): …` and
 `📝 docs(openspec): …` cut nothing (2026-08-06).
