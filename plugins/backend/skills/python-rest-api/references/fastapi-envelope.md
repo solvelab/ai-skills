@@ -1,7 +1,7 @@
 # Reference — FastAPI envelope + exception-handler stack (drop-in)
 
 Production-extracted implementation of the envelope convention in the skill. One error shape, one
-success shape, five handlers — input-driven failures never surface as a raw 500.
+success shape, seven handlers — input-driven failures never surface as a raw 500.
 
 Envelope:
 
@@ -36,14 +36,17 @@ def success(code: str, message: str, data: Any = None) -> dict:
 ```python
 from __future__ import annotations
 
+from decimal import InvalidOperation
 from typing import Any
 
 import structlog
-from fastapi import HTTPException, Request, status
+from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
+from starlette.exceptions import HTTPException   # NOT fastapi's: routing raises the starlette one
 
+from app.core.config import settings
 from app.core.response_codes import ResponseCodes as RC
 
 logger = structlog.get_logger()
@@ -128,10 +131,21 @@ async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError) -
         "message": "Internal database error", "path": request.url.path})
 
 
+async def bad_input_handler(request: Request, exc: Exception) -> JSONResponse:
+    """DataError, decimal.InvalidOperation, OverflowError: a numeric or literal the request
+    supplied and the type cannot hold. Input, not a server fault → 400, not the catch-all 500."""
+    logger.warning("bad_input", path=request.url.path, error_type=type(exc).__name__)
+    return JSONResponse(status_code=400, content={
+        "status": "error", "code": RC.BAD_REQUEST,
+        "message": "Invalid value in request", "path": request.url.path})
+
+
 async def too_deep_handler(request: Request, exc: RecursionError) -> JSONResponse:
-    """A deeply-nested JSON body blows the parser's stack. Without this it reaches the
-    catch-all and becomes a 500 — a 5xx caused purely by input. Measured: a 2 KB body of
-    nested brackets returns 500 on a stock service, 400 with this handler registered."""
+    """A deeply-nested JSON body overflows the stack while FastAPI's stock 422 handler echoes
+    the rejected input back (or while the body is returned). Without this it becomes a 500 — a
+    5xx caused purely by input. Measured on Python 3.12 and 3.14: a 2 KB body of closed nested
+    brackets returns 500 on a stock service, 400 with only this handler registered, and 422 when
+    `validation_exception_handler` above is registered too, because it does not echo the input."""
     logger.warning("payload_too_deep", path=request.url.path)
     return JSONResponse(status_code=400, content={
         "status": "error", "code": RC.PAYLOAD_TOO_DEEP,
@@ -142,12 +156,13 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
     """Wrap raw HTTPException (404, 405, ...) in the standard envelope. In a service that
     follows the 'never raise HTTPException directly' rule this only fires for framework-raised
     ones — 405 from routing, 404 for an unknown path — which is exactly why it must stay."""
-    code_map = {404: RC.NOT_FOUND, 405: RC.BAD_REQUEST, 401: RC.UNAUTHORIZED,
+    code_map = {400: RC.BAD_REQUEST, 404: RC.NOT_FOUND, 405: RC.BAD_REQUEST, 401: RC.UNAUTHORIZED,
                 403: RC.FORBIDDEN, 409: RC.CONFLICT}
     code = code_map.get(exc.status_code, RC.ERROR)
     message = exc.detail if isinstance(exc.detail, str) else "HTTP error"
     return JSONResponse(status_code=exc.status_code, content={
-        "status": "error", "code": code, "message": message, "path": request.url.path})
+        "status": "error", "code": code, "message": message, "path": request.url.path},
+        headers=exc.headers)   # keeps `Allow` on a 405 and `WWW-Authenticate` on a 401
 
 
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -167,8 +182,11 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
 app.add_exception_handler(AppException, app_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(SQLAlchemyError, sqlalchemy_exception_handler)
+app.add_exception_handler(DataError, bad_input_handler)
+app.add_exception_handler(InvalidOperation, bad_input_handler)
+app.add_exception_handler(OverflowError, bad_input_handler)
 app.add_exception_handler(RecursionError, too_deep_handler)
-app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(HTTPException, http_exception_handler)   # starlette.exceptions.HTTPException
 app.add_exception_handler(Exception, generic_exception_handler)
 ```
 

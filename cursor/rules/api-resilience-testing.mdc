@@ -9,13 +9,13 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 
 # API Resilience Testing
 
-> **Verified against**: `fastapi 0.141.1` · `pydantic 2.13.4` · `starlette 1.6.0` · `httpx 0.28.1`
-> · `uvicorn 0.52.4`. Probed on 2026-09-05, re-measuring the nine baseline rows with a stock
-> two-route service (a pydantic body model, an `int` path parameter) under `TestClient` and under a
-> real uvicorn server. Eight of the nine baseline rows held; **one was corrected**: a body of
-> nested brackets returns **400** `{"detail":"There was an error parsing the body"}` at every depth
-> from 990 to 10 000, closed or unclosed, for model, `Any` and `dict` bodies — FastAPI's body
-> parser catches the `RecursionError`, and the **500** published here earlier did not reproduce.
+> **Verified against**: `fastapi 0.168.0` · `pydantic 2.14.4` · `starlette 1.10.0` · `httpx 0.29.0`
+> · `uvicorn 0.56.0`, and the same results on `fastapi 0.141.1` · `pydantic 2.13.4` · `starlette
+> 1.6.0` · `httpx 0.28.1` · `uvicorn 0.52.4`. Probed on 2026-12-12, re-measuring the nine baseline
+> rows with a stock service under `TestClient`, and the nested-brackets row also under a real
+> uvicorn server, on Python 3.11, 3.12 and 3.14. Eight rows are the same on every combination; the
+> nested-brackets row depends on the **Python** version: **500** on 3.12 and 3.14, **400** on 3.11.
+> An earlier edition published 400 for all of them.
 > `curl` is the only tool the checklist prescribes and no version-bound flag of it is used.
 
 Test a REST API so it survives the inputs nobody intended — invalid, malformed,
@@ -173,7 +173,8 @@ See `references/negative-test-catalog.md` for concrete request/response examples
 ## Baseline behavior — assert reality, not folklore
 
 A checklist that asserts a status code the framework never emits produces false failures. Measured on
-FastAPI 0.141.1 / pydantic 2.13.4 (the `python-rest-api` baseline), stock service, no extra handlers:
+FastAPI 0.141.1 / pydantic 2.13.4 and 0.168.0 / 2.14.4 on Python 3.12 (the `python-rest-api`
+baseline), stock service, no extra handlers:
 
 | Negative case | Often asserted | Actually returned | Worth overriding? |
 |---|---|---|---|
@@ -184,14 +185,13 @@ FastAPI 0.141.1 / pydantic 2.13.4 (the `python-rest-api` baseline), stock servic
 | Wrong path-param type (`/users/abc`) | 404 | **422** | No — the route matched, the value didn't |
 | Wrong HTTP method | 405 | **405** (with `Allow`) | Already correct |
 | Extra/unknown body field | rejected | **200**, ignored | Yes if the field is privileged (mass assignment) |
-| **2 KB body of nested brackets** | 500 | **400** (`RecursionError` caught by the body parser) | Only for the cost: the stack is burned before the 400 |
+| **2 KB body of nested brackets** | 4xx | **500** (`RecursionError` echoing the input in the 422); 400 on Python 3.11 | **Yes — input must never be a 5xx** |
 | **20 MB flat JSON body** | 413 | **200**, fully buffered | **Yes — no default limit exists** |
 
-The last row is not a style preference: a 20 MB unauthenticated request that is fully buffered is a
-denial-of-service primitive, and the nested-brackets request still costs a full recursion stack
-before its 400 — re-measured on 2026-09-05, the **500** this table published earlier did not
-reproduce on this stack. The guard belongs to the service baseline — see `python-rest-api`
-("Request limits"), which carries the verified middleware + handler.
+The last two rows are not a style preference: a 20 MB unauthenticated request that is fully buffered
+is a denial-of-service primitive, and so is a 2 KB one that returns a 500. The guards belong to the
+service baseline — see `python-rest-api` ("Request limits"), which carries the verified limit +
+handler.
 
 Re-run this table against your own stack and version before trusting any row of it.
 

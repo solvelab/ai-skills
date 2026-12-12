@@ -15,7 +15,8 @@ these unless the project documents a deliberate exception.
 ## Stack
 
 FastAPI, pydantic v2 + pydantic-settings, SQLModel/SQLAlchemy 2 + psycopg, structlog, httpx,
-Python ≥ 3.12. Dev: pytest (+pytest-asyncio, pytest-cov), ruff, testcontainers[postgres], schemathesis.
+Python ≥ 3.12. Dev: pytest (+pytest-asyncio, pytest-cov), ruff, testcontainers[postgres], schemathesis,
+httpx2 (`TestClient` on starlette ≥ 1.6.0 warns that plain `httpx` is deprecated for it).
 
 ## Layout — strict layering
 
@@ -81,14 +82,15 @@ Every numeric knob gets an explicit `Field` constraint and a described default:
 `str = Field(..., max_length=255)`. Optional tuning fields default to `None` so downstream defaults
 aren't silently overridden.
 
-## Request limits — the framework has none
+## Request limits — the framework sets none by default
 
 The stock stack accepts a body of any size and any nesting depth, so "input errors are never a raw
-500" is false until you add two guards. Measured on fastapi 0.141.1 / pydantic 2.13.4:
+500" is false until you add two guards. Measured on fastapi 0.141.1 / pydantic 2.13.4 and again on
+fastapi 0.168.0 / pydantic 2.14.4, Python 3.12 and 3.14:
 
 | Input | Stock behavior | Must be |
 |---|---|---|
-| 2 KB body of nested brackets (`"[" * 1000`) | **500** (`RecursionError`) | 400 |
+| 2 KB body of nested brackets (`"[" * 1000 + "]" * 1000`) | **500** (`RecursionError`) | 400 |
 | 20 MB flat JSON body | **200** (fully buffered) | 413 |
 
 A 2 KB unauthenticated request that returns a 500 is a denial-of-service primitive, not an edge case.
@@ -109,6 +111,11 @@ async def too_deep(request: Request, exc: RecursionError): ...
 Set `MAX_BODY_BYTES` from the largest legitimate payload, not from a round number, and enforce it at
 the reverse proxy too (`client_max_body_size`) so the app never buffers what it will reject. A
 chunked request has no `Content-Length` — cap the stream read as well when any endpoint accepts one.
+
+On fastapi ≥ 0.164.0 pass `FastAPI(max_body_size=settings.MAX_BODY_BYTES)` instead of the middleware
+(also accepted by `APIRouter`, `include_router` and a path operation): it counts the bytes read, so
+it covers the chunked case too. A request rejected on its `Content-Length` gets a plain-text 413,
+outside the envelope.
 
 ## Outbound calls
 
@@ -144,8 +151,8 @@ is I/O-bound on more than the database (fan-out to several services, streaming),
 end to end.
 
 **The trap is the mixed lane, and it is easy to fall into**: the middleware and exception handlers this
-skill prescribes are `async def`, because Starlette requires it. That does not make your endpoints
-async. Read the endpoint's own signature before choosing a session type.
+skill prescribes are `async def` (Starlette requires it of `dispatch`; exception handlers may be
+either). That does not make your endpoints async. Read the endpoint's own signature before choosing a session type.
 
 Async lane, the parts that change:
 
@@ -160,8 +167,8 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 Repositories become `async def` and `await session.execute(...)`; `session.commit()` becomes
 `await session.commit()`. In `tests/conftest.py` the fixture becomes async and `pytest-asyncio` needs
-`asyncio_mode = "auto"` in the pytest config, or every async test is silently skipped as "not
-collected".
+`asyncio_mode = "auto"` in the pytest config, or every unmarked async test fails with "async def
+functions are not natively supported".
 
 **The failure mode that survives a green suite**: a test fixture that overrides `get_session` with a
 *sync* session against SQLite keeps passing, because a single test never has concurrency. The block

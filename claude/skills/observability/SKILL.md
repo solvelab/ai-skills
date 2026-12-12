@@ -11,7 +11,7 @@ description: >-
   an aggregation stack (Loki, Fluentd, Filebeat), or for choosing a vendor.
 metadata:
   author: solvelab
-  version: 1.0.0
+  version: 1.0.1
   category: backend
 license: MIT
 compatibility: Works in any environment with filesystem access.

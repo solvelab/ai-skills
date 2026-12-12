@@ -7,11 +7,12 @@ alwaysApply: false
 
 # Observability
 
-> **Verified against**: `fastapi 0.141.1` · `prometheus-client 0.26.0` · `structlog 26.1.0` ·
-> `opentelemetry-api 1.44.0` · `opentelemetry-instrumentation-fastapi 0.65b0`. Every construct
-> below was run: ids generated and preserved, route templates labelled, raw paths kept out of the
-> registry, counters and histograms exposed on `/metrics`. Probed on 2026-08-06 (change
-> `add-observability-skill`, commit `60eb0be`).
+> **Verified against**: `fastapi 0.168.0` · `prometheus-client 0.26.0` · `structlog 26.1.0` ·
+> `opentelemetry-api 1.46.1` · `opentelemetry-instrumentation-fastapi 0.67b1`, and the same results
+> on `fastapi 0.141.1` · `opentelemetry-api 1.44.0` · instrumentation `0.65b0`. Every construct
+> below was run, on routes behind an `include_router` prefix: ids generated and preserved, route
+> templates labelled, raw paths kept out of the registry, an unhandled exception counted as a 500,
+> counters and histograms exposed on `/metrics`. Probed on 2026-12-12.
 
 A service that degrades safely and silently has traded a crash for a mystery. `backend-resilience`
 says what to do when a dependency fails; this skill is how anyone finds out that it did.
@@ -46,6 +47,8 @@ class Observability(BaseHTTPMiddleware):
   because it is confidently wrong.
 - **Return the id in the response header.** A user reporting a failure hands you the id instead of a
   timestamp and a guess.
+- **An unhandled exception skips that line**: the 500 is built outside this middleware, so it carries
+  no `X-Request-Id` unless the catch-all handler sets it from `get_contextvars()["request_id"]`.
 - **Propagate it outbound.** Every call this service makes forwards `X-Request-Id`, so a failure two
   hops away is greppable from one string.
 - The id belongs in the log **context**, not in each message. A line that has to remember to include
@@ -61,15 +64,32 @@ REQUESTS = Counter("http_requests_total", "...", ["method", "route", "status"])
 LATENCY  = Histogram("http_request_duration_seconds", "...", ["method", "route"])
 FALLBACK = Counter("fallback_used_total", "...", ["op", "err"])     # see below
 
-route = request.scope["route"].path if "route" in request.scope else "unmatched"
-LATENCY.labels(request.method, route).observe(elapsed)
-REQUESTS.labels(request.method, route, str(response.status_code)).inc()
+def route_label(request: Request) -> str:
+    route = request.scope.get("route")
+    if route is None:
+        return "unmatched"
+    # fastapi >= 0.137: route.path lost the include_router() prefix; the full template is here
+    included = request.scope.get("fastapi", {}).get("effective_route_context")
+    return included.path if included is not None else route.path
+
+# inside dispatch
+start, status = time.perf_counter(), 500     # an unhandled exception never returns a response
+try:
+    response = await call_next(request)
+    status = response.status_code
+    return response
+finally:
+    route = route_label(request)
+    LATENCY.labels(request.method, route).observe(time.perf_counter() - start)
+    REQUESTS.labels(request.method, route, str(status)).inc()
 ```
 
 - **Label with the route template, never the raw path.** `"/items/{item_id}"` is one series;
   `/items/7` is one series per item and will take down your metrics backend before it takes down your
-  service. Verified: with `request.scope["route"].path`, a request to `/items/7` produces
-  `route="/items/{item_id}"` and the string `/items/7` appears **nowhere** in `/metrics`.
+  service. Verified: a request to `/api/v1/items/7` produces `route="/api/v1/items/{item_id}"` and the
+  string `items/7` appears **nowhere** in `/metrics`. Do not label with `scope["route"].path` alone:
+  since fastapi 0.137.0 it is `/items/{item_id}` for that request, so `/api/v1` and `/api/v2` merge
+  into one series. The scope key used above is FastAPI-internal — keep a test on the label.
 - **Never label with a user id, tenant id, email, session id, or anything a client controls.** That is
   the same rule with a hostile edge: unbounded cardinality becomes a denial-of-service vector the
   moment an attacker can mint label values.
@@ -121,7 +141,9 @@ database, that question has one plausible answer and a histogram already gave it
 
 Adopt it when a request crosses services, or when latency is spread across enough calls that you
 cannot reason about it. `FastAPIInstrumentor.instrument_app(app)` gives spans per request and per
-instrumented client without touching handler code.
+instrumented client without touching handler code. Since fastapi 0.142.0 the framework also emits
+request spans on its own as soon as a tracer provider is configured, so a new service may not need the
+instrumentor; with both present only the instrumentor's spans are recorded (verified on 0.168.0).
 
 When you do adopt it, **make the trace id the request id** — or put both on every log line. Two
 independent correlation ids for the same request is worse than one, because every investigation starts
