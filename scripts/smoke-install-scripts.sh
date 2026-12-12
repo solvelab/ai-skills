@@ -103,6 +103,11 @@ head_of() { git -C "$1" rev-parse HEAD; }
 # ── fixture: a local origin built from this checkout's HEAD ───────────────
 git init -q --bare "$ORIGIN"
 git -C "$ORIGIN" symbolic-ref HEAD refs/heads/master
+# The push below makes receive-pack start `git maintenance run --auto --detach` inside the store the
+# clone after it copies. The copy fails when a lock it listed is gone: `commit-graph-chain.lock: No
+# such file or directory`, seen in CI on pull request #272. Measured with git 2.47.3: three
+# `maintenance run` trace lines on that push by default, none with this setting.
+git -C "$ORIGIN" config receive.autogc false
 git -C "$ROOT" push -q "$ORIGIN" HEAD:refs/heads/master
 # --no-hardlinks: a clone from a LOCAL path hardlinks the object store, and git's own commit-graph
 # maintenance writes temporaries into that same store. The two race, and the loser is the clone:
