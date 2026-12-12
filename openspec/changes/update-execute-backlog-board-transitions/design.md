@@ -66,5 +66,5 @@ Isso dispensa `item-list`, que atrasa logo após `item-add` (`skills/backlog/ref
 - Branch com outro nome, criado por script ou pela API escapa → declarado no docstring.
 - O hook vem da árvore de trabalho e a skill vem do plugin → a negação traz o caminho absoluto do
   script ao lado do hook, então funciona com a skill em versão anterior.
-- Uma chamada de rede por criação de branch `backlog/<n>-*` (cerca de 0,6 s medidos), com timeout
+- Uma chamada de rede por criação de branch `backlog/<n>-*` (0,7 a 0,8 s medidos, hook inteiro), com timeout
   abaixo do limite da fiação.
