@@ -20,7 +20,7 @@ license: MIT
 compatibility: >-
   Requires the gh CLI (>= 2.40) authenticated with project,read:project scopes, write access to
   the affected repositories, and a local clone (repo mode) or workspace with clones (workspace
-  mode). Reuses the backlog skill's config files.
+  mode). python3 (stdlib only) for the card script. Reuses the backlog skill's config files.
 ---
 
 Read and follow all instructions in ~/ai-skills/skills/execute-backlog/SKILL.md
