@@ -1,0 +1,127 @@
+{
+  "imports": {
+    "react": [
+      "Suspense",
+      "useCallback",
+      "useEffect",
+      "useMemo",
+      "useRef",
+      "useState"
+    ],
+    "three": [
+      "THREE",
+      "TextureLoader"
+    ],
+    "three/addons/loaders/GLTFLoader.js": [
+      "GLTFLoader"
+    ],
+    "@react-three/fiber": [
+      "Canvas",
+      "extend",
+      "useFrame",
+      "useLoader",
+      "useThree"
+    ],
+    "@react-three/drei": [
+      "Html",
+      "Loader",
+      "shaderMaterial",
+      "useAnimations",
+      "useGLTF",
+      "useTexture"
+    ],
+    "@react-three/rapier": [
+      "RapierRigidBody",
+      "RigidBody",
+      "useRapier"
+    ],
+    "@react-spring/three": [
+      "useSpring"
+    ],
+    "@use-gesture/react": [
+      "useDrag"
+    ],
+    "leva": [
+      "useControls"
+    ],
+    "postprocessing": [
+      "BlendFunction"
+    ]
+  },
+  "siblings": {
+    "fivem-nui-react/references/nui-bridge.md": [
+      "GetParentResourceName"
+    ],
+    "r3f-animation/references/procedural-walk-cycle-bipedal-character.md": [
+      "AnimatedMesh",
+      "StaticMesh",
+      "body",
+      "endPos",
+      "endX",
+      "endY",
+      "endZ",
+      "group",
+      "phase",
+      "startX",
+      "startY",
+      "startZ",
+      "timer"
+    ],
+    "r3f-animation/references/state-management-performance.md": [
+      "useGameStore"
+    ],
+    "r3f-assets/references/models-other-model-formats.md": [
+      "Model"
+    ],
+    "r3f-assets/references/models-suspense-patterns.md": [
+      "Model",
+      "Scene"
+    ],
+    "r3f-assets/references/textures-material-texture-maps-reference.md": [
+      "texture"
+    ],
+    "r3f-fundamentals/references/debugging-with-leva.md": [
+      "Scene",
+      "process"
+    ],
+    "r3f-fundamentals/references/event-handling.md": [
+      "StaticEnvironment"
+    ],
+    "r3f-fundamentals/references/useframe-hook.md": [
+      "Scene",
+      "meshRef"
+    ],
+    "r3f-lighting/references/drei-lighting-helpers.md": [
+      "Model"
+    ],
+    "r3f-materials/references/meshphysicalmaterial-advanced-pbr.md": [
+      "emissiveTexture",
+      "envTexture"
+    ],
+    "r3f-shaders/references/uniforms.md": [
+      "fragmentShader",
+      "vertexShader"
+    ]
+  },
+  "elements": {
+    "textureMaterial": "r3f-shaders/references/common-shader-patterns.md",
+    "colorShiftMaterial": "r3f-shaders/references/shadermaterial-drei.md",
+    "myShaderMaterial": "r3f-shaders/references/uniforms.md"
+  },
+  "expected_errors": [
+    {
+      "file": "r3f-animation/references/spring-animation-react-springthree.md",
+      "code": "TS2322",
+      "contains": "SpringValue<number[]>",
+      "count": 4,
+      "reason": "declared in the skill: an array spring animates but @react-spring/three 10.1 rejects its type under R3F 9"
+    },
+    {
+      "file": "r3f-interaction/references/keyboard-controls.md",
+      "code": "TS2322",
+      "contains": "SpringValue<number[]>",
+      "count": 1,
+      "reason": "declared in the skill: an array spring animates but @react-spring/three 10.1 rejects its type under R3F 9"
+    }
+  ]
+}

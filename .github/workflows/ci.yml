@@ -246,6 +246,22 @@ jobs:
       - name: Skill version self-test (the gate is itself gated)
         run: python3 scripts/validate-skill-version.py --selftest
 
+      - name: Cache the tsx check's npm downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-tsx-check-${{ hashFiles('scripts/tsx-check/package-lock.json') }}
+
+      - name: TSX blocks type-check against the versions the skills declare
+        # After the steps that copy or walk the tree, so none of them meets node_modules.
+        # --ignore-scripts: this job runs on pull requests, and only the packages' types are needed.
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/tsx-check
+          python3 scripts/check-tsx-blocks.py
+
+      - name: TSX block check self-test (the gate is itself gated)
+        run: python3 scripts/check-tsx-blocks.py --selftest
+
       - name: Claude plugin validation (vendor validator, blocking)
         # Was `continue-on-error: true` AND `|| true` — disabled twice over, so it never failed a
         # build. Measured on 2026-08-26 with claude 2.1.246: `plugin validate . --strict` passes on

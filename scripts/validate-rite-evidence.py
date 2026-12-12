@@ -350,7 +350,7 @@ def _run_injected(inject) -> list[str]:
     global findings
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td) / "repo"
-        shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "node_modules"))
         inject(tmp)
         findings = []
         for run in CHECKS:

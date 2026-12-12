@@ -557,6 +557,7 @@ ai-skills/
 ├── scripts/
 │   ├── set-version.sh                        # Version propagation (called by semantic-release)
 │   ├── validate-skills.py                    # Skill content checks (C1–C13, list in its docstring) + selftest-validate-skills.py
+│   ├── check-tsx-blocks.py                   # Type-checks the skills' tsx blocks; pinned packages and completions in tsx-check/
 │   ├── validate-repo-hygiene.py              # Compiled artifacts, published counts
 │   ├── validate-rite.sh                      # OpenSpec rite gate (+ validate-rite-evidence.py, validate-spec-rite.py)
 │   ├── validate-skill-version.py             # Skill version gate (an edited skill moves its metadata.version, or the PR body waives it)
@@ -579,7 +580,7 @@ ai-skills/
 | `codex/skills/` | Generated OpenAI Codex wrappers using `@./path` file includes |
 | `cursor/rules/` | Generated Cursor .mdc rules with content inlined |
 | `copilot/instructions/` | Generated GitHub Copilot wrappers with markdown link references |
-| `scripts/` | CI gates and release plumbing: `validate-skills.py` (+ selftest), `validate-repo-hygiene.py`, `validate-rite.sh` (+ `validate-rite-evidence.py`, `validate-spec-rite.py`), `scan-secrets.py`, `set-version.sh` |
+| `scripts/` | CI gates and release plumbing: `validate-skills.py` (+ selftest), `check-tsx-blocks.py` (+ `tsx-check/`), `validate-repo-hygiene.py`, `validate-rite.sh` (+ `validate-rite-evidence.py`, `validate-spec-rite.py`), `scan-secrets.py`, `set-version.sh` |
 
 ---
 
@@ -1034,6 +1035,13 @@ Because a checker that never fails is not a checker,
 [`scripts/selftest-validate-skills.py`](scripts/selftest-validate-skills.py) injects one known defect
 per check into a throwaway copy of the catalog and asserts each one is detected. Both run in CI.
 
+TSX needs a compiler, so it has its own gate. [`scripts/check-tsx-blocks.py`](scripts/check-tsx-blocks.py)
+type-checks every `tsx` block without an `// excerpt` marker against the versions pinned in
+`scripts/tsx-check/package.json`, and reports the Markdown file and line. Names a block leaves out are
+completed only from `scripts/tsx-check/completions.json`; an entry no block needs any more is itself a
+finding, and so is a skill that declares a version other than the pinned one. It does not mount
+components, and its docstring lists the rest of what it does not cover.
+
 A third gate looks at the repository as a whole, which is the slice the others miss —
 `validate-skills.py` walks only `skills/`, the secret scan hunts credentials, the rite gate reads
 OpenSpec changes, and the wrapper-sync step diffs generated trees.
@@ -1055,6 +1063,7 @@ as operational detail, never as a build failure.
 ```bash
 python3 scripts/validate-skills.py           # 0 findings expected
 python3 scripts/selftest-validate-skills.py  # 27/27 defect classes detected
+npm ci --ignore-scripts --prefix scripts/tsx-check && python3 scripts/check-tsx-blocks.py
 python3 scripts/scan-secrets.py              # gate: no credentials in the working tree
 python3 scripts/scan-secrets.py --history    # audit: what the published history still contains
 ```

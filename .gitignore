@@ -9,3 +9,6 @@ __pycache__/
 # into .claude/; they are not part of the catalog, and a clean clone has no global excludes file to
 # keep `git add -A` from committing them — the same path __pycache__ took above.
 .claude/
+
+# Installed by `npm ci --prefix scripts/tsx-check`; the lockfile beside it is what is versioned.
+node_modules/
