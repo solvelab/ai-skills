@@ -47,7 +47,7 @@ npm install @react-three/rapier
 The root component that creates the physics world.
 
 ```tsx
-import { Physics } from '@react-three/rapier'
+import { Physics, RigidBody } from '@react-three/rapier'
 
 <Canvas>
   <Suspense fallback={null}>
@@ -60,7 +60,7 @@ import { Physics } from '@react-three/rapier'
       colliders="cuboid"          // Default collider type for all RigidBodies
       updateLoop="follow"         // "follow" (sync with frame) or "independent"
     >
-      {/* Physics objects */}
+      <RigidBody />  {/* Physics objects */}
     </Physics>
   </Suspense>
 </Canvas>
@@ -120,8 +120,8 @@ import { RigidBody } from '@react-three/rapier'
 |------|-------------|
 | `dynamic` | Affected by forces, gravity, collisions (default) |
 | `fixed` | Immovable, infinite mass |
-| `kinematicPosition` | Moved via setNextKinematicTranslation |
-| `kinematicVelocity` | Moved via setNextKinematicRotation |
+| `kinematicPosition` | Moved via setNextKinematicTranslation / setNextKinematicRotation |
+| `kinematicVelocity` | Moved via setLinvel / setAngvel |
 
 ### RigidBody Properties
 

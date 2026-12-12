@@ -25,7 +25,7 @@ function Scene() {
 
 // Throttle expensive operations
 function ThrottledAnimation() {
-  const meshRef = useRef()
+  const meshRef = useRef<THREE.Mesh>(null!)
   const accumulated = useRef(0)
 
   useFrame((state, delta) => {
@@ -40,6 +40,8 @@ function ThrottledAnimation() {
     // Cheap operations every frame
     meshRef.current.rotation.y += delta
   })
+
+  return <mesh ref={meshRef}><boxGeometry /></mesh>
 }
 ```
 

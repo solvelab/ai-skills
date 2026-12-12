@@ -39,7 +39,7 @@ const ColorShiftMaterial = shaderMaterial(
 extend({ ColorShiftMaterial })
 
 function ShaderMesh() {
-  const materialRef = useRef<THREE.ShaderMaterial>(null!)
+  const materialRef = useRef<THREE.ShaderMaterial & { time: number }>(null!)
 
   useFrame(({ clock }) => {
     materialRef.current.time = clock.elapsedTime
@@ -114,7 +114,7 @@ extend({ MyShaderMaterial })
 
 // 3. Use in component
 function MyMesh() {
-  const materialRef = useRef<THREE.ShaderMaterial>(null!)
+  const materialRef = useRef<THREE.ShaderMaterial & { time: number }>(null!)
 
   useFrame(({ clock }) => {
     materialRef.current.time = clock.elapsedTime

@@ -10,12 +10,10 @@ For full control without Drei helper.
 
 ```tsx
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 
 function CustomShaderMesh() {
-  const materialRef = useRef()
-
   const shaderMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -113,7 +111,10 @@ uniform vec3 positions[3];
 
 ```tsx
 function AnimatedShader() {
-  const materialRef = useRef<THREE.ShaderMaterial>(null!)
+  // Drei's shaderMaterial exposes each uniform as a property
+  const materialRef = useRef<THREE.ShaderMaterial & {
+    time: number; resolution: THREE.Vector2; color: THREE.Color
+  }>(null!)
 
   useFrame(({ clock, mouse, viewport }) => {
     // Direct value update

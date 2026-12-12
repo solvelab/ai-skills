@@ -8,7 +8,7 @@ description: >-
   selection input itself (that is `r3f-interaction`).
 metadata:
   author: solvelab
-  version: 1.2.1
+  version: 1.2.2
   category: game
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.

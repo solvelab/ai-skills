@@ -76,15 +76,11 @@ function BufferParticles() {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          count={count}
-          array={positions}
-          itemSize={3}
+          args={[positions, 3]}
         />
         <bufferAttribute
           attach="attributes-color"
-          count={count}
-          array={colors}
-          itemSize={3}
+          args={[colors, 3]}
         />
       </bufferGeometry>
       <pointsMaterial size={0.05} vertexColors sizeAttenuation />
@@ -101,7 +97,7 @@ function BufferParticles() {
 import { Line } from '@react-three/drei'
 
 function BasicLine() {
-  const points = [
+  const points: [number, number, number][] = [
     [0, 0, 0],
     [1, 1, 0],
     [2, 0, 0],

@@ -10,7 +10,8 @@ Part of the `r3f-postprocessing` skill. Conventions, version pin and topic index
 import { EffectComposer, SSAO } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 
-<EffectComposer>
+// enableNormalPass is required: without it SSAO logs an error and renders nothing
+<EffectComposer enableNormalPass>
   <SSAO
     blendFunction={BlendFunction.MULTIPLY}
     samples={30}              // Amount of samples

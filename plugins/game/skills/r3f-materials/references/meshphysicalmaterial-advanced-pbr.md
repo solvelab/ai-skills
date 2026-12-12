@@ -99,7 +99,7 @@ function PBRMesh() {
         normalMap={normalMap}
         normalScale={[1, 1]}
 
-        // Ambient occlusion (requires uv2)
+        // Ambient occlusion (reads `uv`; set aoMap.channel = 1 to read `uv1`)
         aoMap={aoMap}
         aoMapIntensity={1}
 
@@ -186,7 +186,8 @@ function Iridescent() {
         color="#ffffff"
         iridescence={1}
         iridescenceIOR={1.3}
-        iridescenceThicknessRange={[100, 400]}
+        iridescenceThicknessMinimum={100}  // three < r187: iridescenceThicknessRange={[100, 400]}
+        iridescenceThicknessMaximum={400}
       />
     </mesh>
   )

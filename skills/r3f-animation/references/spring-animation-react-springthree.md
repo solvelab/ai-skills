@@ -14,6 +14,10 @@ Physics-based spring animations that integrate with R3F.
 npm install @react-spring/three
 ```
 
+Types only: `@react-spring/three` 10.1 rejects an array spring on `position` or `rotation` under R3F 9
+(TS2322, with or without a tuple type) although it animates correctly. Cast at the prop —
+`position={position as any}` — in a strict project; scalar and colour springs typecheck as they are.
+
 ### Basic Spring
 
 ```tsx
@@ -166,7 +170,7 @@ import { useRef } from 'react'
 
 function MorphingFace() {
   const { scene, nodes } = useGLTF('/models/face.glb')
-  const meshRef = useRef<THREE.Object3D>(null!)
+  const meshRef = useRef<THREE.Mesh>(null!)
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime()
@@ -174,7 +178,7 @@ function MorphingFace() {
     // Access morph target influences
     if (meshRef.current?.morphTargetInfluences) {
       // Animate smile
-      const smileIndex = meshRef.current.morphTargetDictionary['smile']
+      const smileIndex = meshRef.current.morphTargetDictionary!['smile']
       meshRef.current.morphTargetInfluences[smileIndex] = (Math.sin(t) + 1) / 2
     }
   })
@@ -190,14 +194,14 @@ function MorphingFace() {
 ```tsx
 function MorphControls({ morphInfluences }) {
   const { nodes } = useGLTF('/models/face.glb')
-  const meshRef = useRef<THREE.Object3D>(null!)
+  const meshRef = useRef<THREE.Mesh>(null!)
 
   useFrame(() => {
     if (meshRef.current?.morphTargetInfluences) {
       Object.entries(morphInfluences).forEach(([name, value]) => {
-        const index = meshRef.current.morphTargetDictionary[name]
+        const index = meshRef.current.morphTargetDictionary![name]
         if (index !== undefined) {
-          meshRef.current.morphTargetInfluences[index] = value
+          meshRef.current.morphTargetInfluences![index] = value as number
         }
       })
     }

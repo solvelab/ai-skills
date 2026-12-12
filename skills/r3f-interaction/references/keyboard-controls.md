@@ -9,17 +9,23 @@ Part of the `r3f-interaction` skill. Conventions, version pin and topic index: [
 Gizmo for moving/rotating/scaling objects.
 
 ```tsx
-import { TransformControls, OrbitControls } from '@react-three/drei'
+import { TransformControls, OrbitControls, Html } from '@react-three/drei'
 import { useRef, useState } from 'react'
 
 function Scene() {
   const meshRef = useRef<THREE.Mesh>(null!)
-  const [mode, setMode] = useState('translate')
+  const [mode, setMode] = useState<'translate' | 'rotate' | 'scale'>('translate')
   const orbitRef = useRef<React.ComponentRef<typeof OrbitControls>>(null!)
 
   return (
     <>
       <OrbitControls ref={orbitRef} makeDefault />
+
+      {/* Before TransformControls: it reads object.current once, when its own effect runs */}
+      <mesh ref={meshRef}>
+        <boxGeometry />
+        <meshStandardMaterial color="orange" />
+      </mesh>
 
       <TransformControls
         object={meshRef}
@@ -34,17 +40,12 @@ function Scene() {
         }}
       />
 
-      <mesh ref={meshRef}>
-        <boxGeometry />
-        <meshStandardMaterial color="orange" />
-      </mesh>
-
-      {/* Mode switching buttons in HTML */}
-      <div className="controls">
+      {/* Mode switching buttons: inside <Canvas>, DOM needs <Html> — a bare <div> throws */}
+      <Html fullscreen className="controls">
         <button onClick={() => setMode('translate')}>Move</button>
         <button onClick={() => setMode('rotate')}>Rotate</button>
         <button onClick={() => setMode('scale')}>Scale</button>
-      </div>
+      </Html>
     </>
   )
 }

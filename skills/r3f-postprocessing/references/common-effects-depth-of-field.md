@@ -39,7 +39,7 @@ npm install @react-three/postprocessing postprocessing
 The container for all post-processing effects.
 
 ```tsx
-import { EffectComposer } from '@react-three/postprocessing'
+import { EffectComposer, Vignette } from '@react-three/postprocessing'
 
 function Scene() {
   return (
@@ -55,7 +55,7 @@ function Scene() {
         autoClear={true}         // Auto clear before render
         multisampling={8}        // MSAA samples (0 to disable)
       >
-        {/* Effects go here */}
+        <Vignette />             {/* Effects go here */}
       </EffectComposer>
     </Canvas>
   )
@@ -98,14 +98,20 @@ import { BlendFunction } from 'postprocessing'
 ### Selective Bloom
 
 ```tsx
-import { EffectComposer, Bloom, Selection, Select } from '@react-three/postprocessing'
+import { useRef } from 'react'
+import { EffectComposer, SelectiveBloom, Selection, Select } from '@react-three/postprocessing'
 
 function Scene() {
+  const lightRef = useRef<THREE.PointLight>(null!)
+
   return (
     <Canvas>
+      <pointLight ref={lightRef} position={[5, 5, 5]} />
       <Selection>
         <EffectComposer>
-          <Bloom
+          {/* <Bloom> ignores <Selection>; only SelectiveBloom reads it, and it needs lights */}
+          <SelectiveBloom
+            lights={[lightRef]}
             luminanceThreshold={0}
             intensity={2}
             mipmapBlur
@@ -138,30 +144,27 @@ import { EffectComposer, DepthOfField } from '@react-three/postprocessing'
 
 <EffectComposer>
   <DepthOfField
-    focusDistance={0}     // Focus distance (0 = auto)
-    focalLength={0.02}    // Camera focal length
+    focusDistance={3}     // World units from the camera (for autofocus use target or <Autofocus>)
+    focusRange={2}        // World units kept in focus
     bokehScale={2}        // Bokeh size
-    height={480}          // Resolution height
+    resolutionY={480}     // Resolution height
   />
 </EffectComposer>
 
-// With target object
-import { useRef } from 'react'
-
+// With a target position (a Vector3 or tuple — not a ref)
 function Scene() {
-  const targetRef = useRef<THREE.Mesh>(null!)
 
   return (
     <>
-      <mesh ref={targetRef} position={[0, 0, -5]}>
+      <mesh position={[0, 0, -5]}>
         <boxGeometry />
         <meshStandardMaterial color="red" />
       </mesh>
 
       <EffectComposer>
         <DepthOfField
-          target={targetRef}
-          focalLength={0.02}
+          target={[0, 0, -5]}
+          focusRange={2}
           bokehScale={2}
         />
       </EffectComposer>

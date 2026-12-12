@@ -12,18 +12,19 @@ Part of the `r3f-animation` skill. Conventions, version pin and topic index: [..
 import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
 
 function SkeletalCharacter() {
   const { scene } = useGLTF('/models/character.glb')
-  const headBoneRef = useRef()
+  const headBoneRef = useRef<THREE.Bone>(null)
 
   useEffect(() => {
     // Find skeleton
     scene.traverse((child) => {
-      if (child.isSkinnedMesh) {
+      if (child instanceof THREE.SkinnedMesh) {
         const skeleton = child.skeleton
         const headBone = skeleton.bones.find(b => b.name === 'Head')
-        headBoneRef.current = headBone
+        headBoneRef.current = headBone ?? null
       }
     })
   }, [scene])
@@ -45,11 +46,11 @@ function SkeletalCharacter() {
 function CharacterWithWeapon() {
   const { scene } = useGLTF('/models/character.glb')
   const weaponRef = useRef<THREE.Mesh>(null!)
-  const handBoneRef = useRef()
+  const handBoneRef = useRef<THREE.Bone>(null)
 
   useEffect(() => {
     scene.traverse((child) => {
-      if (child.isSkinnedMesh) {
+      if (child instanceof THREE.SkinnedMesh) {
         const handBone = child.skeleton.bones.find(b => b.name === 'RightHand')
         if (handBone && weaponRef.current) {
           handBone.add(weaponRef.current)

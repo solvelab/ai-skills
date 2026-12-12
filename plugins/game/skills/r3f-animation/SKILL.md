@@ -8,7 +8,7 @@ description: >-
   animation (that is `svg-animation`, or `sprite-animation` when the art is a sheet of frames).
 metadata:
   author: solvelab
-  version: 1.2.2
+  version: 1.2.3
   category: game
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -16,11 +16,15 @@ compatibility: Works in Claude Code, Claude.ai, and any environment with filesys
 
 
 # React Three Fiber Animation
-> **Verified against**: `three@0.185` · `@react-three/fiber@9.7` · `@react-three/drei@10.7` ·
-> `react@19.2`. Code blocks tagged `tsx` are complete modules and typecheck against that stack;
-> blocks marked `// excerpt` are illustrative fragments. R3F v10 (alpha) renames `state.gl` to
-> `state.renderer` and moves to `THREE.Timer` — check the migration guide before adopting it.
-> Probed on 2026-08-06 (change `harden-r3f-skills`, commit `a18758c`).
+> **Verified against**: `three@0.187` · `@react-three/fiber@9.8` · `@react-three/drei@10.7` ·
+> `react@19.3` · `zustand@5.1` · `@react-spring/three@10.1`. Probed on 2026-12-12: every block
+> tagged `tsx` and not marked `// excerpt` was typechecked (TypeScript 7.0, `strict`,
+> `noImplicitAny` off) **after adding the imports and sibling names it leaves out** — many blocks
+> omit `React`, `THREE` or a component defined nearby, so they are not copy-paste modules. Blocks
+> marked `// excerpt` are fragments. Known exception: array springs on `position` / `rotation`
+> (`@react-spring/three` 10.1) run but fail the typecheck with TS2322. R3F v10 (beta) deprecates
+> `state.gl` for `state.renderer` and removes `state.clock` in favour of `state.elapsed` /
+> `state.delta` — check the migration guide before adopting it.
 
 ## Topics
 
