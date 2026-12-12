@@ -24,7 +24,8 @@ Nenhuma.
 
 ### Modified Capabilities
 
-- `skills-catalog`: entra o requisito "The React client and the Python API skills share one tested contract".
+- `skills-catalog`: entram os requisitos "The React client and the Python API skills share one tested contract" e
+  "Backend examples hold on the databases and inputs their text names".
 
 ## Impact
 
