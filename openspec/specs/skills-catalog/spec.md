@@ -2530,3 +2530,203 @@ CI as a blocking step, and SHALL declare what they do not cover.
   such a name or switches to an existing one
 - **THEN** the hook exits without output and without a network call
 
+### Requirement: A declared breaking change always cuts a major
+
+The catalog's release configuration SHALL publish a major version for every commit that declares a breaking
+change, whether by `!` before the colon or by a `BREAKING CHANGE:` footer, for every commit type and with or
+without the gitmoji prefix. A per-type release rule SHALL NOT lower that level, and a commit that declares no
+breaking change SHALL keep the level its type has.
+
+#### Scenario: The marker survives the gitmoji prefix
+
+- **WHEN** a commit titled `✨ feat!: …` or `🧹 chore(scope)!: …` carries no footer
+- **THEN** the analyzer reads it as breaking and the release is a major
+
+#### Scenario: A per-type rule does not lower a breaking change
+
+- **WHEN** a `refactor`, `skill`, `docs` or `chore` commit carries a `BREAKING CHANGE:` footer
+- **THEN** the release is a major, not the level of its type
+
+#### Scenario: An ordinary commit keeps its level
+
+- **WHEN** a `feat`, `fix`, `refactor`, `docs` or `chore` commit declares no breaking change
+- **THEN** it yields minor, patch, patch, none and none respectively
+
+### Requirement: The rite gate refuses an OpenSpec major it was not measured with
+
+The repository's rite gate SHALL read the version of the `openspec` binary it is about to run and SHALL refuse one
+outside the major version it was measured with, or one whose version it cannot read. The refusal SHALL name the
+version found, the version supported and a command that runs the supported one. With no binary on the PATH the gate
+SHALL keep running the version it pins. The `openspec` skill SHALL warn that `init` and `update` of the 2.x series
+replace a skill directory of the same name.
+
+#### Scenario: An unsupported major is refused by name
+
+- **WHEN** the gate runs with an `openspec` on the PATH that reports `2.4.0`
+- **THEN** it fails, names `2.4.0` and the supported version, prints the command that runs the supported one, and does
+  not print that binary's validation output
+
+#### Scenario: A supported binary behaves as before
+
+- **WHEN** the gate runs with `openspec` 1.6.0 on the PATH, or with none
+- **THEN** it validates every change and spec strictly and passes on a valid tree
+
+#### Scenario: A failure under another supported version says so
+
+- **WHEN** strict validation fails under a 1.x binary other than the pinned one
+- **THEN** the gate names both versions and the command that repeats the validation with the pinned one
+
+#### Scenario: The guard is itself gated
+
+- **WHEN** the gate runs with `--selftest`
+- **THEN** supported and unsupported version strings are judged and a wrong verdict fails the run, and the repository's
+  CI runs that mode as a blocking step
+
+### Requirement: Backend reference code keeps the promises its text makes
+
+Code published by `observability`, `python-rest-api`, `backend-resilience` and `api-resilience-testing` SHALL do what
+the text beside it states when it is executed on the versions the skill declares. A result that depends on the
+language version SHALL be published per version. Reliance on a framework-internal key SHALL be named in the text
+together with the test that protects it.
+
+#### Scenario: The metric label keeps the router prefix
+
+- **WHEN** the published middleware serves the same path under `/api/v1` and `/api/v2` through `include_router`
+- **THEN** `/metrics` carries one series per prefix, the raw path appears nowhere, and an unhandled exception is counted
+  with status 500
+
+#### Scenario: Errors raised by the framework use the envelope
+
+- **WHEN** a service with the published handlers receives an unknown path, a wrong method, an invalid body or an
+  unhandled exception
+- **THEN** each answer carries the published error envelope
+
+#### Scenario: A value the type cannot hold is an input error
+
+- **WHEN** a request leads to a `DataError`, a `decimal.InvalidOperation` or an `OverflowError`
+- **THEN** the published handlers answer 400 in the envelope, not 500
+
+#### Scenario: The KV client never raises on a fast bad answer
+
+- **WHEN** the KV store answers 200 with a body that is not a KV answer
+- **THEN** the published client returns the fallback and does not cache the failure
+
+#### Scenario: The validator self-test survives a new probe date
+
+- **WHEN** a skill used by the self-test is probed again and its recorded date changes
+- **THEN** every mutation that edits that date still plants its defect and is detected
+
+### Requirement: Game skills agree with the source of the project they describe
+
+Configuration keys, call signatures and runtime behaviour published by `fivem-fallback`, `fivem-lua`,
+`assettoserver-ops`, `assettoserver-plugin` and `assettoserver-csp-lua` SHALL match the source of the described project
+at the version the skill pins. A rule a project adopted without a recorded cause SHALL be labelled a house rule, not a
+limit of the host, and every skill that repeats the rule SHALL carry the same label.
+
+#### Scenario: A configuration key exists at the pinned tag
+
+- **WHEN** a key cited for `extra_cfg.yml` is looked up in the AssettoServer source at the pinned tag
+- **THEN** it resolves to a declared property
+
+#### Scenario: A NUI callback reaches the server through a net event
+
+- **WHEN** the published NUI example runs with client and server as separate runtimes
+- **THEN** a healthy backend answers the UI once, and a failing backend or a lost answer reaches the UI as an explicit
+  error
+
+#### Scenario: A request without a response is retried
+
+- **WHEN** the runtime reports status `0` to the published HTTP client
+- **THEN** the client retries within its bound, while a 4xx is returned after one attempt with its error body
+
+#### Scenario: A house rule is not published as a host limit
+
+- **WHEN** a reader looks up dependency injection in command modules in `assettoserver-plugin` or in the .NET track of
+  `bug-hunter`
+- **THEN** both say the host supports it and that the ban is a house rule
+
+### Requirement: R3F examples run on the versions they declare
+
+An example published by an `r3f-*` skill that is not marked as an excerpt SHALL mount without an uncaught error on the
+versions the skill declares, once given the imports and sibling names it leaves out. The skill SHALL state what was
+added before verifying, and SHALL name any example that runs but fails the type check.
+
+#### Scenario: A corrected example mounts
+
+- **WHEN** a corrected block is completed with its imports and siblings and mounted in a browser
+- **THEN** no component throws
+
+#### Scenario: The verification claim names what was completed
+
+- **WHEN** a reader opens the "Verified against" note of an `r3f-*` skill
+- **THEN** it says that imports and sibling names were added before the type check, and lists the known exception where
+  there is one
+
+#### Scenario: A removed API does not appear as current
+
+- **WHEN** an example uses an API of `three`, `zustand`, `@react-three/drei` or `@react-three/rapier`
+- **THEN** that API exists in the declared version, and an older name appears only as a note for older versions
+
+### Requirement: Rite reminders ignore prompts the harness wrote
+
+The hooks that inject the backlog rite and the grounding rite SHALL stay silent on a prompt that opens with a
+background-task notice or with a subagent's report. A prompt that only quotes such a message, and a message relayed
+from another session of the same person, SHALL be judged by its words as any other prompt.
+
+#### Scenario: A background-task notice is silent
+
+- **WHEN** the prompt opens with a task notice whose summary contains words that would trigger the reminder
+- **THEN** neither hook writes anything
+
+#### Scenario: A subagent's report is silent
+
+- **WHEN** the prompt opens with the report a subagent hands back
+- **THEN** neither hook writes anything
+
+#### Scenario: A human request that quotes a notice still fires
+
+- **WHEN** a person asks for a change and pastes a task notice after the request
+- **THEN** the reminder is injected
+
+#### Scenario: A message from another session still fires
+
+- **WHEN** a message relayed from another session asks for a code change
+- **THEN** the backlog reminder is injected
+
+### Requirement: Backlog skills delegate reading by the delegation tests
+
+The `backlog` and `execute-backlog` skills SHALL have the calling loop read the repository itself by default, and SHALL
+prescribe an Explore subagent only when the reading passes the three tests of `agent-delegation`. They SHALL link to
+those tests and not restate them.
+
+#### Scenario: A short reading stays in the calling loop
+
+- **WHEN** a handful of searches covers the context an item needs
+- **THEN** neither skill instructs the assistant to spawn a subagent
+
+#### Scenario: A wide reading may be delegated
+
+- **WHEN** the reading passes the three tests, such as one sweep per candidate repository of a workspace
+- **THEN** the skill allows one subagent per repository, in parallel
+
+### Requirement: Process skills state facts that hold for current tools
+
+The board recipe, the minimum client version and the model prices published by `backlog`, `execute-backlog` and
+`claude-statusline` SHALL hold for the tools they name. The declared minimum version SHALL be the release that
+introduced the newest flag or field the skill uses. A mirrored price table SHALL carry the date it was checked.
+
+#### Scenario: The board recipe finds a card on a large board
+
+- **WHEN** the recipe looks up the newest issue on a Project with more than 30 items
+- **THEN** it returns that card
+
+#### Scenario: Each current model gets its own price
+
+- **WHEN** the status line renders a session of a model listed in the table
+- **THEN** the input and output shares follow that model's input, output and cache-read prices
+
+#### Scenario: A more specific model name is not priced as its predecessor
+
+- **WHEN** the model name contains the name of an earlier model, as "Opus 5.5" contains "Opus 5"
+- **THEN** the price of the more specific name is used
+

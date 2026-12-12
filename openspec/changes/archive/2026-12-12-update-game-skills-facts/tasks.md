@@ -15,41 +15,43 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `0bb83a7`: `skills/backlog/SKILL.md`, `skills/backlog/references/gh-projects.md`,
-      `skills/execute-backlog/SKILL.md`, `skills/execute-backlog/references/board-sync.md`,
-      `skills/claude-statusline/SKILL.md`, `skills/claude-statusline/references/statusline.sh`,
-      `claude/global/personal-rules.md`, `openspec/specs/skills-catalog/spec.md`.
+      Lidos em 2026-12-12 no commit `0bb83a7`: os `SKILL.md` e as referências das seis skills. Na fonte do AssettoServer:
+      `ACExtraConfiguration.cs`, `AiParams.cs`, `AiSplineLocator.cs`, `AiSlotFilter.cs`, `EntryCarManager.cs`,
+      `ChatService.cs`. Na fonte do FiveM: `HttpScriptFunctions.cpp`, `HttpClient.cpp`, `ServerResources.cpp`,
+      `scheduler.lua`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
       ```
-      gh release view v2.42.0 -R cli/cli -> Support template, jq flags with standard format flag
-      gh release view v2.73.0 -R cli/cli -> [gh issue view] Expose `closedByPullRequestsReferences` JSON field
-      pkg/cmd/project/item-list/item_list.go -> v2.41.0 só tem "format" ; v2.42.0 usa AddFormatFlags
+      chaves de extra_cfg.yml ausentes na tag v0.0.55-pre25: master -> ['CSP', 'Logs'] ; este branch -> []
+      EntryCarManager.cs:154 -> car.Client is { HasSentFirstUpdate: true } && car.Client != sender
+      HttpScriptFunctions.cpp:157 -> options.timeoutNoResponse = 5000ms;
+      commit a2a71bd1b (2025-06-24) -> feat(scripting/lua): remove 5.3 support
+      Qmmands 5.0.2 com Autofac -> comando com parâmetro no construtor: True ; comando que lê Services: True
       ```
-      Preços conferidos na tabela de modelos e em `shared/prompt-caching.md` da skill `claude-api` do Claude Code 2.1.345.
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      O `gh` mínimo foi lido nas notas de versão e na fonte, não executado em clientes antigos. O efeito da leitura condicional
-      numa sessão não foi medido; a contagem de 22 em 87 é do comportamento com o texto antigo.
+      Não executado: FXServer e AssettoServer reais. Um FXServer local sem rede parou em "This server does not have a
+      license key specified" antes de carregar recursos. A fonte do FiveM foi lida na `master` do repositório, não no commit
+      fixado pela skill.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Achado fora do escopo: `references/fields.md` e os exemplos de saída da `claude-statusline` têm fatos vencidos sobre
-      outros campos. Ficam para uma issue própria.
+      Nenhum follow-up além da conferência do trecho de NUI num FXServer, que fica na issue #277 como critério não marcado.
 
-## 2. Skills e regras
+## 2. Skills
 
-- [x] 2.1 `skills/backlog/`: leitura condicional, `--limit` na receita do board, `gh` 2.42
-- [x] 2.2 `skills/execute-backlog/SKILL.md`: leitura condicional, `gh` 2.73
-- [x] 2.3 `skills/claude-statusline/`: preços dos modelos atuais, com data
-- [x] 2.4 `claude/global/personal-rules.md`: modelos atuais
-- [x] 2.5 `README.md`: `gh` mínimo das duas skills
-- [x] 2.6 Wrappers regenerados com `generate.sh`
+- [x] 2.1 `skills/fivem-fallback/`: NUI por evento de rede, repetição em status `0`, corpo de erro no quarto argumento
+- [x] 2.2 `skills/fivem-lua/SKILL.md`: `lua54`, rastreio de erro com caminho, `refresh` antes de `restart`
+- [x] 2.3 `skills/assettoserver-ops/`: chaves que existem, `AI=Fixed`, pasta do `fast_lane`
+- [x] 2.4 `skills/assettoserver-plugin/`: injeção, `BroadcastPacket`, cultura invariante
+- [x] 2.5 `skills/assettoserver-csp-lua/SKILL.md`: o que `withoutIO` limita
+- [x] 2.6 `skills/bug-hunter/references/track-dotnet-plugin.md`: regra da casa separada do limite do host
+- [x] 2.7 Contagens de "Verified against" atualizadas e wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -74,28 +76,26 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      A status line recebeu um JSON por modelo, com um transcript de custo conhecido, pela entrada padrão:
+      Os blocos Lua publicados rodaram em Lua 5.4 com cliente e servidor em runtimes separados, cada um só com as funções que
+      o seu lado tem. É uma simulação do runtime, não o jogo:
       ```
-      sl.py <statusline.sh da master> -> RESULT 8/11
-      sl.py <statusline.sh deste branch> -> RESULT 11/11
-      ```
-      A receita do board rodou no Project real, de 111 itens:
-      ```
-      sem --limit -> returned 30 | has #281: false
-      com --limit 1000 -> returned 111 | has #281: true
+      lua_game.py <skills da master> -> RESULT 4/8
+      lua_game.py <skills deste branch> -> RESULT 8/8
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Preço por modelo: 11/11 com a divisão certa. Antes erravam Fable 5, Opus 5.5 e Sonnet 5.5, todos pela leitura de cache.
-      - Board: 1/1 card encontrado com `--limit`, 0/1 sem.
+      - Cliente HTTP: sem resposta e depois 200, sem resposta até o limite, 5xx até o limite, 4xx, corpo do 4xx. 5/5.
+      - NUI: backend saudável, backend com erro, resposta perdida. 3/3.
+      - Sintaxe: 13 de 14 blocos Lua carregam; o 14º é um trecho marcado como `excerpt`.
+      - Chaves citadas de `extra_cfg.yml`: 21/21 existem na tag.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      Com preços de entrada e saída trocados na mesma proporção, a divisão não muda: por isso Haiku 5.5 e Fable 5.2 já saíam
-      certos com a tabela antiga. O teste não distingue esses dois casos.
+      O trecho de NUI não rodou num FXServer real: falta uma chave de licença. Nenhum comando de chat foi executado no
+      AssettoServer.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -128,6 +128,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md`: `gh` mínimo corrigido na seção das skills de backlog.
+      README não descreve esses fatos; nada a mudar.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #286 (`c122507`): `openspec archive update-game-skills-facts --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-update-game-skills-facts`.

@@ -15,42 +15,42 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `0bb83a7`: `skills/observability/SKILL.md`, `skills/python-rest-api/SKILL.md`,
-      `skills/python-rest-api/references/fastapi-envelope.md`,
-      `skills/backend-resilience/references/consul-kv-negative-cache.md`, `skills/api-resilience-testing/SKILL.md`,
-      `skills/api-resilience-testing/references/negative-test-catalog.md`, `scripts/selftest-validate-skills.py`.
+      Lidos em 2026-12-12 no commit `0bb83a7`: `scripts/validate-rite.sh`, `.github/workflows/ci.yml`, `README.md`
+      (Per-machine setup), `skills/openspec/SKILL.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      `back.py` extrai os blocos `python` das skills, monta o serviço e faz 21 verificações:
+      Cada versão foi instalada do npm e rodada sobre esta árvore ou sobre um clone dela, com `HOME` temporário:
       ```
-      back.py <skills da master>, py3.12, fastapi 0.168.0 -> FAIL unknown route: (404, False)
-      back.py <skills da master>, py3.12, fastapi 0.168.0 -> FAIL v1 series: False ; FAIL html page: 'raised JSONDecodeError'
-      back.py <skills da master> -> RESULT 7/21 (6/21 no Python 3.11), igual em fastapi 0.141.1 e 0.168.0
-      corpo com 1000 colchetes, serviço sem handler -> 500 em 3.12 e 3.14 ; 400 em 3.11
+      openspec 2.4.0 update -> D skills/openspec/SKILL.md ; skills/openspec -> ../.agents/skills/openspec
+      openspec 2.4.0 init --tools claude -> o mesmo resultado
+      openspec 1.6.0 update / init -> skills/openspec continua diretório
+      openspec 2.1.0 update -> diretório ; openspec 2.2.0 update -> link
+      openspec 2.4.0 update --dry-run -> delete  skills/openspec/SKILL.md  (openclaw)
+      openspec 2.4.0 validate --all --strict -> Totals: 0 passed, 4 failed (4 items)
+      openspec 1.10.0 validate --all --strict -> Totals: 5 passed, 0 failed ; 1.11.0 -> 4 passed, 1 failed
+      skip_specs: true -> 1.6.0 recusa ; 1.7.0 "Change 'a-b' is valid"
       ```
-      Pacotes: `sqlalchemy 2.0.51` e `2.1.10`, `httpx 0.28.1` e `0.29.0`, `prometheus-client 0.26.0`, `structlog 26.1.0`.
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: um Consul real e um Postgres real. As respostas do Consul foram injetadas no cliente, e o `DataError` foi
-      levantado na rota.
+      Não medido: macOS e Windows. Das versões 1.x entre 1.15.0 e 1.17.0, nenhuma foi rodada.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Nenhum follow-up. O selftest entrou no escopo da issue porque a nova data da `observability` o quebrava.
+      Follow-up, não feito: o Purpose de `openspec/specs/agents-catalog/spec.md` ainda é o texto provisório do archive, e é
+      isso que reprova da 1.11.0 em diante. O README entrou por consequência: ele mandava instalar a versão mais nova.
 
-## 2. Skills e selftest
+## 2. Guarda, skill e README
 
-- [x] 2.1 `skills/observability/SKILL.md`: rótulo com prefixo, exceção contada, id no 500
-- [x] 2.2 `skills/python-rest-api/`: handler do Starlette, import de `settings`, 400 por tipo, limites
-- [x] 2.3 `skills/backend-resilience/references/consul-kv-negative-cache.md`: corpo inesperado cai no fallback
-- [x] 2.4 `skills/api-resilience-testing/`: linha do corpo aninhado por versão do Python
-- [x] 2.5 `scripts/selftest-validate-skills.py`: data da probe achada por padrão
-- [x] 2.6 Wrappers regenerados com `generate.sh`
+- [x] 2.1 `scripts/validate-rite.sh`: versão lida antes de validar, recusa e casos no `--selftest`
+- [x] 2.2 `.github/workflows/ci.yml`: o passo do selftest chama `validate-rite.sh --selftest`
+- [x] 2.3 `skills/openspec/SKILL.md`: aviso e seção sobre a 2.x, `metadata.version` 1.1.3
+- [x] 2.4 `README.md`: instalação com a versão fixada e o motivo
+- [x] 2.5 Wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -75,29 +75,25 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      Duas provas. A primeira executa os blocos corrigidos:
+      O gate rodou pelo comando documentado, `bash scripts/validate-rite.sh`, trocando só o PATH:
       ```
-      back.py <skills deste branch> -> RESULT 21/21 nas seis combinações de Python 3.11/3.12/3.14 e fastapi 0.141.1/0.168.0
-      ```
-      A segunda carrega a skill numa sessão: `claude -p` (Opus 5.5) recebeu o pedido de métricas para uma API com `/api/v1` e
-      `/api/v2`, e o serviço gerado foi executado e teve `/metrics` lido:
-      ```
-      separa v1 de v2: skill da master -> 0/3 ; skill corrigida -> 3/3 ; sem skill -> 0/3
-      id da requisição no 500: skill da master -> 1/3 ; skill corrigida -> 3/3 ; sem skill -> 0/3
+      2.4.0 -> ::error::openspec 2.4.0 on PATH is not supported here: this gate was measured with 1.6.0 (1.x). ; rite gate FAILED
+      1.6.0 -> Totals: 5 passed, 0 failed (5 items) ; rite gate OK
+      nenhum -> Totals: 5 passed, 0 failed (5 items) ; rite gate OK
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Blocos executados: 126/126 verificações passam com as skills corrigidas; na `master`, 40/126.
-      - Serviços gerados: 3/3 com a skill corrigida nos dois critérios.
-      - Selftest do validador: 28/28 classes de defeito.
+      - 2/2 binários recusados: 2.4.0 e um que responde `dev`; 0 linhas da validação deles impressas.
+      - 2/2 caminhos aceitos: 1.6.0 e nenhum binário.
+      - 1/1 aviso de versão diferente: 1.11.0 falha e o gate manda repetir com a 1.6.0.
+      - Selftest da guarda: 2/2 versões aceitas, 4/4 recusadas.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      A `python-rest-api` não mostrou diferença numa sessão: o próprio modelo corrigiu o handler errado nas três APIs que gerou.
-      Para ela a prova é só a execução dos blocos.
+      Escapa, e está declarado no script: quem roda `openspec update` da 2.x sem passar pelo gate perde a skill do mesmo jeito.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -130,6 +126,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      README não descreve esses exemplos; nada a mudar.
+      README: instalação fixada na 1.6.0 e aviso sobre a 2.x.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #284 (`fcb7a82`): `openspec archive add-openspec-version-guard --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-add-openspec-version-guard`.

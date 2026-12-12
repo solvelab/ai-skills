@@ -15,42 +15,39 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `0bb83a7`: `scripts/validate-rite.sh`, `.github/workflows/ci.yml`, `README.md`
-      (Per-machine setup), `skills/openspec/SKILL.md`.
+      Lidos em 2026-12-12 no commit `0bb83a7`: `.releaserc.json`, `.github/workflows/ci.yml` (job de release),
+      `skills/conventional-commit/SKILL.md`, `openspec/specs/skills-catalog/spec.md` (requisitos de publicação e de grupos).
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Cada versão foi instalada do npm e rodada sobre esta árvore ou sobre um clone dela, com `HOME` temporário:
       ```
-      openspec 2.4.0 update -> D skills/openspec/SKILL.md ; skills/openspec -> ../.agents/skills/openspec
-      openspec 2.4.0 init --tools claude -> o mesmo resultado
-      openspec 1.6.0 update / init -> skills/openspec continua diretório
-      openspec 2.1.0 update -> diretório ; openspec 2.2.0 update -> link
-      openspec 2.4.0 update --dry-run -> delete  skills/openspec/SKILL.md  (openclaw)
-      openspec 2.4.0 validate --all --strict -> Totals: 0 passed, 4 failed (4 items)
-      openspec 1.10.0 validate --all --strict -> Totals: 5 passed, 0 failed ; 1.11.0 -> 4 passed, 1 failed
-      skip_specs: true -> 1.6.0 recusa ; 1.7.0 "Change 'a-b' is valid"
+      npm ls -> semantic-release@25.0.9 · @semantic-release/commit-analyzer@13.0.1 · conventional-changelog-conventionalcommits@8.0.0
+      ```
+      Os pacotes são os que o CI instala (`semantic-release@25`, preset `@8`). `node level.mjs <config>` passa 20 mensagens por
+      `analyzeCommits` com as opções lidas do próprio `.releaserc.json`:
+      ```
+      node level.mjs <config da master> -> "✨ feat!: x": minor, expected major ; "🧹 chore(a)!: x": null, expected major
+      node level.mjs <config da master> -> 13/20 levels as expected
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: macOS e Windows. Das versões 1.x entre 1.15.0 e 1.17.0, nenhuma foi rodada.
+      Não medido: uma publicação real. Só a próxima mudança incompatível na `master` mostra a major saindo do CI.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Follow-up, não feito: o Purpose de `openspec/specs/agents-catalog/spec.md` ainda é o texto provisório do archive, e é
-      isso que reprova da 1.11.0 em diante. O README entrou por consequência: ele mandava instalar a versão mais nova.
+      Follow-up, não feito: nenhum teste do CI exercita `.releaserc.json`; a medição desta change foi feita fora do
+      repositório.
 
-## 2. Guarda, skill e README
+## 2. Config de release e texto
 
-- [x] 2.1 `scripts/validate-rite.sh`: versão lida antes de validar, recusa e casos no `--selftest`
-- [x] 2.2 `.github/workflows/ci.yml`: o passo do selftest chama `validate-rite.sh --selftest`
-- [x] 2.3 `skills/openspec/SKILL.md`: aviso e seção sobre a 2.x, `metadata.version` 1.1.3
-- [x] 2.4 `README.md`: instalação com a versão fixada e o motivo
-- [x] 2.5 Wrappers regenerados com `generate.sh`
+- [x] 2.1 `.releaserc.json`: regra `breaking` e `breakingHeaderPattern` nos dois plugins
+- [x] 2.2 `skills/conventional-commit/SKILL.md`: as duas condições da promessa, `metadata.version` 1.3.3
+- [x] 2.3 `.github/workflows/ci.yml`: comentário do pin do preset
+- [x] 2.4 Wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -75,25 +72,23 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      O gate rodou pelo comando documentado, `bash scripts/validate-rite.sh`, trocando só o PATH:
+      `analyzeCommits` e `generateNotes` com o `.releaserc.json` deste branch, pelo mesmo caminho que o job de release usa:
       ```
-      2.4.0 -> ::error::openspec 2.4.0 on PATH is not supported here: this gate was measured with 1.6.0 (1.x). ; rite gate FAILED
-      1.6.0 -> Totals: 5 passed, 0 failed (5 items) ; rite gate OK
-      nenhum -> Totals: 5 passed, 0 failed (5 items) ; rite gate OK
+      node level.mjs .releaserc.json -> 20/20 levels as expected
+      generateNotes("✨ feat(a)!: troca a chave") -> ### ⚠ BREAKING CHANGES / * **a:** troca a chave
       ```
+      Na `master`, a mesma nota saía sem a seção de incompatibilidade.
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - 2/2 binários recusados: 2.4.0 e um que responde `dev`; 0 linhas da validação deles impressas.
-      - 2/2 caminhos aceitos: 1.6.0 e nenhum binário.
-      - 1/1 aviso de versão diferente: 1.11.0 falha e o gate manda repetir com a 1.6.0.
-      - Selftest da guarda: 2/2 versões aceitas, 4/4 recusadas.
+      - 10/10 mensagens incompatíveis dão major (3/10 antes): cinco com `!`, cinco com rodapé, com e sem emoji.
+      - 10/10 mensagens comuns mantêm o nível (10/10 antes).
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      Escapa, e está declarado no script: quem roda `openspec update` da 2.x sem passar pelo gate perde a skill do mesmo jeito.
+      Nada escapou. O rodapé já funcionava nos tipos sem regra própria (`fix`, `test`), por isso a falha passou despercebida.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -126,6 +121,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      README: instalação fixada na 1.6.0 e aviso sobre a 2.x.
+      README não cita o nível de release; nada a mudar.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #283 (`f5c923c`): `openspec archive fix-breaking-release-level --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-fix-breaking-release-level`.
