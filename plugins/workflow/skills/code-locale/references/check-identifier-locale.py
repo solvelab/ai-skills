@@ -42,9 +42,12 @@ KNOWN LIMIT — what this check does NOT catch. A passing run is not proof of fu
     7. Comments, docstrings and non-path string literals are stripped before analysis, including
        multi-line blocks (Python triple quotes, `/* */`, `--[[ ]]`) whose interior lines carry no
        delimiter. They are the prose layer, and scanning them would fire on every correct
-       Portuguese comment. In --diff mode this holds only for blocks whose added lines are
-       contiguous in the hunk; a block opened in an added line and closed in an unchanged one keeps
-       the scanner in prose state to the end of the run, which under-reports rather than over-reports.
+       Portuguese comment. In --diff mode this takes the file itself, read from the working tree, to
+       know whether an added line sits inside a block opened above the hunk. When the tree does not
+       hold the version the diff describes (a staged file edited again, a diff read outside its
+       checkout) only the added lines are read, and the answer can be wrong both ways: prose added in
+       the middle of a block is reported as code, and code added after a block that an unchanged line
+       closes is taken as prose.
        The stripped fragments are not lost: `split_prose()` hands them, with their kind, to the
        prose detector beside this file (`check-prose-locale.py`), which measures the other half of
        the rule where a repository declares its prose language.
@@ -101,6 +104,7 @@ import gzip
 import io
 import re
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 
@@ -616,12 +620,19 @@ def scan_path(path: Path, allow: set, root: "Path | None" = None,
 
 
 def scan_text(text: str, lang: str, path: str, allow: set, first_line: int = 1,
-              english: "set | None" = None) -> list:
+              english: "set | None" = None, only: "dict | None" = None) -> list:
+    """Findings of one body. `only` restricts them to the line numbers it holds; the other lines are read
+    just for the block they may open or close, so a one-line edit of a huge file stays cheap."""
     findings = []
     lines = text.splitlines()
+    openers = [opener for opener, _closer in COMMENT_SYNTAX[lang][1]]
     state: "str | None" = None                       # open block carried across lines
     for offset, raw in enumerate(lines):
         lineno = first_line + offset
+        if only is not None and lineno not in only:
+            if (state in raw) if state else any(opener in raw for opener in openers):
+                state = strip_prose(raw, lang, state)[1]
+            continue
         code, state = strip_prose(raw, lang, state)
         if WAIVER_RE.search(raw):
             continue                                 # waived with a stated reason
@@ -675,9 +686,37 @@ def scan_markdown_fences(path: Path, allow: set, english: "set | None" = None) -
     return findings
 
 
+def new_version(path: str, added: dict, root: Path) -> "str | None":
+    """The text of the file a diff describes, when the tree under `root` holds that same version.
+
+    Diff paths are relative to the repository root, so `root` and each directory above it, up to the one
+    holding `.git`, is tried. Every added line has to be in the file at its own number: a staged hunk whose
+    file was edited again, or a diff read in another checkout, describes a version this tree does not have."""
+    for base in (root, *root.parents):
+        candidate = base / path
+        if candidate.is_file() and not candidate.is_symlink():
+            try:
+                body = candidate.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                return None
+            lines = body.splitlines()
+            held = all(n <= len(lines) and lines[n - 1] == text.rstrip("\r") for n, text in added.items())
+            return body if held else None
+        if (base / ".git").exists():
+            return None
+    return None
+
+
 def scan_diff(stream, allow: set, english: "set | None" = None,
-              vendored: "list | None" = None, skipped: "list | None" = None) -> list:
+              vendored: "list | None" = None, skipped: "list | None" = None,
+              root: "Path | None" = None) -> list:
     """Added lines only. This is what makes the rule adoptable in a legacy repository.
+
+    Whether an added line is prose depends on what is above it: a line added in the middle of a docstring
+    carries no delimiter, and the hunk may not show the opening one (issue #267). So the file itself is
+    read, under `root` (the working directory by default), and its findings are kept only on the added
+    lines. When the tree does not hold the version the diff describes, the added lines are scanned by
+    themselves, hunk by hunk (KNOWN LIMIT 7).
 
     A `+++` path in a vendored or generated tree is skipped whole — path tier and added lines — and
     appended to `vendored` when the caller hands a list in, so the CLI can count it as skipped, not
@@ -686,21 +725,25 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
 
     A file with added lines and no language profile is appended to `skipped` the same way: its path may
     have been measured, its lines were not, and a silent `findings: 0` would say they were."""
+    root = Path.cwd() if root is None else Path(root).resolve()
     findings, path, lineno, lang = [], "<diff>", 0, None
-    run: list = []                                   # consecutive added lines, scanned together
+    hunks: list = []                                 # the added (line number, text) pairs, per hunk
     adds_file = False                                # the previous `--- ` header said /dev/null
 
     def flush() -> None:
-        if not run or not lang:
-            run.clear()
-            return
-        body = "\n".join(t for _n, t in run)
-        base = run[0][0]
-        for f in scan_text(body, lang, path, allow, first_line=base, english=english):
-            idx = f.line - base
-            f.line = run[idx][0] if 0 <= idx < len(run) else f.line
-            findings.append(f)
-        run.clear()
+        added = {n: text for hunk in hunks for n, text in hunk}
+        if added:
+            body = new_version(path, added, root)
+            if body is not None:
+                findings.extend(scan_text(body, lang, path, allow, english=english, only=added))
+            else:
+                for hunk in filter(None, hunks):
+                    # Scanned as a RUN, not line by line: a docstring opened on one added line closes
+                    # on another (issue #85).
+                    for f in scan_text("\n".join(text for _n, text in hunk), lang, path, allow, english=english):
+                        f.line = hunk[f.line - 1][0] if f.line <= len(hunk) else f.line
+                        findings.append(f)
+        hunks.clear()
 
     for raw in stream:
         line = raw.rstrip("\n")
@@ -718,7 +761,7 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
             path = candidate
             if is_vendored(Path(path)):
                 # Same exclusion scan_path() and the file-mode CLI apply: not this project's machine
-                # layer. `lang = None` keeps every `+` line of this file out of `run`, and the path
+                # layer. `lang = None` keeps every `+` line of this file out of `hunks`, and the path
                 # tier never runs — measured before this branch existed: a `node_modules/` hunk with
                 # `const usuario = 1` produced two gating findings in --diff mode and none by path.
                 lang = None
@@ -732,20 +775,17 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
             adds_file = False
             continue
         if line.startswith("@@"):
-            flush()
             m = re.search(r"\+(\d+)", line)
             lineno = int(m.group(1)) if m else 0
+            hunks.append([])
             continue
         if line.startswith("+") and not line.startswith("+++"):
-            if not lang:
-                if skipped is not None and path not in skipped and not is_vendored(Path(path)):
-                    skipped.append(path)
-            else:
-                # Added lines are scanned as a RUN, not individually: a docstring opened on one
-                # added line closes on another, and scanning each alone reintroduces the very bug
-                # this mode is supposed to enforce against (issue #85). Runs are flushed whenever
-                # the file or the hunk changes.
-                run.append((lineno, line[1:]))
+            if lang:
+                if not hunks:
+                    hunks.append([])
+                hunks[-1].append((lineno, line[1:]))
+            elif skipped is not None and path not in skipped and not is_vendored(Path(path)):
+                skipped.append(path)
             lineno += 1
         elif not line.startswith("-"):
             lineno += 1
@@ -910,6 +950,48 @@ def selftest_paths() -> list:
     return failed
 
 
+# (name, extension, the block's opening, a line of prose inside it, its closing, a Portuguese identifier)
+SELFTEST_OPEN_BLOCKS = [
+    ("python double quotes", "py", '"""Module.', "A instalação fica desconhecida.", '"""', "usuario_count = 1"),
+    ("python single quotes", "py", "'''Module.", "A instalação fica desconhecida.", "'''", "usuario_count = 1"),
+    ("block comment", "ts", "/* Module.", "A instalação fica desconhecida.", "*/", "const usuario = 1;"),
+    ("lua block comment", "lua", "--[[ Module.", "A instalação fica desconhecida.", "]]", "local usuario = 1"),
+]
+
+
+def selftest_open_blocks() -> list:
+    """--diff on a line added inside a block the hunk does not show the opening of (issue #267)."""
+    failed = []
+
+    def claim(name: str, ok: bool) -> None:
+        print(f"  {'OK     ' if ok else 'FAILED '} diff-block/{name}")
+        if not ok:
+            failed.append(f"diff-block/{name}")
+
+    with tempfile.TemporaryDirectory(prefix="identifier-locale-selftest-") as td:
+        root = Path(td)
+        for name, ext, opening, prose, closing, code in SELFTEST_OPEN_BLOCKS:
+            lines = [opening, "one", "two", "three", "four", prose, closing, code]
+            diff = (f"--- a/x.{ext}\n+++ b/x.{ext}\n@@ -3,4 +3,6 @@\n two\n three\n four\n"
+                    f"+{prose}\n {closing}\n+{code}\n")
+            (root / f"x.{ext}").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            got = scan_diff(io.StringIO(diff), set(), root=root)
+            claim(f"{name}: the prose is silent, the identifier after it is reported at its line",
+                  [f.line for f in got] == [8])
+        below = root / "pkg"
+        below.mkdir()
+        claim("the file is found from a directory below the root",
+              [f.line for f in scan_diff(io.StringIO(diff), set(), root=below)] == [8])
+        (root / f"x.{ext}").write_text("\n".join(["another version", *lines]) + "\n", encoding="utf-8")
+        claim("another version of the file is not trusted: the added lines are read by themselves",
+              [f.line for f in scan_diff(io.StringIO(diff), set(), root=root)][:1] == [6])
+        (root / "w.py").write_text("# locale-ok: name fixed by the payment provider\nusuario_count = 1\n")
+        claim("a waiver already in the file covers the line added below it",
+              not scan_diff(io.StringIO("--- a/w.py\n+++ b/w.py\n@@ -1 +1,2 @@\n # locale-ok: name fixed by the"
+                                        " payment provider\n+usuario_count = 1\n"), set(), root=root))
+    return failed
+
+
 def selftest() -> int:
     failed = []
     for name, lang, src in SELFTEST_HITS:
@@ -926,6 +1008,7 @@ def selftest() -> int:
             failed.append(f"clean/{name} -> {got[0].token}:{got[0].segment}")
     failed.extend(selftest_paths())
     failed.extend(selftest_english())
+    failed.extend(selftest_open_blocks())
     print()
     if failed:
         print("selftest FAILED: " + "; ".join(failed))
@@ -935,7 +1018,8 @@ def selftest() -> int:
         f"stay silent, {len(SELFTEST_PATH_HITS) + 1} path tiers fire, "
         f"{len(SELFTEST_PATH_CLEAN) + 5} path cases stay silent, "
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if c[2])} en-unknown tiers fire, "
-        f"{sum(1 for c in SELFTEST_EN_UNKNOWN if not c[2]) + 1} en-unknown cases stay silent"
+        f"{sum(1 for c in SELFTEST_EN_UNKNOWN if not c[2]) + 1} en-unknown cases stay silent, "
+        f"{len(SELFTEST_OPEN_BLOCKS) + 3} added lines judged by the block they sit in"
     )
     return 0
 

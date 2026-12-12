@@ -14,7 +14,7 @@ description: >-
   naming (each stack's skill), or for i18n and user-facing translation.
 metadata:
   author: solvelab
-  version: 1.7.0
+  version: 1.7.1
   category: process
 license: MIT
 compatibility: >-
@@ -30,7 +30,7 @@ compatibility: >-
 
 > **Verified against**: `Python 3.14.5` · `Claude Code 2.1.261`. Probed on 2026-12-12:
 > `references/check-identifier-locale.py --selftest` (9 content tiers fire, 19 clean cases silent,
-> 6 path tiers fire, 11 path cases silent, 2 en-unknown tiers fire, 5 silent),
+> 6 path tiers fire, 11 path cases silent, 2 en-unknown tiers fire, 5 silent, 7 block cases),
 > `references/check-prose-locale.py --selftest` (47 cases, the declaration through the real entry
 > point included), `locale-rite.py --selftest` (13 PostToolUse, 12 PreToolUse and 22 prose
 > decisions) and `locale-stop-gate.py --selftest` (64 decisions in throwaway git repositories) all
