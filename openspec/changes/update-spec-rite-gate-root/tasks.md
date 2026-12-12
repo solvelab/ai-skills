@@ -12,20 +12,36 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `a6e244e`: `scripts/validate-spec-rite.py`, `scripts/validate-rite.sh`,
+      `scripts/validate-skill-version.py`, `README.md` e `openspec/specs/skills-catalog/spec.md`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      O defeito, visto de dentro do `mantis-contracts`, cuja branch padrão é `main`:
+      ```
+      python3 ~/ai-skills/scripts/validate-spec-rite.py (antes) -> 0 findings (base origin/master, ...)
+      python3 scripts/validate-spec-rite.py desta branch        -> 0 findings (base origin/main, ...)
+      ```
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      Nada ficou sem medir no escopo da issue; nenhuma lacuna conhecida.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Nenhum acompanhamento necessário; re-pinar é de cada repositório.
 
 ## 2. Gate de spec rite
 
-- [ ] 2.1 `scripts/validate-spec-rite.py`: raiz pelo diretório atual e opção `--root`
-- [ ] 2.2 `--selftest`: o script fora do repositório conferido, por chamada de processo real
-- [ ] 2.3 `README.md`: qual repositório é conferido
+- [x] 2.1 `scripts/validate-spec-rite.py`: raiz pelo diretório atual e opção `--root`
+- [x] 2.2 `--selftest`: o script fora do repositório conferido, por chamada de processo real
+- [x] 2.3 `README.md`: qual repositório é conferido
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -47,27 +63,40 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      O script rodou como processo, fora dos repositórios que conferiu:
+      ```
+      validate-spec-rite.py --selftest -> 7/7 root cases correct
+      cópia em .rite/, chamada da raiz -> saída idêntica à de chamar o original
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Casos de raiz: 7/7.
+      - Casos anteriores: 6/6 defeitos, 10/10 silenciosos, 6/6 e 2/2 de leitura, iguais aos de antes.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      Nada escapou na simulação.
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -77,8 +106,14 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Nenhuma skill alterada; `npx -y skills add` não se aplica a esta change.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `README.md` diz qual repositório é conferido; composição do catálogo inalterada.
+
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
