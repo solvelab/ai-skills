@@ -14,11 +14,11 @@ description: >-
   non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.6.0
+  version: 1.6.1
   category: process
 license: MIT
 compatibility: >-
-  Requires the gh CLI (>= 2.40) authenticated with project,read:project scopes and write access to
+  Requires the gh CLI (>= 2.42) authenticated with project,read:project scopes and write access to
   the target repository. Works in any git repository or multi-repo workspace directory.
 ---
 

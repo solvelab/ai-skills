@@ -96,7 +96,7 @@ use the plain one. Answer in my language, every line.
 
 ## Model & Effort Tiering (token economy + quality)
 Match model and effort to the **difficulty** of the work, and move cheap parallel work into a subagent instead of downgrading the main loop — full doctrine, the three delegation tests and the artifact boundary live in the `agent-delegation` skill.
-- My local binding of that criterion, today: Opus 4.8 for planning and architecture (Fable 5 only for the hardest), Haiku 4.5 / Sonnet 4.6 + effort `low` for mechanical or parallel subtasks, session model at `low`/`medium` for conversational work.
+- My local binding of that criterion, today: Opus 5.5 for planning and architecture (Fable 5.2 only for the hardest), Haiku 5.5 / Sonnet 5.5 + effort `low` for mechanical or parallel subtasks, session model at `low`/`medium` for conversational work.
 
 ---
 

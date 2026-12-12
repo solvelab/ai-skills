@@ -71,13 +71,20 @@ human() {
 # shared/prompt-caching.md); they are mirrored here only because the split has to be computed
 # locally. Cache writes are priced from the TTL the transcript reports, 1.25x (5m) / 2x (1h).
 price_rates() {
+  # First match wins, so the more specific name comes first: "Opus 5.5" also contains "Opus 5".
   case "$1" in
-    *Fable*|*Mythos*) echo "10 50 0.025" ;;   # cache reads are 0.025x on Fable 5.1, not 0.1x
-    *Opus*)           echo "5 25 0.1" ;;
-    *"Sonnet 5"*)     echo "2 10 0.1" ;;
-    *Sonnet*)         echo "3 15 0.1" ;;      # Sonnet 4.6 and earlier
-    *Haiku*)          echo "1 5 0.1" ;;
-    *)                echo "" ;;
+    *"Fable 5.2"*|*"Mythos 5.2"*) echo "8 40 0.025" ;;
+    *"Fable 5.1"*|*"Mythos 5.1"*) echo "10 50 0.025" ;;
+    *Fable*|*Mythos*)             echo "10 50 0.1" ;;    # Fable 5: standard cache-read rate
+    *"Opus 5.5"*)                 echo "4 20 0.05" ;;
+    *Opus*)                       echo "5 25 0.1" ;;     # Opus 5 and 4.5-4.8
+    *"Sonnet 5.5"*)               echo "2 10 0.05" ;;
+    *"Sonnet 5"*)                 echo "2 10 0.1" ;;
+    *Sonnet*)                     echo "3 15 0.1" ;;     # Sonnet 4.6 and earlier
+    # Prompts over 100K tokens cost 0.50/2.50: same ratio, so the split does not change.
+    *"Haiku 5.5"*)                echo "0.10 0.50 0.1" ;;
+    *Haiku*)                      echo "1 5 0.1" ;;
+    *)                            echo "" ;;
   esac
 }
 

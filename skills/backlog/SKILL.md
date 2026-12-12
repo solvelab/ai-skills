@@ -14,11 +14,11 @@ description: >-
   non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.6.0
+  version: 1.6.1
   category: process
 license: MIT
 compatibility: >-
-  Requires the gh CLI (>= 2.40) authenticated with project,read:project scopes and write access to
+  Requires the gh CLI (>= 2.42) authenticated with project,read:project scopes and write access to
   the target repository. Works in any git repository or multi-repo workspace directory.
 ---
 
@@ -86,11 +86,12 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    - cwd not a repo but subdirectories are git repos → **workspace mode**, config `backlog.yml`
      in cwd.
    - No config → **setup wizard** (below), then continue.
-3. **Context collection** — spawn Explore subagent(s) (cheap model, low effort) over the target
-   repo(s): related modules/files, existing similar features, naming and test conventions, docs
-   (README/CLAUDE.md), and the **identifier vocabulary already in use** for the concepts the idea
-   names. Workspace mode: one subagent per candidate repo in parallel; conclude which repos the idea
-   affects and each repo's role.
+3. **Context collection** — read the target repo(s) for related modules/files, existing similar
+   features, naming and test conventions, docs (README/CLAUDE.md), and the **identifier vocabulary
+   already in use** for the concepts the idea names. Read it yourself when a handful of searches
+   covers it; hand it to an Explore subagent (cheap model, low effort) only when it passes the three
+   tests of `agent-delegation`, which in workspace mode usually means one per candidate repo, in
+   parallel. Conclude which repos the idea affects and each repo's role.
 4. **Duplicate check** — `gh issue list -R <repo> --search "<key terms>" --state open`. Strong
    candidate → show it and ask whether to continue, enrich the existing issue instead, or cancel.
 5. **Gap questions** — only for essentials the repo cannot answer (e.g. which provider, which of
