@@ -15,35 +15,35 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `fbe7acb`: `skills/claude-statusline/`, `skills/sprite-animation/`, as referências
-      tocadas de `skills/r3f-lighting/` e `skills/r3f-fundamentals/`, e `openspec/specs/agents-catalog/spec.md`.
+      Lidos em 2026-12-12 no commit `fbe7acb`: `skills/react-api-client/`, `skills/python-rest-api/`,
+      `skills/backend-resilience/SKILL.md` e `skills/helm-migration/`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Campos comparados com a documentação oficial da status line, baixada no mesmo dia:
+      Versões instaladas no teste: typescript 7.0.2, axios 1.22.0, zustand 5.1.0, zod 4.6.7, FastAPI 0.168.0, SQLAlchemy
+      2.1.10, SQLModel 0.0.50, psycopg 3.3.10, Alembic 1.20.1, testcontainers 4.15.0, Postgres 17.11.
       ```
-      curl https://code.claude.com/docs/en/statusline.md -> "Before v2.1.336, `used_percentage` was a percentage of `context_window_size`"
-      campos documentados ausentes de references/fields.md -> []
+      import sqlalchemy.ext.asyncio sem greenlet -> ImportError: ... install target: 'pip install sqlalchemy[asyncio]'
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: macOS real. A falta de `EPOCHSECONDS` foi simulada com `unset` no bash 5. Os custos em milissegundos da
-      `svg-animation` pedem máquina ociosa e ficaram fora.
+      O template Helm da solvelab não está nesta máquina: os exemplos declaram quais campos são convenção dele, e a skill já
+      manda ler a cópia local. O cliente não rodou num navegador; o boot e a fachada de tempo real continuam só em prosa.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Nada além do escopo da issue. FiveM está na issue #294.
+      Os fatos vencidos de `claude-statusline`, `sprite-animation` e R3F ficam na issue #293, e FiveM na #294.
 
-## 2. Skills e spec
+## 2. Skills
 
-- [x] 2.1 `claude-statusline`: `SKILL.md`, `references/fields.md` e `references/statusline.sh`
-- [x] 2.2 `sprite-animation`: `SKILL.md` e `references/css-technique.md`
-- [x] 2.3 `r3f-lighting` e `r3f-fundamentals`: valor explícito em `shadows`
-- [x] 2.4 `openspec/specs/agents-catalog/spec.md`: Purpose
+- [x] 2.1 `react-api-client`: referência com módulos completos, texto e versões conferidas
+- [x] 2.2 `python-rest-api`: índice parcial, extra assíncrono e versões conferidas
+- [x] 2.3 `backend-resilience`: `clamp_num`
+- [x] 2.4 `helm-migration`: exemplos coerentes com as regras
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -68,23 +68,25 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      O script publicado foi executado com as entradas publicadas:
+      O código foi extraído das skills editadas e executado:
       ```
-      references/statusline.sh com a entrada completa -> as três linhas do SKILL.md, sem erro
-      references/statusline.sh com a entrada vazia -> as duas linhas do SKILL.md
-      sem EPOCHSECONDS, 1 arquivo em stage e depois 3 -> master mostra 1 e 1 ; este branch mostra 1 e 3
+      tsc (strict) sobre os seis módulos -> 0 erros
+      tsx test.ts, contra o FastAPI montado com references/fastapi-envelope.md -> 21 checks passed
+      8 criações simultâneas no índice publicado -> 1 linha ; reabrir depois de fechar -> linha nova (Postgres e SQLite)
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Saídas de exemplo: 2/2 iguais ao que o script imprime.
-      - Blocos TSX: 211 checados, 0 achados.
+      - Cliente contra API: 21/21.
+      - Índice: 2/2 bancos. Antes, o SQLite recusava a reabertura e o Postgres aceitava duas sessões do mesmo jogador.
+      - `clamp_num`: 7/7 entradas ruins devolvem o padrão e 3/3 números válidos são limitados; antes, cinco das sete davam outro valor ou lançavam.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      A tabela de sombras do `drei-lighting-helpers.md` mostrava o booleano e `percentage` como coisas diferentes; virou uma entrada.
+      O caso "sem conexão" acusou tempo esgotado porque, nesta máquina, uma porta local fechada não responde; o teste passou
+      a usar um host inexistente. O primeiro ensaio assíncrono falhou por falta do `greenlet`, e virou correção na skill.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -117,6 +119,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` não descreve os pontos alterados; composição do catálogo inalterada.
+      `README.md` não descreve o conteúdo alterado dessas skills; composição do catálogo inalterada.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #295 (`bf9e168`): `openspec archive update-app-skills-contract --yes` ->
+      `skills-catalog: update` / `Totals: + 2, ~ 0, - 0, → 0` / arquivada como `2026-12-12-update-app-skills-contract`.
