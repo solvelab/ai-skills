@@ -12,7 +12,7 @@ description: >-
   adaptation use fivem-fallback instead.
 metadata:
   author: solvelab
-  version: 2.0.3
+  version: 2.0.4
   category: backend
 license: MIT
 compatibility: Works in any environment with filesystem access.
@@ -24,7 +24,8 @@ compatibility: Works in any environment with filesystem access.
 > 0.26.0`. Probed on 2026-09-05: the five `python` blocks were extracted and executed against stubs
 > — `httpx.Timeout(connect=, read=, write=, pool=)` constructs; `safe_call` and `safe_call_async`
 > return `(False, fallback)` on a raising callable and emit the `fallback_used` line with the
-> counter at 1; `clamp_num` clamps, and defaults on `None` and on `"x"`; the retry loop returns
+> counter at 1; `clamp_num` clamps, and defaults on `None`, `"x"`, NaN, infinity and a 400-digit
+> integer (re-run on Python 3.14 on 2026-12-12); the retry loop returns
 > after 3 attempts with full jitter and makes 0 attempts past the deadline; the negative cache
 > makes 1 upstream call for 2 requests after a `ConnectError`; the config fallback lands on
 > `FALLBACK` after a `ReadTimeout`. Fragments were wrapped in a function to run; nothing was run
@@ -85,6 +86,7 @@ indistinguishable `(False, fallback)` with zero log lines. An operator cannot te
 outage, and neither can a dashboard.
 
 ```python
+import math
 from typing import Awaitable, Callable, TypeVar
 
 T = TypeVar("T")
@@ -109,7 +111,9 @@ async def safe_call_async(fn: Callable[[], Awaitable[T]], fallback: T, *, op: st
 def clamp_num(value, lo: float, hi: float, default: float) -> float:
     try:
         v = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):   # OverflowError: an integer too large for a float
+        return default
+    if not math.isfinite(v):                         # JSON parsers accept NaN and Infinity
         return default
     return max(lo, min(hi, v))
 ```

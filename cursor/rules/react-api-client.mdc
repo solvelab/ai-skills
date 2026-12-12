@@ -9,13 +9,12 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 
 # React SPA ↔ typed-envelope API
 
-> **Verified against**: `typescript 7.0.2` · `axios 1.20.0` · `zustand 5.0.15`. Probed on
-> 2026-09-05: the four `ts` blocks in `references/api-client.md` were extracted and typechecked.
-> None of the three complete-looking ones compiles as written (24 errors: elided constructors,
-> sibling names), and a harness supplying the imports and the elided declarations still leaves
-> typing errors in the interceptor and store blocks — so all four now carry the `// excerpt` marker
-> and are read as shape, not as modules. `zod` is named in prose only and was not exercised. The
-> project this skill was extracted from was not available.
+> **Verified against**: `typescript 7.0.2` · `axios 1.22.0` · `zustand 5.1.0` · `zod 4.6.7`. Probed on
+> 2026-12-12: the six modules in `references/api-client.md` were extracted, compiled in strict mode and
+> run on Node 26 against a FastAPI 0.168.0 service built from the reference of `python-rest-api`: 21 of 21
+> checks, among them three concurrent 401s with one refresh, a POST body that survives the retry, a 422
+> turned into per-field messages, an HTML error body and payload drift. Not exercised: a browser, the
+> boot gate and the realtime facade, which are prose only.
 
 The backend (`python-rest-api` skill) speaks `{status, code, message, data}`. These conventions
 keep the frontend honest about it: the front only EXHIBITS state and SENDS intents — balance,
@@ -35,7 +34,8 @@ cost, cooldown, permission and availability are validated server-side, always.
     immediately (explicit, not accidental).
   - **403** → `NOT_PERMITTED`, and it NEVER logs the user out.
   - Everything else → `normalizeError` → typed `ApiException`.
-- `skipAuth` per-request flag for login/refresh routes (no Authorization injection, no retry loop).
+- `skipAuth` per-request flag for login/refresh routes (no Authorization injection, no retry loop, and a
+  failed login keeps the server's message instead of "session expired").
 
 Implementation: `references/api-client.md`.
 
@@ -43,8 +43,11 @@ Implementation: `references/api-client.md`.
 
 - One `ErrorCodes` enum for every code the UI branches on (`INSUFFICIENT_BALANCE`,
   `COOLDOWN_ACTIVE`, `TARGET_OFFLINE`, `LIMIT_REACHED`, `NOT_PERMITTED`, `UNAUTHORIZED`,
-  `NETWORK`, `UNKNOWN`, ...). `normalizeError` maps: no response → `NETWORK` (timeout vs offline
-  message); known body `code` → itself; else status-derived; else `UNKNOWN`.
+  `VALIDATION_ERROR`, `NETWORK`, `CANCELED`, `UNKNOWN`, ...). `normalizeError` maps: aborted by the app →
+  `CANCELED` (never shown to the user); no response → `NETWORK` (timeout vs offline message); known body
+  `code` → itself; else status-derived; else `UNKNOWN`.
+- **A 422 reaches the form as `err.fields`** (`{ email: 'Field required' }`), converted from the list of
+  `{ field, message, type }` the backend sends in `details`.
 - **Callers branch on `err.code` only** — never on HTTP status, never on message strings. Raw
   backend codes outside the enum stay readable on `err.raw.code` for feature-specific handling.
 - **Error paths never reach a domain parser.** Every non-2xx goes through `normalizeError`, which is
