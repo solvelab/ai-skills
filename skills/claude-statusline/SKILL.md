@@ -4,7 +4,7 @@ description: >-
   Configure or customize the Claude Code status line — the shell-script status bar at the bottom of the CLI that shows model, effort tier, context usage, git state, cost (the session total the host reports, split into input and output shares), rate limits and prompt-cache health. Use when the user wants to set up, change, share, or debug their Claude Code status line / status bar, mentions statusLine in settings.json or a statusline.sh script, wants a context/token/cost/git/effort indicator in the CLI, or shares a status-line gist to install. Ships a ready-made 3-line script (references/statusline.sh) and the full list of available JSON fields (references/fields.md). Do NOT use for shell prompt themes (PS1, starship, powerlevel10k) or non-Claude-Code status bars.
 metadata:
   author: solvelab
-  version: 2.2.1
+  version: 2.2.2
   category: tooling
 license: MIT
 compatibility: Works in Claude Code (CLI, desktop, IDE). Requires `jq` on PATH. Bash script targets macOS/Linux (incl. WSL); Git Bash on Windows.
@@ -64,7 +64,7 @@ rate-limit meters hidden on non-subscription accounts, empty lines suppressed):
 
 ```
 🤖 Opus 4.8 (1M context) | 🔥 high | 🧠 thinking enabled | ⏱️ 1h 26m | 💰 $2.47
-🔗 my-project | 🌱 master | ● 2 ✚ 1 | 📝 +1347 -156 | ↑ In 135k $0.42 · ♻️ 95% · ↓ Out 2k $0.05
+🔗 my-project | 🌱 master | ● 2 ✚ 1 | 📝 +1347 -156 | ↑ In 134k ~$1.67 · ♻️ 95% · ↓ Out 1k ~$0.80
 📊 ctx ▓░░░░░░░ 16% | 🚦 5h ▓▓▓▓░░░░ 58% | 7d ▓▓▓▓▓▓░░ 84%
 ```
 
@@ -152,15 +152,15 @@ follow these rules — they are what keep a status line from breaking or lagging
 - **Keep output short.** The bar has limited width and shares its row with system
   notifications on the right. Read `COLUMNS` for the real width (v2.1.153+).
 - **Match the context formula.** `used_percentage` is input-only
-  (`input + cache_creation + cache_read`), excluding output. Use the same if you compute
-  it by hand.
+  (`input + cache_creation + cache_read`), excluding output. Since v2.1.336 its denominator is the
+  auto-compact window, not `context_window_size` (see `references/fields.md`).
 - **Multi-line + escape codes** are more prone to render glitches than plain text. If the
   output garbles, simplify. Use `printf '%b'` (not `echo -e`) for OSC 8 links.
 
 Extend the ready-made script rather than starting from scratch when the user wants "the
 same plus X" — its `jq` extraction and `bar()`, `human()`, `pct_color()`, `meter()`,
 `effort_render()` (icon+color per effort tier), and `price_rates()` (per-model $/MTok
-input/output, used to price the last turn's tokens) helpers are reusable.
+input/output, used to split the session cost) helpers are reusable.
 
 ---
 
@@ -177,11 +177,12 @@ That input produces exactly three lines — measured against `references/statusl
 
 ```
 🤖 Opus 4.8 | ⚡ medium | 🧠 thinking enabled | ⏱️  1h 26m | 💰 $2.47
-📝 +1347 -156 | ↑ In 135k $0.10 · ♻️ 95% · ↓ Out 2k $0.05
+📝 +1347 -156
 📊 ctx ▓▓▓▓▓░░░ 63% | 🚦 5h ▓▓▓▓░░░░ 57% | 7d ▓▓▓▓▓▓░░ 84%
 ```
 
-Anything else is a defect: fewer lines means a segment silently returned empty, and a `jq` error on
+There is no token segment because the mock carries no `transcript_path`: the counts come from the
+transcript, never from `current_usage`. Anything else is a defect: fewer lines means a segment silently returned empty, and a `jq` error on
 stderr means the input shape moved. Re-measure with the command above rather than trusting this
 block if you edited the script — the numbers here are what it printed, not what it ought to print.
 
@@ -193,7 +194,7 @@ git repo). It must collapse to **two** lines, and the difference is what you che
 📊 ctx ▓▓▓▓▓░░░ 63%
 ```
 
-The `📝` token line is gone entirely, the `🚦` rate-limit segment has left the `📊` line, and the
+The `📝` line is gone entirely, the `🚦` rate-limit segment has left the `📊` line, and the
 `⏱️` duration has left the header. A segment that renders as a bare separator (`|` with nothing
 after it) or as `$0.00` where it should be absent is the failure this case exists to catch. To
 exercise the git line, run it from inside a repo with staged and modified files.

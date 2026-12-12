@@ -68,7 +68,7 @@ function App() {
       dpr={[1, 2]}  // Pixel ratio min/max
 
       // Shadows
-      shadows  // or shadows="basic" | "percentage" | "variance"
+      shadows="percentage"  // or "basic" | "variance"
 
       // Color management
       flat  // NoToneMapping instead of ACESFilmic (`linear` is the one that turns sRGB output off)

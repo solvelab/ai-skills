@@ -1,7 +1,8 @@
 # agents-catalog Specification
 
 ## Purpose
-TBD - created by archiving change add-agents-layer. Update Purpose after archive.
+Define how this repository publishes agents: one canonical file per agent, when an artifact is an agent
+instead of a skill, hook or script, the tools it may use, and the checks and evidence it needs to ship.
 ## Requirements
 ### Requirement: Agents have a single canonical home and no orphans
 

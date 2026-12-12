@@ -11,18 +11,18 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 
 > **Not version-bound, with three named exceptions.**
 > This skill does not depend on a tool version: the CSS rules are specification-level (how
-> `background-position` resolves a percentage, how `steps()` divides an animation) and the
-> geometry rules are properties of the art, not of any renderer. Three surfaces
-> in `references/` are **not** version-free and are not covered by that claim: the Pillow/NumPy
-> cutting recipe, the `playwright-core` call `emulateMedia({ reducedMotion: 'no-preference' })`,
-> and the assertion that headless Chromium reports `reduce` by default. The last was observed on
-> the Chromium of the Playwright cache on 2026-09-19 and again on 2026-09-20; the first two were
-> exercised on those same runs and their exact versions were **not** recorded, so treat them as
-> probed-once, unpinned. The pixel numbers quoted as evidence come from one measured scene
-> ([`solvelab/my-company`](https://github.com/solvelab/my-company), 2026-09-20, Chromium driven
-> over CDP by `playwright-core`, device pixel ratio 2 and 4) and are shown to support the rules,
-> never to be copied: stride, travel distance and figure height differ per project, which is why
-> every number here is published as the formula that derives it.
+> `background-position` resolves a percentage, how `steps()` divides an animation) and the geometry
+> rules are properties of the art, not of any renderer. Three surfaces in `references/` are **not**
+> version-free and are not covered by that claim: the Pillow/NumPy cutting recipe, the
+> `playwright-core` call `emulateMedia({ reducedMotion: 'no-preference' })`, and what headless
+> Chromium reports for `prefers-reduced-motion` when nobody sets it: `reduce` on the Chromium of
+> the Playwright cache on 2026-09-19 and 2026-09-20, `no-preference` on Chrome for Testing 151 and
+> 159 on 2026-12-12 — so always set it. The recipe's three blocks ran on Pillow 12.2 and NumPy 2.5,
+> and the call on `playwright-core` 1.66, on 2026-12-12. The pixel numbers quoted as evidence come
+> from one measured scene ([`solvelab/my-company`](https://github.com/solvelab/my-company),
+> 2026-09-20, Chromium driven over CDP by `playwright-core`, device pixel ratio 2 and 4) and are
+> shown to support the rules, never to be copied: stride, travel distance and figure height differ
+> per project, which is why every number here is published as the formula that derives it.
 
 The failure this skill exists to prevent is not ugly output. It is output that **passes every
 gate**. A sliding foot, a figure that grows when it sits, a character walking backwards: unit
