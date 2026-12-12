@@ -25,6 +25,7 @@ the written waiver and its reason (omit the whole line in a repo with no spec ri
 **Repos/branches**: org/repo → backlog/<n>-<slug> (one line per repo, primary marked)
 **Changes**: per repo, file-level bullets (path → what and why)
 **Glossary**: term → identifier (from the item; rows derived here are marked NEW)
+**Slices**: only with a binding (*Dispatch by tier*) — | Slice | Tier | Model | Effort | Reason |
 **Tests**: what will be added/updated, framework, where
 **Validations**: the discovered commands that will run
 **Risks**: item risks + anything new found in re-analysis
@@ -33,6 +34,57 @@ the written waiver and its reason (omit the whole line in a repo with no spec ri
 
 Approval options: approve / adjust (loop back with changes) / abort. Record substantive
 adjustments as an issue comment before starting.
+
+## Dispatch by tier
+
+The tiers, the escalation, the ceiling and the conditions for an agent to write code are
+`agent-delegation`. This section is only how they enter the issue flow.
+
+**Binding** — what maps each tier to a model and an effort. The first that exists answers: the
+`execution` key of the backlog config (`skills/backlog/references/backlog-config.md` in the `backlog`
+skill); the user's own rules file, loaded in context; none. With none, or in a harness whose agents
+take no model parameter, everything runs in the calling loop and the plan carries no slice table.
+
+**Slices** — they come from the item's *Execution profile*. An item without one does not block:
+decide the tiers in the plan.
+
+- **Small item — classify it, then decide this before drawing the table.** When the whole item is a
+  few edits in files step 5 already read, the calling loop does it: starting an agent and checking its return is more
+  work than the edit. The plan says so in one line, in place of the slice table. Three limits: a
+  `strong` item stays here only if the loop runs on the model `strong` maps to; a loop whose model no
+  tier maps to dispatches it as one slice anyway; and the exception never covers one slice of a
+  larger item, not even one whose tier maps to the loop's own model, because the dispatch also buys a
+  short context.
+- A slice whose tier is unbound, or that does not meet the conditions for an agent to write it, stays
+  in the calling loop. If that loop's model implements nothing, or is weaker than a `strong` slice
+  asks for, the plan asks the user.
+
+**Before the first dispatch** the work tree is clean. Changes that were already there are the user's:
+stop and ask, never commit, stash or discard them.
+
+**The agent receives** its slice of the plan, the acceptance criteria it serves, the files, the
+Glossary, the validation commands, and what is off limits: commits; the board, the issue, the PR and
+any other outward-facing write; migrations, deploys and destructive steps; git commands that discard
+work (`stash`, `reset`, `checkout --`, `restore`, `clean`); other slices' files; and any deviation
+from the plan, which it returns instead of making.
+
+**The agent returns** what changed per file, the raw output of the validations, and what it could not
+do. A deviation it returns goes through the *Scope-change protocol*, not up a tier.
+
+**The calling loop checks** by reading the diff and running the slice's validations, without
+re-reading the tree. The agent's account is a claim, not evidence (`verify-before-claiming`).
+Accepted → commit, then dispatch the next slice, so the uncommitted diff is always one slice.
+Rejected → the escalation of `agent-delegation`. A rejection is any check that sends the slice back:
+the diff, a validation or an outside service, including one that reveals a rule nobody had stated.
+Count them per slice, and write the count in the message that sends it back. An outage, a flaky test
+or a failure that already exists on the base branch is not the slice's: report it as a blocker and do
+not count it. A slice that can only go green with a later one is badly cut: join the two.
+
+The next agent starts from the rejected diff and is told so; it may rewrite it. When the run stops at
+the ceiling, or because the next tier is unbound, that diff stays uncommitted and the report says it.
+
+**After the last slice**, the calling loop runs the repo's whole validation set on the final tree,
+before the acceptance sweep. Slices that pass alone can break each other.
 
 ## Scope-change protocol
 

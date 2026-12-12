@@ -13,7 +13,7 @@ description: >-
   bug-hunter), or to write the prose of a documentation page (that is documentation).
 metadata:
   author: solvelab
-  version: 1.1.0
+  version: 1.2.0
   category: process
 license: MIT
 compatibility: >-

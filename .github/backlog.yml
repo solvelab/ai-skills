@@ -9,3 +9,10 @@ fields:
   estimate: Estimate
 defaults:
   status: Backlog
+# Difficulty tier -> model and effort (skills/backlog/references/backlog-config.md, "Execution").
+execution:
+  ceiling: strong
+  tiers:
+    light: {model: haiku, effort: low}
+    standard: {model: sonnet, effort: medium}
+    strong: {model: opus, effort: high}
