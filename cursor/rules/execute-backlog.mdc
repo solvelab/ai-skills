@@ -23,7 +23,8 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > `openspec/` up to `git rev-parse --show-toplevel` — and at a workspace root `(cd <repo> && openspec
 > new change <id> --schema <name>)` and `(cd <repo> && openspec validate <id> --strict)` acted on
 > that child, while the same `openspec validate` run from the workspace root answered `Unknown item
-> '<id>'.`
+> '<id>'.` Probed on 2026-12-12 with `gh 2.106.0`: `references/move-card.py` read real cards, and
+> refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing.
 
 Drive an existing issue to a reviewable pull request while keeping the board in sync. Companion
 to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo mode,
@@ -71,6 +72,11 @@ it can discover there (tests/lint/build/typecheck).
    verdict the item carries is re-checked, never re-decided: raise it without asking, lower it only
    with the user. The workflow's own lifecycle is not restated here — it is `openspec` (or the
    project's fork, e.g. `openspec-drivezone`). Protocol: `references/spec-rite.md`.
+11. **The card walks every column** — Backlog → Ready → In progress → In review, one at a time, for
+    **every** issue executed in the session: the second one, and one created minutes ago, start at
+    step 1 even when no new command was typed. No plan is presented before the board reads Ready, and
+    no branch is created before it reads In progress. A refused move stops the run; a board that
+    cannot be read is reported and does not (`references/board-sync.md`).
 
 ## Workflow
 
@@ -85,52 +91,61 @@ it can discover there (tests/lint/build/typecheck).
    criteria. Also re-check against the *current* codebase (drift since grooming: files renamed,
    feature landed meanwhile). Gaps/contradictions → report and ask: proceed as-is (user accepts
    risk), refine first (point to `/backlog`), or abort. Never guess missing scope. A code-producing
-   item with no Glossary is a soft signal, not a blocker — flag it and derive the rows in step 4.
-   Gate passed →
-   move the board item to the ready column (step-by-step Kanban flow, `references/board-sync.md`).
-4. **Context re-analysis** — Explore subagent(s) over the affected repo(s) (issue's Affected
+   item with no Glossary is a soft signal, not a blocker — flag it and derive the rows in step 5.
+4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
+   in this skill's `references/`; run it from the repository (or the workspace root) and read its
+   answer:
+
+   ```bash
+   python3 <this-skill>/references/move-card.py <issue> --to ready
+   ```
+
+5. **Context re-analysis** — Explore subagent(s) over the affected repo(s) (issue's Affected
    repositories section in workspace mode; verify local clones, offer `gh repo clone` for missing
    ones). Collect: current state of cited files, conventions, test setup, related recent changes,
    and the identifier vocabulary the repo already uses for the item's concepts (`code-locale`).
-5. **Spec rite** — repo with a spec-driven workflow only, detected for the target repository —
+6. **Spec rite** — repo with a spec-driven workflow only, detected for the target repository —
    from a workspace root, in each affected repository; skip when none of them runs one. Detect it
    and the schema it runs, re-check the item's verdict against the surface the re-analysis just
    measured, and — when the verdict requires it — create the change and validate it strict, in that
-   repository, before step 6. Raising a verdict needs no permission; lowering one does. Full
+   repository, before step 7. Raising a verdict needs no permission; lowering one does. Full
    protocol, detection commands and archive timing: `references/spec-rite.md`.
-6. **Implementation plan** — present: interpretation of the item, files to change per repo, the
+7. **Implementation plan** — present: interpretation of the item, files to change per repo, the
    Glossary, test strategy, validations to run, risks, estimated blast radius. When the item ships a
    runtime artifact — a skill, a hook, a script someone runs — the plan also names **how it will be
    exercised end to end**, through the path its user takes, because that is what the sweep will ask
    for later. In a repo with a spec rite, also the change id, the capabilities its delta touches and
    the strict-validation output line. **Wait for approval.**
-7. **Implement** — branch `backlog/<n>-<slug>` per affected repo; follow repo conventions and
+8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
+   before the first edit outside the spec workflow's own directory: the same script with
+   `--to in_progress`.
+9. **Implement** — branch `backlog/<n>-<slug>` per affected repo; follow repo conventions and
    project skills (e.g. `conventional-commit`, and the repo's spec rite when it has one). Names for
    anything new come from the approved Glossary (rail 8). A spec rite's task list is ticked task by
-   task as each one lands and is validated, never in a batch at the end. Move the board item
-   to the configured in-progress column when work starts.
-8. **Tests** — add/update tests per the issue's test strategy and the repo's framework. A test suite
-   the artifact passes is not proof it runs: **exercise it once through its real entry point** and
-   record what you observed, with the case matrix as counts. A green selftest and a green pipeline
-   shipped two defects that only an end-to-end run surfaced (measured 2026-08-26, issue #95). Where
-   the repo's spec rite carries a simulation group, this is what fills it; breaking the artifact on
-   purpose afterwards is `bug-hunter`, a different job. Where the repository or the user runs the
-   red-green cycle, this step moves ahead of step 7 and its doctrine is `tdd`; the order above stays
-   the default until they say so.
-9. **Validate** — discover and run the repo's checks (`references/validation-matrix.md`); fix
-   findings; re-run until green or report honest blockers. A repo that wires an identifier-locale
-   check is running one of its own discovered commands — never invent one where none exists.
-10. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
+   task as each one lands and is validated, never in a batch at the end.
+10. **Tests** — add/update tests per the issue's test strategy and the repo's framework. A test suite
+    the artifact passes is not proof it runs: **exercise it once through its real entry point** and
+    record what you observed, with the case matrix as counts. A green selftest and a green pipeline
+    shipped two defects that only an end-to-end run surfaced (measured 2026-08-26, issue #95). Where
+    the repo's spec rite carries a simulation group, this is what fills it; breaking the artifact on
+    purpose afterwards is `bug-hunter`, a different job. Where the repository or the user runs the
+    red-green cycle, this step moves ahead of step 9 and its doctrine is `tdd`; the order above stays
+    the default until they say so.
+11. **Validate** — discover and run the repo's checks (`references/validation-matrix.md`); fix
+    findings; re-run until green or report honest blockers. A repo that wires an identifier-locale
+    check is running one of its own discovered commands — never invent one where none exists.
+12. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: unmet or manual-only criteria stop the run for a decision before any PR
     is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
     of the sweep, not a separate afterthought.
-11. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, others reference
+13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, others reference
     `Relates to <issue-url>`, plus the evidence table, the simulation's measured counts when the item
-    shipped a runtime artifact, and a **Known gaps** section when the sweep left anything unticked. Where the repo gates on a spec rite, the body also carries the line that
-    gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
+    shipped a runtime artifact, and a **Known gaps** section when the sweep left anything unticked.
+    Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present.
-12. **Sync & report** — move the board item to the review column; comment on the issue with links
+14. **Sync & report** — move the card to the review column (`--to review`); comment on the issue with links
     to the PR(s); present summary: what changed, validation evidence, the criteria table with
-    every verdict, deviations (if any, pre-approved), next human step (review/merge). A change left
-    active on purpose is reported as pending, naming what closes it.
+    every verdict, the column moves the script confirmed, deviations (if any, pre-approved), next
+    human step (review/merge). A change left active on purpose is reported as pending, naming what
+    closes it.

@@ -4,13 +4,25 @@ Reuses the `backlog` skill's config (`project.owner`, `project.number`, `fields.
 same runtime-ID discipline: resolve project/field/option/item IDs fresh each run (see the
 `backlog` skill's `skills/backlog/references/gh-projects.md` for the base recipes).
 
-## Find the item for an issue
+## Move the card
 
 ```bash
-gh project item-list NUM --owner OWNER --format json --jq '
-  .items[] | select(.content.url == "ISSUE_URL") | .id'
-# not on the board → add it: gh project item-add NUM --owner OWNER --url ISSUE_URL
+# from the repository, or from the workspace root; <issue> = number, owner/repo#n or URL
+python3 <this-skill>/references/move-card.py <issue> --to ready        # then in_progress, then review
 ```
+
+The script reads the config, resolves every ID in one query, refuses a move that skips a column or
+goes back, writes, and reads the status back. Its exit status is the answer:
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | the card is in that column, confirmed by the board | continue |
+| 1 | refused: the message names the current column and, for a skip, the one that comes next | stop; make the missing move at its own moment, never two in a row to get past the refusal |
+| 2 | wrong usage | fix the command |
+| 3 | not determined: no config, network, card or Status field | report it and continue |
+
+An issue that is not on the board exits 3 and prints the `gh project item-add` command; run it, then
+retry. From a workspace root, pass the URL unless the config sets `workspace.issues_repo`.
 
 ## Transitions — step by step, never skipping
 
@@ -27,7 +39,11 @@ late column:
 
 If a run starts with the card already past a column (e.g. resumed work, card manually moved),
 apply only the transitions that are still ahead of its current position — never move a card
-backwards without asking.
+backwards without asking. Every issue of a session starts this table from the top, the second one
+included.
+
+The maintainer's `board-rite.py` hook, when the session wired it, denies creating the branch
+`backlog/<n>-<slug>` while the card sits before Ready, and prints the command that resolves it.
 
 Optional config extension (backwards-compatible — absent keys fall back to name heuristics):
 
@@ -48,6 +64,9 @@ cloned from the same template can share option IDs, so reusing an ID from the pr
 correct until the day it silently writes the wrong column. A mirror that is unreachable, has no
 Status field, or has no column with that name → warn and skip it; the primary board and the
 execution result stand.
+
+`move-card.py` applies this to every mirror on its own. Where python3 is not available, the move by hand
+is one `item-edit` per board, followed by reading the status back:
 
 ```bash
 gh project item-edit --project-id PROJECT_ID --id ITEM_ID \
@@ -86,7 +105,7 @@ a real link whose reference lives only in a commit message. Both failure directi
 
 | Failure | Recovery |
 |---|---|
-| item-edit fails | report exact command with resolved IDs; execution result stands |
+| `move-card.py` exits 3 | report its message; execution result stands |
 | PR created but issue comment failed | `gh issue comment <url> --body-file <file>` |
 | item missing from board | `gh project item-add` then retry the transition |
 | mirror board (`extra_projects`) rejects the edit | report the board + exact command; the primary board's state stands |
