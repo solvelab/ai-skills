@@ -43,11 +43,16 @@ build log, so passing the pull request body that way published the whole body on
 measured on run 32648727841. A gate must not become a disclosure channel for what it reads. PR_BODY
 survives as the deliberate override for running this outside CI.
 
-Exit 1 on any finding. Run from the repo root.
+The repository checked is the one the command is run from, at any depth, or the one `--root` names —
+never the one this file sits in. It used to be the latter, so running the catalog's copy from another
+repository answered about the catalog's own diff, with nothing saying so (issue #260).
+
+Exit 1 on any finding, 2 when there is no repository to check.
 Modes: (default) check this diff   |   --selftest inject one defect per rule and assert detection.
 """
 from __future__ import annotations
 
+import argparse
 import contextlib
 import json
 import os
@@ -57,7 +62,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
 CHANGES = "openspec/changes"
 
 # Everything the spec-driven workflow owns. A diff confined to it needs no separate registration:
@@ -115,6 +119,13 @@ def add(check: str, detail: str) -> None:
 
 
 # ── inputs ────────────────────────────────────────────────────────────────
+def repository_root(start: Path) -> Path | None:
+    """The root of the git work tree `start` is in, or None when it is in none."""
+    probe = subprocess.run(["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+                           capture_output=True, text=True)
+    return Path(probe.stdout.rstrip("\n")) if probe.returncode == 0 else None
+
+
 def active_changes(root: Path) -> list[str]:
     base = root / CHANGES
     if not base.is_dir():
@@ -409,6 +420,56 @@ def selftest_paths() -> tuple[int, int]:
     return ok, len(cases)
 
 
+def selftest_root() -> tuple[int, int]:
+    """Which repository is checked, through the real entry point: this file is outside every one of them."""
+    script = str(Path(__file__).resolve())
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp).resolve()
+        env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(base), "SPEC_RITE_BASE": "HEAD~1", "PR_BODY": ""}
+        for name in ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_BASE_REF"):
+            env.pop(name, None)
+
+        def repository(name: str, change: bool) -> Path:
+            root = base / name
+            (root / "src").mkdir(parents=True)
+            git = lambda *args: subprocess.run(
+                ["git", "-C", str(root), "-c", "user.name=x", "-c", "user.email=x@localhost", *args],
+                check=True, capture_output=True)
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "base")
+            (root / "src/app.py").write_text("x = 1\n", encoding="utf-8")
+            if change:
+                (root / CHANGES / "add-app").mkdir(parents=True)
+                (root / CHANGES / "add-app/tasks.md").write_text("- [ ] 1\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "edit")
+            return root
+
+        def run(cwd: Path, *args: str, gate: str = script) -> tuple[int, str]:
+            got = subprocess.run([sys.executable, gate, *args], cwd=cwd, env=env, capture_output=True, text=True)
+            return got.returncode, got.stdout + got.stderr
+
+        registered, bare = repository("registered", True), repository("bare", False)
+        passes = (0, "  spec-rite gate: 0 findings (base HEAD~1, 2 changed path(s), 1 active change(s))\n")
+        fails = lambda got: got[0] == 1 and "S1" in got[1] and "1 changed path(s), 0 active" in got[1]
+        (registered / ".rite").mkdir()
+        copy = registered / ".rite/validate-spec-rite.py"
+        copy.write_bytes(Path(script).read_bytes())
+        cases = [
+            ("run from another repository, that repository is checked", run(registered) == passes),
+            ("run from below its root, too", run(registered / "src") == passes),
+            ("a repository that registered nothing is refused from outside", fails(run(bare))),
+            ("--root names the repository, whatever the working directory", fails(run(registered, "--root", str(bare)))
+             and run(base, "--root", str(registered)) == passes),
+            ("copied to .rite/ and run from the root, as consumers do", run(registered, gate=str(copy)) == passes),
+            ("outside any repository it is an error, not a pass", run(base)[0] == 2),
+            ("an unknown option is an error, not a pass", run(registered, "--rooot", "x")[0] == 2),
+        ]
+    for label, passed in cases:
+        print(f"  {'ROOT' if passed else 'ROOT FAIL'}  {label}")
+    return sum(passed for _label, passed in cases), len(cases)
+
+
 def selftest() -> int:
     global findings, annotate
     annotate = False
@@ -435,18 +496,26 @@ def selftest() -> int:
     reader_ok = selftest_reader()
     reader_total = 6
     paths_ok, paths_total = selftest_paths()
+    root_ok, root_total = selftest_root()
 
     print(f"\n{caught}/{len(DEFECTS)} defect classes detected, "
           f"{quiet}/{len(SILENT)} false-positive cases stayed silent, "
           f"{reader_ok}/{reader_total} reader cases correct, "
-          f"{paths_ok}/{paths_total} path-reader cases correct")
+          f"{paths_ok}/{paths_total} path-reader cases correct, "
+          f"{root_ok}/{root_total} root cases correct")
     return 0 if (caught == len(DEFECTS) and quiet == len(SILENT)
-                 and reader_ok == reader_total and paths_ok == paths_total) else 1
+                 and reader_ok == reader_total and paths_ok == paths_total
+                 and root_ok == root_total) else 1
 
 
 # ── main ──────────────────────────────────────────────────────────────────
 def main() -> int:
-    if "--selftest" in sys.argv:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=Path("."),
+                        help="a directory of the repository to check (default: the working directory)")
+    parser.add_argument("--selftest", action="store_true", help="inject one defect per rule and assert detection")
+    args = parser.parse_args()
+    if args.selftest:
         return selftest()
 
     event = os.environ.get("GITHUB_EVENT_NAME", "")
@@ -455,7 +524,11 @@ def main() -> int:
         print(f"  spec-rite gate: skipped (event {event}, not pull_request)")
         return 0
 
-    base = resolve_base(ROOT)
+    root = repository_root(args.root)
+    if root is None:
+        print(f"spec-rite gate: {args.root.resolve()} is not inside a git repository", file=sys.stderr)
+        return 2
+    base = resolve_base(root)
     if base is None:
         # A gate that cannot measure must not approve. In CI an unresolvable base means the checkout
         # was not given enough history (fetch-depth), which is a misconfiguration, not an exemption.
@@ -466,11 +539,11 @@ def main() -> int:
         print("  spec-rite gate: skipped (no base revision to diff against)")
         return 0
 
-    paths = changed_paths(ROOT, base)
-    evaluate(paths, active_changes(ROOT), read_pr_body())
+    paths = changed_paths(root, base)
+    evaluate(paths, active_changes(root), read_pr_body())
     print(f"  spec-rite gate: {len(findings)} findings "
           f"(base {base}, {len(paths)} changed path(s), "
-          f"{len(active_changes(ROOT))} active change(s))")
+          f"{len(active_changes(root))} active change(s))")
     return 1 if findings else 0
 
 

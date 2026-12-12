@@ -1003,6 +1003,9 @@ S3 the change it carries is ITS change: the diff touches openspec/changes/<id>/ 
    pinned that as a silent case.
 ```
 
+The repository it checks is the one it is run from, at any depth, or the one `--root <path>` names;
+where the script itself lives does not matter, so another repository can call this clone's copy.
+
 So a pull request touching anything outside `openspec/` (beyond the paths the release automation
 writes) passes in exactly four ways: the diff touches `openspec/changes/<id>/` of an active change (a
 tick in its `tasks.md` counts), or the PR body names an active change on a `Spec-rite: <id>` line, or
