@@ -25,6 +25,9 @@ WHAT IT DOES NOT COVER
     - Prices are the table below, read on one date; a model absent from it is shown as unpriced and
       the total is flagged partial, never counted as free. The 1M-context surcharge, if any, is not read.
     - Transcripts rotated away, or a session cleared mid-run, are invisible: cost is only what is on disk.
+    - A message copied into a forked session goes to the first file in sorted order, which may hold no
+      execution: its cost is then left out. Measured on 2026-12-12: 92 messages, $4.58.
+    - `--issue` matches the number only. Point --root at one project's directory to keep repositories apart.
     - It never prints or stores conversation text, project names, paths, session ids, branch names or
       agent descriptions. A run is named only by an opaque id.
 """
@@ -94,8 +97,9 @@ def when(o: dict) -> "datetime | None":
 
 
 def issue_of(args: str) -> str:
-    m = re.search(r"https?://\S*/(\d+)\b", args) or re.search(r"\d+", args)
-    return m.group(m.lastindex or 0) if m else "?"
+    """A number standing alone, `#n` or `.../issues/n`; digits in a name or a longer number are not one."""
+    m = re.search(r"(?:/issues/|#|^|\s)(\d{1,6})(?=$|[\s.,;:)])", args)
+    return m.group(1) if m else "?"
 
 
 def start_of(o: dict) -> "tuple[str, str] | None":
@@ -138,7 +142,7 @@ def api_message(o: dict) -> "tuple[str, tuple] | None":
 
 def load(root: Path, stats: dict) -> dict:
     """session dir -> {starts, api: [(ts, msg)], subs: [{ts, api, named}]}; ids deduped run-wide."""
-    sessions, seen = {}, set()
+    sessions, seen, not_named = {}, set(), {}
     for p in sorted(root.rglob("*.jsonl")):
         is_sub = p.parent.name == "subagents"
         key = p.parent.parent if is_sub else p.with_suffix("")
@@ -146,10 +150,10 @@ def load(root: Path, stats: dict) -> dict:
         sub = None
         if is_sub:
             try:
-                named = json.loads(p.with_suffix(".meta.json").read_text(encoding="utf-8")).get("modelNotNamed")
+                call = json.loads(p.with_suffix(".meta.json").read_text(encoding="utf-8")).get("toolUseId")
             except (OSError, ValueError, AttributeError):
-                named = None
-            sub = {"ts": None, "api": [], "named": named if isinstance(named, bool) else None}
+                call = None
+            sub = {"ts": None, "api": [], "call": call}
             s["subs"].append(sub)
         for o in lines(p, stats):
             ts = when(o)
@@ -164,10 +168,17 @@ def load(root: Path, stats: dict) -> dict:
                     last["via"] = "ab"
                 else:
                     s["starts"].append({"via": st[0], "issue": st[1], "ts": ts, "raw": str(o["timestamp"])})
+            content = o["message"].get("content") if isinstance(o.get("message"), dict) else None
+            for b in content if isinstance(content, list) else ():
+                if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") in ("Agent", "Task"):
+                    not_named[b.get("id")] = not (b.get("input") or {}).get("model")
             am = api_message(o)
             if am and am[0] not in seen:
                 seen.add(am[0])
                 (sub["api"] if sub is not None else s["api"]).append((ts, am[1]) if sub is None else am[1])
+    for s in sessions.values():
+        for sub in s["subs"]:  # the call says whether a model was stated; the meta's flag is often absent
+            sub["named"] = not_named.get(sub["call"])
     return sessions
 
 
@@ -281,6 +292,9 @@ def selftest() -> int:
     skill = lambda args: [{"type": "tool_use", "name": "Skill",  # noqa: E731
                            "input": {"skill": "ai-skills-workflow:execute-backlog", "args": args}}]
 
+    calls = [{"type": "tool_use", "name": "Agent", "id": "with-model", "input": {"model": "sonnet", "prompt": M}},
+             {"type": "tool_use", "name": "Agent", "id": "without-model", "input": {"prompt": M}}]
+
     def asst(ts, mid, model, pieces=None, i=0, o=0, cr=0, w5=0, w1=0):
         u = dict(input_tokens=i, output_tokens=o, cache_read_input_tokens=cr,
                  cache_creation_input_tokens=w5 + w1,
@@ -310,18 +324,18 @@ def selftest() -> int:
         s1, s2, s3 = ("s1-" + M, "s2-" + M, "s3-" + M)
         put(P / (s1 + ".jsonl"), [
             user(T("11-20", "10:00:00"), "#42 " + M),
-            *asst(T("11-20", "10:00:01"), "mA", "claude-opus-5-5", [skill("42"), text], i=1000, o=500),
+            *asst(T("11-20", "10:00:01"), "mA", "claude-opus-5-5", [skill("42"), calls], i=1000, o=500),
             *asst(T("11-20", "10:01:00"), "m1", "claude-opus-5-5", cr=10**6, w5=10**6, w1=10**6),
             *asst(T("11-20", "10:02:00"), "syn", "<synthetic>", i=10**9),
         ])
         sub(P, s1, "a", asst(T("11-20", "10:05:00"), "sa", "claude-sonnet-5-5", [text] * 3, i=10**6, o=10**6),
-            dict(spawnDepth=1, modelNotNamed=False))
+            dict(spawnDepth=1, toolUseId="with-model"))
         sub(P, s1, "b", asst(T("11-20", "10:06:00"), "sa", "claude-sonnet-5-5", i=10**6, o=10**6)
             + asst(T("11-20", "10:06:01"), "h1", "claude-haiku-5-5-20261001", i=100000)
             + asst(T("11-20", "10:06:02"), "h2", "claude-haiku-5-5", i=100001),
-            dict(spawnDepth=1, modelNotNamed=False))
+            dict(spawnDepth=1, toolUseId="with-model"))
         sub(P, s1, "c", asst(T("11-20", "10:07:00"), "mx", "claude-mystery-9", i=5000),
-            dict(spawnDepth=2, modelNotNamed=True))
+            dict(spawnDepth=2, toolUseId="without-model"))
         sub(P, s1, "d", asst(T("11-20", "10:08:00"), "od", "claude-opus-5-5", i=250000))
         put(P / (s2 + ".jsonl"), [
             user(T("11-25", "09:00:00"), "https://github.com/o/r2/issues/77"),
@@ -340,6 +354,9 @@ def selftest() -> int:
         check("command followed by Skill call is one execution; five executions in all",
               [r["issue"] for r in rep["executions"]].count("42") == 1 and len(rep["executions"]) == 5)
         check("issue from number, #n, URL and none", set(by) == {"42", "55", "77", "88", "?"})
+        check("issue: owner/repo#n ignores digits in the name, a longer number is not an issue",
+              [issue_of(x) for x in ("o/r2#42", "v2 rollout, issue 42", "call 5511999990000 back", "7 now")]
+              == ["42", "42", "?", "7"])
         check("main cost of 42: duplicated pieces counted once, 5m and 1h cache writes priced apart",
               near(r42.get("main"), 13.214))
         check("subagent cost of 42: same id in two files counted once, Haiku priced at both sides of 100,000",

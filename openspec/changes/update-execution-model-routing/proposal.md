@@ -3,7 +3,8 @@
 ## Why
 
 A regra de modelo e esforço existe em `agent-delegation`, mas só alcança subagentes de leitura. Em 7 sessões de
-`/execute-backlog` medidas em 2026-12-12, 97% do custo ficou na conversa principal (issue #317). Implementar, testar e validar
+`/execute-backlog` medidas em 2026-12-12, 97% do custo ficou na conversa principal (issue #317). A medição completa, feita
+nesta mudança, dá 62% no total e 95% na execução mediana (`research/execution-routing/results.md`). Implementar, testar e validar
 acontecem ali, no modelo mais caro e com o contexto inteiro relido a cada chamada.
 
 ## What Changes

@@ -151,7 +151,8 @@ it can discover there (tests/lint/build/typecheck).
    11 are dispatched slice by slice. **Before the first dispatch, read `references/execution-flow.md`
    (*Dispatch by tier*) and load `agent-delegation`.** State model and effort in each call, check each
    slice before accepting it, and count rejections per slice: the second one, from any check, sends
-   the slice one tier up, to a new agent. Without a binding, the steps run here. Commits, the board,
+   the slice one tier up, to a new agent. After the last slice, run the whole validation set here.
+   Without a binding, the steps run here. Commits, the board,
    the issue and the PR are only ever written from this loop.
 10. **Tests** — add/update tests per the issue's test strategy and the repo's framework. A test suite
     the artifact passes is not proof it runs: **exercise it once through its real entry point** and

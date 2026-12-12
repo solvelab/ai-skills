@@ -14,7 +14,7 @@ the comparison below has not been made yet.
 ```bash
 python3 research/execution-routing/measure.py --selftest
 python3 research/execution-routing/measure.py --since 2026-11-12 --markdown
-python3 research/execution-routing/measure.py --issue 314 --markdown
+python3 research/execution-routing/measure.py --root ~/.claude/projects/<project> --issue 314 --markdown
 ```
 
 ## Protocol, fixed before any routed execution
@@ -33,6 +33,6 @@ python3 research/execution-routing/measure.py --issue 314 --markdown
 - Prices are the API list prices read on 2026-12-12. How each model weighs on a subscription limit is
   not stated in the documentation that was read.
 - An execution lasts until the next one starts or the session ends, so other work done later in the
-  same session is counted in it. The cost of one execution is an upper bound.
+  same session is counted in it. Compare sessions that did only the issue.
 - The transcripts are the maintainer's and stay private. A stranger can re-run the self-test and the
   script on their own transcripts, not reproduce these numbers.

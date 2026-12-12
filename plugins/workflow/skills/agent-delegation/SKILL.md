@@ -142,7 +142,8 @@ stronger one holds: a cheap model that gets it wrong costs the run, the re-run a
   inherits the caller's, and an omitted effort is not inherited across models.
 - **Escalate on rejection.** The first rejection goes back to the same agent with the failure. From
   the second on, the slice moves one tier up, to a new agent that receives what was tried and the
-  failing output. At the ceiling there is no tier left: stop and report.
+  failing output. The count does not restart with the tier. At the ceiling there is no tier left:
+  stop and report. A failure the slice did not cause is a blocker, not a rejection.
 - **The ceiling is a tier**, the strongest one that may be dispatched. A slice classified above it is
   shown to the user, who decides; it is never silently downgraded.
 - **A planning-only model does not implement.** Where tiers are bound to models and the

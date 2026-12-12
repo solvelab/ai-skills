@@ -42,8 +42,8 @@
 
       Acompanhamentos, não feitos aqui:
       - Os três agentes do catálogo declaram `model: inherit`. Fora do fluxo da issue, quem os chama sem modelo usa o da
-        conversa, e a linha de base mostra 908 de 1.031 chamadas sem modelo.
-      - O exemplo da issue #317 dizia 97% do custo na conversa; a medição completa dá 62%.
+        conversa, e a linha de base mostra 815 de 910 agentes chamados sem modelo.
+      - A issue #317 dizia 97% do custo na conversa; a medição completa dá 62% no total e 95% na execução mediana.
 
 
 ## 2. Doutrina e fluxo
@@ -92,7 +92,7 @@
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      No último teste de cada caso: 6/6 como esperado, com correções de texto entre eles. Despacharam 3/3 (três partes com limite de confiança, parte reprovada duas
+      No último teste de cada caso: 6/6 como esperado, com correções de texto entre eles. Despacharam 2/2 e 1/1 no plano (três partes com limite de confiança, parte reprovada duas
       vezes, issue pequena em Fable). Ficaram na conversa 2/2 (issue pequena em Opus, config sem `execution`). Subiu de
       degrau 1/1. Uma execução por caso.
 
@@ -103,6 +103,7 @@
       - A parte `strong` ficou na conversa na primeira execução, e a issue pequena foi despachada em Opus. Texto corrigido.
       - Um plano saiu sem a coluna do motivo. Corrigido no texto, e só o plano pequeno foi repetido depois.
       - A execução com a conversa em Fable parou no plano.
+      - A revisão adversarial achou 8 pontos, corrigidos. As regras que ela acrescentou não foram exercitadas em sessão.
 
 
 ## 4. Quality Gates (MANDATORY)

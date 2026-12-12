@@ -17,11 +17,18 @@ Executions that started from 2026-11-12 to 2026-12-12, before any routed one, Cl
 Median per execution: $16.95. Median prompt per message in the conversation, taken per execution: about
 222 thousand tokens.
 
-**This corrects the number in issue #317.** The issue put 97% of the cost in the conversation and 3% in
-agents. It had read only the sessions where the command was typed. Most executions start through the
-`Skill` tool, and with them agents are 38% of the cost. Opus is 96% of what agents cost. In
-the same period, in all sessions, 908 of 1,031 agent calls stated no model, so the agent definition
-or the conversation decided it.
+The total and the typical run say different things:
+
+| | Cost in agents |
+|---|---|
+| All 75 executions, weighted by cost | 38% |
+| Without the 5 most expensive, which are 57% of the total | 20% |
+| Median execution | 4.5% (30 of the 75 used no agent) |
+
+Issue #317 put 97% of the cost in the conversation and 3% in agents. It had read only the sessions
+where the command was typed; most executions start through the `Skill` tool. Its number is close to the
+typical run and wrong for the total, where a few long runs with many agents weigh most. Of the 910
+agents, 815 were called with no model stated, and Opus is 96% of what agents cost.
 
 ## Simulation: does the text do what it says
 
@@ -38,6 +45,10 @@ works, not how often.
 | Small item, conversation on Opus | done in the conversation, reason in the plan | first run dispatched it; after the fix, done in the conversation |
 | Small item, conversation on Fable | dispatched | yes, in the plan; that run was not carried to implementation |
 | No `execution` key | as before | yes, all of it in the conversation, no model in the plan |
+
+After the runs, a review of the text added rules that no session has exercised: a `strong` small item, a
+work tree that is not clean, failures the slice did not cause, and the full validation at the end. The
+implementation with the conversation on Fable was not exercised either.
 
 The escalation failed because the session worked from `SKILL.md` alone and never opened the reference
 that held the rule. The count of refusals now sits in the step that dispatches.

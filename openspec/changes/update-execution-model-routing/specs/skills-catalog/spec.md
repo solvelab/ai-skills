@@ -155,7 +155,9 @@ pull request SHALL stay with the calling loop, which SHALL read the diff and con
 before accepting a slice.
 
 An item for which dispatching costs more than doing SHALL be done in the calling loop, and the plan
-SHALL say so, unless the calling loop's model is one no tier maps to. An item without an *Execution
+SHALL say so, unless the calling loop's model is one no tier maps to, or the item is `strong` and that
+model is not the one `strong` maps to. After the last slice the calling loop SHALL run the whole
+validation set on the final tree. A failure the slice did not cause SHALL NOT count as a rejection. An item without an *Execution
 profile* SHALL NOT block: the tiers are decided in the plan. The final report SHALL state, per slice,
 the model used, the escalations and the tokens, or that the harness did not report them.
 
@@ -225,6 +227,16 @@ the model used, the escalations and the tokens, or that the harness did not repo
 
 - **WHEN** the calling loop runs on a model that no tier maps to
 - **THEN** every slice is dispatched, including the single slice of a small item
+
+#### Scenario: A small strong item is not done by a weaker conversation
+
+- **WHEN** a one-line authentication fix is executed with the conversation on the `standard` model
+- **THEN** it is dispatched as a `strong` slice
+
+#### Scenario: Pre-existing changes are never swept into a slice
+
+- **WHEN** the work tree is not clean before the first dispatch
+- **THEN** the run stops and asks, and no such change is committed, stashed or discarded
 
 #### Scenario: Without a binding nothing changes
 
