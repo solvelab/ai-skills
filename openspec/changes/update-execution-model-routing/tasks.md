@@ -12,27 +12,52 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `8d5a442`: `skills/agent-delegation/SKILL.md`, `skills/execute-backlog/SKILL.md`,
+      `skills/execute-backlog/references/execution-flow.md`, `skills/execute-backlog/references/move-card.py`,
+      `skills/backlog/SKILL.md`, `skills/backlog/references/backlog-config.md`, `skills/backlog/references/issue-template.md`,
+      `claude/global/personal-rules.md`, `openspec/specs/skills-catalog/spec.md` e `.github/workflows/ci.yml`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Páginas oficiais baixadas em 2026-12-12, com o Claude Code 2.1.318 instalado:
+      ```
+      curl -sSL https://code.claude.com/docs/en/sub-agents.md -> "The per-invocation `model` parameter ... takes a model alias, not a full model ID or `inherit`"
+      curl -sSL https://code.claude.com/docs/en/sub-agents.md -> "The per-invocation parameter requires Claude Code v2.1.292 or later"
+      curl -sSL https://platform.claude.com/docs/en/about-claude/pricing.md -> "| Claude Opus 5.5 | $4 / MTok | $5 / MTok | $8 / MTok | $0.20 / MTok"
+      claude --version -> 2.1.318 (Claude Code)
+      ```
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      - O ganho real não foi medido: depende de 3 execuções reais, depois desta mudança.
+      - O peso de cada modelo no limite da assinatura não aparece na documentação lida.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Acompanhamentos, não feitos aqui:
+      - Os três agentes do catálogo declaram `model: inherit`. Fora do fluxo da issue, quem os chama sem modelo usa o da
+        conversa, e a linha de base mostra 908 de 1.031 chamadas sem modelo.
+      - O exemplo da issue #317 dizia 97% do custo na conversa; a medição completa dá 62%.
+
 
 ## 2. Doutrina e fluxo
 
-- [ ] 2.1 `agent-delegation`: degraus, subida de degrau e quando a implementação pode ser delegada
-- [ ] 2.2 `execute-backlog`: plano com a distribuição, despacho, conferência e relatório
-- [ ] 2.3 `backlog`: seção *Execution profile* no template e chave `execution` na config
-- [ ] 2.4 `claude/global/personal-rules.md` e `.github/backlog.yml`: a ligação local
-- [ ] 2.5 README: o que muda para quem usa
+- [x] 2.1 `agent-delegation`: degraus, subida de degrau e quando a implementação pode ser delegada
+- [x] 2.2 `execute-backlog`: plano com a distribuição, despacho, conferência e relatório
+- [x] 2.3 `backlog`: seção *Execution profile* no template e chave `execution` na config
+- [x] 2.4 `claude/global/personal-rules.md` e `.github/backlog.yml`: a ligação local
+- [x] 2.5 README: o que muda para quem usa
 
 ## 2b. Medição
 
-- [ ] 2b.1 `research/execution-routing/measure.py`, com `--selftest`, e o passo no CI
-- [ ] 2b.2 Protocolo, linha de base e tabela para as 3 execuções reais
+- [x] 2b.1 `research/execution-routing/measure.py`, com `--selftest`, e o passo no CI
+- [x] 2b.2 Protocolo, linha de base e tabela para as 3 execuções reais
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -54,12 +79,31 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Sessões reais com o plugin alterado, num repositório descartável, com `gh` falso e lista restrita de comandos:
+      ```
+      claude -p "/ai-skills-workflow:execute-backlog 3 ..." --model opus --plugin-dir plugins/workflow -> AGENT haiku low; AGENT haiku low; SEND "Slice 2 rejected once"; AGENT sonnet medium "Slice 2 escalated: report format"
+      claude -p "/ai-skills-workflow:execute-backlog 2" --model fable --plugin-dir plugins/workflow -> "this loop runs on a model no tier maps to, so the item is one slice and is dispatched"
+      ```
+      Custo total: US$ 8,48. Registro completo em `research/execution-routing/results.md`.
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      No último teste de cada caso: 6/6 como esperado, com correções de texto entre eles. Despacharam 3/3 (três partes com limite de confiança, parte reprovada duas
+      vezes, issue pequena em Fable). Ficaram na conversa 2/2 (issue pequena em Opus, config sem `execution`). Subiu de
+      degrau 1/1. Uma execução por caso.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      - A subida de degrau falhou em 2 execuções: a regra estava só na referência, que a sessão não abriu. Foi para o passo.
+      - A parte `strong` ficou na conversa na primeira execução, e a issue pequena foi despachada em Opus. Texto corrigido.
+      - Um plano saiu sem a coluna do motivo. Corrigido no texto, e só o plano pequeno foi repetido depois.
+      - A execução com a conversa em Fable parou no plano.
+
 
 ## 4. Quality Gates (MANDATORY)
 
