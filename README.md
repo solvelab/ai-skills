@@ -1054,11 +1054,12 @@ and each check states in its own docstring what it does **not** cover.
 
 A fourth gate scans for credentials.
 [`scripts/scan-secrets.py`](scripts/scan-secrets.py) has two modes on purpose: by default it scans the
-**working tree** and fails the build on any credential class — that is the part that can be kept clean,
-so that is the part that gates. With `--history` it walks every blob in the full git history and
-**reports without gating**, because a secret removed in a later commit is still published and a gate
-that can never go green is a gate everyone learns to ignore. Private (RFC1918) addresses are reported
-as operational detail, never as a build failure.
+**working tree** — every text file git lists, whatever its suffix, dotfiles included — and fails the
+build on any credential class: that is the part that can be kept clean, so that is the part that gates.
+With `--history` it walks every blob in the full git history and **reports without gating**, because a
+secret removed in a later commit is still published and a gate that can never go green is a gate
+everyone learns to ignore. A finding names file, line and class and never prints the value, because the
+output lands in the CI log. IPv4 addresses are reported as operational detail, never as a build failure.
 
 ```bash
 python3 scripts/validate-skills.py           # 0 findings expected
