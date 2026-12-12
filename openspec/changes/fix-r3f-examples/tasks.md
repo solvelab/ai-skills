@@ -12,21 +12,41 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `0bb83a7`: os dez `skills/r3f-*/SKILL.md` e as referências alteradas, mais
+      `openspec/specs/skills-authoring/spec.md`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Versões instaladas no teste: `three 0.187.0`, `@react-three/fiber 9.8.2`, `@react-three/drei 10.7.9`, `react 19.3.1`,
+      `zustand 5.1.0`, `@react-three/rapier 2.2.0`, `@react-three/postprocessing 3.2.2`, `@react-spring/three 10.1.2`.
+      ```
+      tsc (strict, noImplicitAny off), blocos completados: master -> 48 com erro ; este branch -> 4 com erro
+      os 4 restantes -> error TS2322 em mola de vetor do @react-spring/three, exceção declarada no texto
+      ```
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      Não medido: desempenho e imagem final em GPU real. 11 trechos marcados `// excerpt` não são analisáveis sozinhos e não
+      passaram pelo typecheck. Arquivos `.fbx`, `.stl`, `.ply` e fontes externas não existiam no teste.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Achado: 105 blocos sem marca `// excerpt` continuam sem algum import, o que o requisito "Code blocks compile or are
+      marked" não permite. Fica para a issue #279. `sprite-animation`, `react-api-client` e `fivem-nui-react` têm fatos a
+      reconferir e ainda não têm issue própria.
 
 ## 2. Skills
 
-- [ ] 2.1 `r3f-animation`, `r3f-assets`, `r3f-fundamentals`, `r3f-geometry` e `r3f-interaction`: exemplos e afirmação
-- [ ] 2.2 `r3f-lighting`, `r3f-materials`, `r3f-physics`, `r3f-postprocessing` e `r3f-shaders`: exemplos e afirmação
-- [ ] 2.3 `state-management-performance.md`: hook chamado fora de componente, achado ao montar
-- [ ] 2.4 Wrappers regenerados com `generate.sh`
+- [x] 2.1 `r3f-animation`, `r3f-assets`, `r3f-fundamentals`, `r3f-geometry` e `r3f-interaction`: exemplos e afirmação
+- [x] 2.2 `r3f-lighting`, `r3f-materials`, `r3f-physics`, `r3f-postprocessing` e `r3f-shaders`: exemplos e afirmação
+- [x] 2.3 `state-management-performance.md`: hook chamado fora de componente, achado ao montar
+- [x] 2.4 Wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -48,27 +68,43 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Os blocos corrigidos foram montados no Chrome com Vite, com `three`, R3F e React reais:
+      ```
+      componentes em blocos alterados -> 69 ; montam sozinhos -> 57
+      os 12 que usam nomes de um bloco vizinho, montados com ele -> 12/12
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Montagem: 69/69 componentes alterados.
+      - Comparação por nome, onde o componente existe nas duas versões: 32 de 52 montavam sozinhos antes, 41 de 52 agora.
+      - Typecheck depois de completar: 48 blocos com erro antes, 4 agora.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      A primeira rodada acusou erros de React duplicado que vinham do cache frio do Vite; a contagem é da rodada seguinte. O
+      teste achou um defeito que a correção de partida não tinha: um hook chamado fora de componente em
+      `state-management-performance.md`.
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -78,8 +114,14 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      README não descreve esses exemplos; nada a mudar.
+
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
