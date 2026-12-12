@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""Report what each `/execute-backlog` run cost, by model, split between the calling conversation
+and its subagents, from Claude Code's local transcripts, so runs before and after tier routing
+(#317) can be compared.
+
+    measure.py [--root DIR] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--issue N]... [--markdown|--json]
+    measure.py --selftest
+
+Output 1 is one row per execution (date, opaque run id, issue, cost in the conversation, cost in
+subagents, total, agent calls, how many had no model stated, median prompt size of the conversation).
+Output 2 aggregates by where (main / subagent) and model: API messages, tokens by kind, cost, share.
+
+An execution starts at a main-conversation line that is the `/execute-backlog` command or a `Skill`
+tool call for it (the command followed at once by the call for the same issue is one execution) and
+lasts until the next start or the end of the file. A subagent belongs to the execution whose interval
+holds its first line. One API message is written as several lines with the same id; each id is counted
+once across the whole run, attributed to the first file in sorted order.
+
+EXIT STATUS
+    0  report printed (also when no execution was found, which is said plainly)
+    1  --selftest failed
+    2  wrong usage, or a --root that does not exist
+
+WHAT IT DOES NOT COVER
+    - Prices are the table below, read on one date; a model absent from it is shown as unpriced and
+      the total is flagged partial, never counted as free. The 1M-context surcharge, if any, is not read.
+    - Transcripts rotated away, or a session cleared mid-run, are invisible: cost is only what is on disk.
+    - It never prints or stores conversation text, project names, paths, session ids, branch names or
+      agent descriptions. A run is named only by an opaque id.
+"""
+
+from __future__ import annotations
+
+import argparse
+import bisect
+import collections
+import contextlib
+import hashlib
+import io
+import json
+import re
+import statistics
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+INF = float("inf")
+#: Source: https://platform.claude.com/docs/en/about-claude/pricing.md, read on 2026-12-12.
+#: USD per million tokens: input, 5m cache write, 1h cache write, cache read, output. Each entry is a
+#: list of (largest prompt the tier covers, prices); prompt = input + cache read + cache creation.
+PRICES = {
+    "claude-fable-5-2": [(INF, (8, 10, 16, 0.20, 40))],
+    "claude-opus-5-5": [(INF, (4, 5, 8, 0.20, 20))],
+    "claude-sonnet-5-5": [(INF, (2, 2.50, 4, 0.10, 10))],
+    "claude-haiku-5-5": [(100_000, (0.10, 0.125, 0.20, 0.01, 0.50)), (INF, (0.50, 0.625, 1, 0.05, 2.50))],
+}
+CMD = re.compile(r"<command-name>\s*/?(?:[\w.-]+:)?execute-backlog\s*</command-name>")
+ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
+
+
+def price(model: str, i: int, w5: int, w1: int, cr: int, out: int) -> "float | None":
+    """USD for one API message, or None when the model is not in the table."""
+    for limit, p in PRICES.get(model, ()):
+        if i + w5 + w1 + cr <= limit:
+            return (i * p[0] + w5 * p[1] + w1 * p[2] + cr * p[3] + out * p[4]) / 1e6
+    return None
+
+
+def lines(path: Path, stats: dict):
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        stats["unreadable"] += 1
+        return
+    for raw in text.split("\n"):  # never splitlines(): JSON text may hold a raw U+2028
+        if not raw.strip():
+            continue
+        try:
+            o = json.loads(raw)
+        except ValueError:
+            o = None
+        if isinstance(o, dict):
+            yield o
+        else:
+            stats["malformed"] += 1
+
+
+def when(o: dict) -> "datetime | None":
+    try:
+        return datetime.fromisoformat(o["timestamp"].replace("Z", "+00:00"))
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return None
+
+
+def issue_of(args: str) -> str:
+    m = re.search(r"https?://\S*/(\d+)\b", args) or re.search(r"\d+", args)
+    return m.group(m.lastindex or 0) if m else "?"
+
+
+def start_of(o: dict) -> "tuple[str, str] | None":
+    """('a', issue) for the command line, ('b', issue) for a Skill tool call, else None."""
+    m = o.get("message")
+    c = m.get("content") if isinstance(m, dict) else None
+    if o.get("type") == "user" and not o.get("isSidechain"):
+        text = c if isinstance(c, str) else " ".join(
+            b.get("text", "") for b in c if isinstance(b, dict) and b.get("type") == "text"
+        ) if isinstance(c, list) else ""
+        if CMD.search(text):
+            a = ARGS.search(text)
+            return "a", issue_of(a.group(1) if a else "")
+    if o.get("type") == "assistant" and isinstance(c, list):
+        for b in c:
+            if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Skill":
+                inp = b.get("input") if isinstance(b.get("input"), dict) else {}
+                s = inp.get("skill")
+                if isinstance(s, str) and (s == "execute-backlog" or s.endswith(":execute-backlog")):
+                    return "b", issue_of(str(inp.get("args") or ""))
+    return None
+
+
+def api_message(o: dict) -> "tuple[str, tuple] | None":
+    """(message id, (model, input, 5m write, 1h write, cache read, output)); synthetic is skipped."""
+    m = o.get("message")
+    if o.get("type") != "assistant" or not isinstance(m, dict) or not m.get("id") \
+            or not isinstance(m.get("usage"), dict):
+        return None
+    model = str(m.get("model") or "")
+    if model == "<synthetic>":
+        return None
+    u = m["usage"]
+    n = lambda k: int(u.get(k) or 0)  # noqa: E731
+    cc, split = n("cache_creation_input_tokens"), u.get("cache_creation")
+    w1 = min(cc, int(split.get("ephemeral_1h_input_tokens") or 0)) if isinstance(split, dict) else 0
+    return m["id"], (re.sub(r"-\d{8}$", "", model), n("input_tokens"), cc - w1, w1,
+                     n("cache_read_input_tokens"), n("output_tokens"))
+
+
+def load(root: Path, stats: dict) -> dict:
+    """session dir -> {starts, api: [(ts, msg)], subs: [{ts, api, named}]}; ids deduped run-wide."""
+    sessions, seen = {}, set()
+    for p in sorted(root.rglob("*.jsonl")):
+        is_sub = p.parent.name == "subagents"
+        key = p.parent.parent if is_sub else p.with_suffix("")
+        s = sessions.setdefault(key, {"starts": [], "api": [], "subs": []})
+        sub = None
+        if is_sub:
+            try:
+                named = json.loads(p.with_suffix(".meta.json").read_text(encoding="utf-8")).get("modelNotNamed")
+            except (OSError, ValueError, AttributeError):
+                named = None
+            sub = {"ts": None, "api": [], "named": named if isinstance(named, bool) else None}
+            s["subs"].append(sub)
+        for o in lines(p, stats):
+            ts = when(o)
+            if ts is None:
+                continue
+            if sub is not None and sub["ts"] is None:
+                sub["ts"] = ts
+            st = None if is_sub else start_of(o)
+            if st:
+                last = s["starts"][-1] if s["starts"] else None
+                if st[0] == "b" and last and last["via"] == "a" and last["issue"] == st[1]:
+                    last["via"] = "ab"
+                else:
+                    s["starts"].append({"via": st[0], "issue": st[1], "ts": ts, "raw": str(o["timestamp"])})
+            am = api_message(o)
+            if am and am[0] not in seen:
+                seen.add(am[0])
+                (sub["api"] if sub is not None else s["api"]).append((ts, am[1]) if sub is None else am[1])
+    return sessions
+
+
+def executions(sessions: dict) -> list:
+    out = []
+    for key, s in sessions.items():
+        starts = sorted(s["starts"], key=lambda x: x["ts"])
+        times = [x["ts"] for x in starts]
+        ex = [dict(x, run=hashlib.sha256((key.name + x["raw"]).encode()).hexdigest()[:8], main=[], subs=[])
+              for x in starts]
+        for ts, m in s["api"]:
+            i = bisect.bisect_right(times, ts) - 1
+            if i >= 0:
+                ex[i]["main"].append(m)
+        for sub in s["subs"]:
+            i = bisect.bisect_right(times, sub["ts"]) - 1 if sub["ts"] else -1
+            if i >= 0:
+                ex[i]["subs"].append(sub)
+        out += ex
+    return sorted(out, key=lambda e: e["raw"])
+
+
+def report(execs: list, stats: dict) -> dict:
+    agg = collections.defaultdict(lambda: dict(messages=0, input=0, cache_write=0, cache_read=0,
+                                               output=0, cost=0.0, priced=True))
+    rows = []
+    for e in execs:
+        cost, partial = {"main": 0.0, "subagent": 0.0}, False
+        for where, api in [("main", e["main"])] + [("subagent", s["api"]) for s in e["subs"]]:
+            for model, i, w5, w1, cr, out in api:
+                c, a = price(model, i, w5, w1, cr, out), agg[(where, model)]
+                a["messages"] += 1
+                a["input"] += i
+                a["cache_write"] += w5 + w1
+                a["cache_read"] += cr
+                a["output"] += out
+                if c is None:
+                    a["priced"], partial = False, True
+                else:
+                    a["cost"] += c
+                    cost[where] += c
+        prompts = [m[1] + m[2] + m[3] + m[4] for m in e["main"]]
+        rows.append(dict(date=e["raw"][:10], run=e["run"], issue=e["issue"], main=cost["main"],
+                         subagent=cost["subagent"], total=cost["main"] + cost["subagent"],
+                         agents=len(e["subs"]), not_named=sum(s["named"] is True for s in e["subs"]),
+                         meta_unknown=sum(s["named"] is None for s in e["subs"]),
+                         median_prompt=int(statistics.median(prompts)) if prompts else 0, partial=partial))
+    total = sum(a["cost"] for a in agg.values())
+    table = [dict(a, where=w, model=m, cost=a["cost"] if a["priced"] else None,
+                  share=a["cost"] / total * 100 if a["priced"] and total else None)
+             for (w, m), a in sorted(agg.items())]
+    return {"executions": rows, "aggregate": table, "partial": any(r["partial"] for r in rows),
+            "malformed": stats["malformed"], "unreadable": stats["unreadable"]}
+
+
+def grid(head: list, rows: list, md: bool) -> str:
+    cells = [head] + [[str(c) for c in r] for r in rows]
+    if md:
+        out = ["| " + " | ".join(r) + " |" for r in cells]
+        return "\n".join(out[:1] + ["|" + "---|" * len(head)] + out[1:])
+    w = [max(len(r[i]) for r in cells) for i in range(len(head))]
+    return "\n".join("  ".join(c.ljust(w[i]) for i, c in enumerate(r)).rstrip() for r in cells)
+
+
+def render(rep: dict, fmt: str) -> str:
+    if fmt == "json":
+        return json.dumps(rep, indent=2)
+    if not rep["executions"]:
+        return "no execution found"
+    md, usd = fmt == "markdown", lambda x: "unpriced" if x is None else f"${x:.2f}"  # noqa: E731
+    first = grid(["date", "run", "issue", "main", "subagents", "total", "agent calls", "model not named",
+                  "meta unknown", "median prompt (main)"],
+                 [[r["date"], r["run"], r["issue"], usd(r["main"]), usd(r["subagent"]),
+                   usd(r["total"]) + ("*" if r["partial"] else ""), r["agents"], r["not_named"],
+                   r["meta_unknown"], f"{r['median_prompt']:,}"] for r in rep["executions"]], md)
+    second = grid(["where", "model", "messages", "input", "cache write", "cache read", "output", "cost",
+                   "share"],
+                  [[a["where"], a["model"], a["messages"], f"{a['input']:,}", f"{a['cache_write']:,}",
+                    f"{a['cache_read']:,}", f"{a['output']:,}", usd(a["cost"]),
+                    "-" if a["share"] is None else f"{a['share']:.1f}%"] for a in rep["aggregate"]], md)
+    notes = [f"total ${sum(r['total'] for r in rep['executions']):.2f} over {len(rep['executions'])} executions"]
+    if rep["partial"]:
+        notes.append("* partial: some model is unpriced, its tokens are counted but not its cost")
+    if rep["malformed"] or rep["unreadable"]:
+        notes.append(f"skipped {rep['malformed']} malformed lines, {rep['unreadable']} unreadable files")
+    return "\n\n".join([first, second, "\n".join(notes)])
+
+
+def build(root: Path, since=None, until=None, issues=()) -> dict:
+    stats = {"malformed": 0, "unreadable": 0}
+    execs = [e for e in executions(load(root, stats))
+             if (not since or e["raw"][:10] >= since) and (not until or e["raw"][:10] <= until)
+             and (not issues or e["issue"] in issues)]
+    return report(execs, stats)
+
+
+def selftest() -> int:
+    M, checks, fails = "SECRETMARK", [0], []
+
+    def check(name: str, ok: bool) -> None:
+        checks[0] += 1
+        print(("ok    " if ok else "FAIL  ") + name)
+        if not ok:
+            fails.append(name)
+
+    near = lambda a, b: a is not None and abs(a - b) < 1e-9  # noqa: E731
+    T = lambda d, t: f"2026-{d}T{t}Z"  # noqa: E731
+    base = lambda ts, typ, **kw: dict(type=typ, timestamp=ts, uuid="u-" + M, cwd="/x/" + M,  # noqa: E731
+                                      gitBranch="br-" + M, **kw)
+    text = [{"type": "text", "text": M + "\u2028"}]
+    skill = lambda args: [{"type": "tool_use", "name": "Skill",  # noqa: E731
+                           "input": {"skill": "ai-skills-workflow:execute-backlog", "args": args}}]
+
+    def asst(ts, mid, model, pieces=None, i=0, o=0, cr=0, w5=0, w1=0):
+        u = dict(input_tokens=i, output_tokens=o, cache_read_input_tokens=cr,
+                 cache_creation_input_tokens=w5 + w1,
+                 cache_creation=dict(ephemeral_5m_input_tokens=w5, ephemeral_1h_input_tokens=w1))
+        return [base(ts, "assistant", message=dict(id=mid, model=model, usage=u, content=c))
+                for c in (pieces or [text])]
+
+    user = lambda ts, args: base(ts, "user", message=dict(  # noqa: E731
+        role="user", content=f"<command-name>/ai-skills-workflow:execute-backlog</command-name>"
+                             f"<command-args>{args}</command-args> {M}"))
+
+    def put(path: Path, records: list, raw: str = "") -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(json.dumps(o, ensure_ascii=False) for o in records) + "\n"
+                        + (raw + "\n" if raw else ""), encoding="utf-8")
+
+    def sub(project: Path, sid: str, aid: str, records: list, meta=None) -> None:
+        put(project / sid / "subagents" / f"agent-{aid}.jsonl", records)
+        if meta is not None:
+            (project / sid / "subagents" / f"agent-{aid}.meta.json").write_text(
+                json.dumps(dict(meta, description=M, agentType="x")))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "empty").mkdir()
+        P = root / ("project-" + M)
+        s1, s2, s3 = ("s1-" + M, "s2-" + M, "s3-" + M)
+        put(P / (s1 + ".jsonl"), [
+            user(T("11-20", "10:00:00"), "#42 " + M),
+            *asst(T("11-20", "10:00:01"), "mA", "claude-opus-5-5", [skill("42"), text], i=1000, o=500),
+            *asst(T("11-20", "10:01:00"), "m1", "claude-opus-5-5", cr=10**6, w5=10**6, w1=10**6),
+            *asst(T("11-20", "10:02:00"), "syn", "<synthetic>", i=10**9),
+        ])
+        sub(P, s1, "a", asst(T("11-20", "10:05:00"), "sa", "claude-sonnet-5-5", [text] * 3, i=10**6, o=10**6),
+            dict(spawnDepth=1, modelNotNamed=False))
+        sub(P, s1, "b", asst(T("11-20", "10:06:00"), "sa", "claude-sonnet-5-5", i=10**6, o=10**6)
+            + asst(T("11-20", "10:06:01"), "h1", "claude-haiku-5-5-20261001", i=100000)
+            + asst(T("11-20", "10:06:02"), "h2", "claude-haiku-5-5", i=100001),
+            dict(spawnDepth=1, modelNotNamed=False))
+        sub(P, s1, "c", asst(T("11-20", "10:07:00"), "mx", "claude-mystery-9", i=5000),
+            dict(spawnDepth=2, modelNotNamed=True))
+        sub(P, s1, "d", asst(T("11-20", "10:08:00"), "od", "claude-opus-5-5", i=250000))
+        put(P / (s2 + ".jsonl"), [
+            user(T("11-25", "09:00:00"), "https://github.com/o/r2/issues/77"),
+            *asst(T("11-25", "09:01:00"), "p1", "claude-opus-5-5", i=10**6),
+            *asst(T("11-25", "09:30:00"), "k1", "claude-opus-5-5", [skill("#88")]),
+            *asst(T("11-25", "09:31:00"), "p2", "claude-sonnet-5-5", o=10**6),
+            user(T("11-25", "10:00:00"), "please"),
+        ], raw="{not json")
+        sub(P, s2, "e", asst(T("11-25", "09:10:00"), "se", "claude-opus-5-5", o=100000), dict(spawnDepth=1))
+        sub(P, s2, "f", asst(T("11-25", "09:40:00"), "sf", "claude-sonnet-5-5", i=10**6), dict(spawnDepth=1))
+        put(P / (s3 + ".jsonl"), asst(T("12-01", "10:00:00"), "k2", "claude-opus-5-5", [skill("55")]))
+
+        rep = build(root)
+        by = {r["issue"]: r for r in rep["executions"]}
+        r42 = by.get("42", {})
+        check("command followed by Skill call is one execution; five executions in all",
+              [r["issue"] for r in rep["executions"]].count("42") == 1 and len(rep["executions"]) == 5)
+        check("issue from number, #n, URL and none", set(by) == {"42", "55", "77", "88", "?"})
+        check("main cost of 42: duplicated pieces counted once, 5m and 1h cache writes priced apart",
+              near(r42.get("main"), 13.214))
+        check("subagent cost of 42: same id in two files counted once, Haiku priced at both sides of 100,000",
+              near(r42.get("subagent"), 13.0600005))
+        check("42 has 4 agent calls, 1 not named, 1 without meta", (r42.get("agents"), r42.get("not_named"),
+              r42.get("meta_unknown")) == (4, 1, 1))
+        check("main median prompt ignores <synthetic>", r42.get("median_prompt") == 1500500)
+        check("unknown model flags the execution and the total as partial",
+              r42.get("partial") is True and rep["partial"] is True and not by["77"]["partial"])
+        r42r = build(root, issues=("42",))
+        agg = {(a["where"], a["model"]): a for a in r42r["aggregate"]}
+        check("unknown model: tokens counted, cost unpriced, nested subagent counted once as subagent",
+              agg[("subagent", "claude-mystery-9")]["input"] == 5000 and agg[("subagent", "claude-mystery-9")]["cost"] is None
+              and agg[("subagent", "claude-mystery-9")]["messages"] == 1)
+        check("<synthetic> absent, main Opus has 2 messages, dated Haiku folds into its base",
+              not any(m == "<synthetic>" for _, m in agg) and agg[("main", "claude-opus-5-5")]["messages"] == 2
+              and agg[("subagent", "claude-haiku-5-5")]["messages"] == 2)
+        check("Sonnet subagent: 1 message, cost 12.00", agg[("subagent", "claude-sonnet-5-5")]["messages"] == 1
+              and near(agg[("subagent", "claude-sonnet-5-5")]["cost"], 12.0))
+        check("two executions in one session split at the second start, subagents attributed by time",
+              near(by["77"]["main"], 4.0) and near(by["77"]["subagent"], 2.0)
+              and near(by["88"]["main"], 10.0) and near(by["88"]["subagent"], 2.0) and by["77"]["agents"] == 1)
+        check("execution without a number has issue ? and costs nothing", near(by["?"]["total"], 0.0))
+        check("malformed line skipped and counted, a raw U+2028 inside a line is not one", rep["malformed"] == 1)
+        ids = lambda **kw: sorted(r["issue"] for r in build(root, **kw)["executions"])  # noqa: E731
+        check("--since filters on the start date", ids(since="2026-11-30") == ["55"])
+        check("--until is inclusive", ids(until="2026-11-20") == ["42"])
+        check("--since and --until together", ids(since="2026-11-25", until="2026-11-25") == ["77", "88", "?"])
+        check("--issue is repeatable", ids(issues=("77", "88")) == ["77", "88"])
+        check("run id is 8 hex characters", all(re.fullmatch(r"[0-9a-f]{8}", r["run"]) for r in rep["executions"]))
+        outs = {f: render(rep, f) for f in ("text", "markdown", "json")}
+        check("secret marker in prompt, project, cwd, branch, description and session id never printed",
+              not any(M in o for o in outs.values()))
+        check("unpriced model is shown as unpriced and the total flagged partial",
+              "unpriced" in outs["text"] and "* partial" in outs["markdown"])
+        check("missing --root is usage error 2, a root with no execution says so and exits 0",
+              _quiet(main, ["--root", str(root / "nope")]) == 2 and _quiet(main, ["--root", str(root / "empty")]) == 0
+              and render(build(root / "empty"), "text") == "no execution found")
+    if fails:
+        print(f"selftest FAILED: {len(fails)} of {checks[0]}: " + "; ".join(fails))
+        return 1
+    print(f"selftest OK: {checks[0]} checks")
+    return 0
+
+
+def _quiet(fn, argv: list) -> int:
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return fn(argv)
+
+
+def main(argv: "list | None" = None) -> int:
+    ap = argparse.ArgumentParser(description="Cost of each /execute-backlog run, by model.")
+    ap.add_argument("--root", default="~/.claude/projects")
+    date = lambda s: datetime.strptime(s, "%Y-%m-%d").strftime("%Y-%m-%d")  # noqa: E731
+    ap.add_argument("--since", type=date)
+    ap.add_argument("--until", type=date)
+    ap.add_argument("--issue", action="append", default=[])
+    fmt = ap.add_mutually_exclusive_group()
+    fmt.add_argument("--markdown", action="store_true")
+    fmt.add_argument("--json", action="store_true")
+    ap.add_argument("--selftest", action="store_true")
+    try:
+        a = ap.parse_args(argv)
+    except SystemExit as e:
+        return int(e.code or 0)
+    if a.selftest:
+        return selftest()
+    root = Path(a.root).expanduser()
+    if not root.is_dir():
+        print("root does not exist or is not a directory", file=sys.stderr)
+        return 2
+    issues = tuple(i.lstrip("#") for i in a.issue)
+    print(render(build(root, a.since, a.until, issues), "json" if a.json else "markdown" if a.markdown else "text"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
