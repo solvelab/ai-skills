@@ -153,4 +153,9 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #271 (`32bd442`): `openspec archive update-execute-backlog-board-transitions --yes`
+      -> `skills-catalog: update` / `+ 1 added` / `~ 1 modified` / `Totals: + 1, ~ 1, - 0, → 0` / `Change
+      'update-execute-backlog-board-transitions' archived as
+      '2026-12-12-update-execute-backlog-board-transitions'`. O aviso `1 incomplete task(s)` era esta caixa.
