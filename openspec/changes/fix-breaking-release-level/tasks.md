@@ -117,7 +117,7 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      `npx skills add` não foi rodado: a composição do catálogo não muda e o `validate-skills.py` conta 40 skills.
+      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
