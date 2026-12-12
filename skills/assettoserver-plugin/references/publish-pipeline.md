@@ -80,7 +80,7 @@ unless this file exists AND is newer than the DLL — the proof is per-build, no
 
 ```
 src/<Plugin>/
-  Commands/        # ACModuleBase command modules (parameterless ctor!)
+  Commands/        # ACModuleBase command modules (parameterless ctor: house rule)
   Configuration/   # YAML POCO + best-effort fallback loader
   Hosting/         # AssettoServerModule + IHostedService
   Services/        # feature services (guards, cooldown, backend calls)

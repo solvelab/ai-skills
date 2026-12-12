@@ -13,7 +13,7 @@ description: >-
   fivem-lua), or general .NET services.
 metadata:
   author: solvelab
-  version: 1.5.0
+  version: 1.5.1
   category: assettoserver
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.

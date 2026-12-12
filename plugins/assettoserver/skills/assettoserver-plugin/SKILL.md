@@ -13,7 +13,7 @@ description: >-
   fivem-lua), or general .NET services.
 metadata:
   author: solvelab
-  version: 1.5.0
+  version: 1.5.1
   category: assettoserver
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -30,6 +30,9 @@ compatibility: Works in Claude Code, Claude.ai, and any environment with filesys
 > `.runtimeconfig.json` (`tfm net9.0`), no host assembly copied, type references include
 > `System.Threading.Lock` and `AssettoServer.Commands.ACModuleBase` — and the DriveZone image
 > loaded it: `[INF] Loaded plugin ProbePlugin` before the server stopped on missing game content.
+> Probed on 2026-12-12: with `Qmmands 5.0.2` and an Autofac container as the context's provider, a
+> command with a constructor parameter and a command reading `Context.Services` both ran, outside the
+> game server.
 > Not probed: a chat command executed in game; the plugin-facing diff below is read from the
 > source, not exercised. Pinned to `v0.0.54` (`net8.0`) until this date — the
 > `System.Threading.Lock` row below carries that host range.
@@ -118,8 +121,9 @@ Subscribe host events in `StartAsync`, unsubscribe in `StopAsync`
 - Send chat only after `ACTcpClient.FirstUpdateSent`, never on `ClientConnected` — at connect time
   the client cannot render chat yet. Subscribe per client, then unsubscribe inside the handler.
 - A chat line is a CSP packet: `new ChatMessage { SessionId = 255, Message = ... }` (255 = server),
-  sent with `sender.SendPacket(message)` (one client) or
-  `_entryCarManager.BroadcastPacket(message, sender)` (everyone).
+  sent with `sender.SendPacket(message)` (one client) or `_entryCarManager.BroadcastPacket(message)`
+  (everyone). The optional second argument EXCLUDES a client: `BroadcastPacket(message, sender)`
+  reaches everyone but the sender (`EntryCarManager.cs`, `car.Client != sender`).
 - One-shot broadcasts are guarded with `Interlocked.Exchange(ref _sent, 1)`; per-player throttles
   use a `ConcurrentDictionary<ulong, DateTimeOffset>` keyed by `sender.Guid`.
 - Player identity is `Client.Guid` — the real Steam ID. Skip players with `Guid == 0`.
@@ -141,10 +145,16 @@ public class MyPluginCommandModule : ACModuleBase
 - Multi-line replies: loop `Reply(line)` per line; the backend response is pre-shaped into a
   `Lines` list by the service, the command stays dumb.
 
-## Forbidden constructs (the runtime WILL crash or misbehave)
+## Forbidden constructs (one host limit, two house rules)
 
-Qmmands instantiates command modules by reflection, without DI. These three constructs compile
-fine and fail only inside the real runtime — enforce them with the bug-hunter gate below.
+All three compile fine; enforce the ones you keep with the bug-hunter gate below. Only the third is a
+host limit. The first two are a house rule of the production plugin, which reports crashing on them
+without a recorded cause — the host itself supports both. `Qmmands 5.0.2` resolves a module's constructor
+parameters from `CommandContext.Services` (`Utilities.CreateProviderConstructor`), AssettoServer
+passes its container into that context, its own `[RequireAdmin]` reads `Services`, and upstream
+plugins inject this way at both `v0.0.54` and `v0.0.55-pre25` (`VotingCommandModule`,
+`ReportCommandModule`, `RaceCommandModule`). For a new plugin, try constructor injection on the real
+runtime first; take the accessor bridge only if it reproduces the crash.
 
 Every row names the host range it holds for. A row whose reason is a version fact expires with the
 pin: the `System.Threading.Lock` ban held for `v0.0.54` (`net8.0`) and was lifted on 2026-09-05, when
@@ -154,11 +164,11 @@ unconditionally (`bug-hunter`, dotnet track).
 
 | Forbidden | Why | Host range | Do instead |
 |---|---|---|---|
-| `CommandContext.Services` (`get_Services()`) | crashes at command execution | every tag so far (`ACModuleBase` unchanged between `v0.0.54` and `v0.0.55-pre25`) | static accessor bridge (below) |
-| Command-module constructor with parameters | Qmmands reflects a parameterless ctor; DI never runs | every tag so far (`Qmmands 5.0.2` on both) | parameterless ctor + accessor |
+| `CommandContext.Services` (`get_Services()`) | crashed at command execution in the production plugin, cause not recorded | house rule, not a host limit | static accessor bridge (below) |
+| Command-module constructor with parameters | same crash: Qmmands fills the parameters from `Services` | house rule, not a host limit | parameterless ctor + accessor |
 | `System.Threading.Lock` (C# 13 `lock` on `Lock`) | the type ships in **.NET 9**; a `net8.0` host has no such type at load time | **only** hosts on `v0.0.54` / `net8.0`; allowed on `v0.0.55-pre25` / `net9.0` | on a `net8.0` host: `private readonly object _lock = new();` |
 
-**Static accessor bridge** — the sanctioned way to get services into command modules: the
+**Static accessor bridge** — how the production plugin gets services into command modules: the
 `IHostedService` publishes DI-built singletons into static accessors at `StartAsync`
 (`MyServiceAccessor.Set(_service)`); the command calls
 `MyServiceAccessor.GetOrCreateFromLocalConfiguration()`, which returns the DI instance or — if DI
@@ -238,10 +248,11 @@ debugFilename, configValues)`. The client side of those scripts is `assettoserve
 traps below live on THIS side of the boundary:
 
 - **Format every `double` in configValues with `InvariantCulture` yourself.** The provider
-  serializes each value with `value.ToString()` — culture-sensitive. On a host with a non-invariant
-  locale (`LANG=pt_BR...`), `0.7` becomes `"0,7"`, CSP fails to parse it, and the script silently
-  falls back to its Lua defaults. When Lua defaults equal the C# defaults there is **no symptom** —
-  the config simply never applies. Ship a helper and use it for every decimal:
+  serializes each value with `value.ToString()` — culture-sensitive. The stock host is safe whatever
+  `LANG` says: `AssettoServer.csproj` sets `InvariantGlobalization=true` at `v0.0.54` and
+  `v0.0.55-pre25`. The trap is any process without that switch — a unit-test run on a pt-BR machine,
+  a custom host — where `0.7` becomes `"0,7"`, CSP fails to parse it, and the script silently falls
+  back to its Lua defaults. The helper costs one line, so use it for every decimal:
 
   ```csharp
   private static string Decimal(double value) => value.ToString(CultureInfo.InvariantCulture);

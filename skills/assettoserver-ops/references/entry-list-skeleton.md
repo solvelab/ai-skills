@@ -3,14 +3,17 @@
 ## Hard rules
 
 - Blocks MUST be `[CAR_0]`, `[CAR_1]`, ... contiguous, zero-based, no gaps, no duplicates.
-  A gap silently shifts slot resolution and breaks joins.
+  A gap drops every block after it: the server logs `Entry list index N skipped. Any entry after this
+  will be ignored` and starts with the shorter list.
 - Block count == `MAX_CLIENTS` in server_cfg.ini (AI slots INCLUDED).
 - Every `MODEL` must appear in `CARS` (server_cfg.ini) and exist on disk
   (`content/cars/<model>/`); every `SKIN` must exist as `content/cars/<model>/skins/<skin>/`.
 - Human pickup slots come FIRST (CAR_0..CAR_k), traffic slots after — players can then never
   spawn a traffic vehicle.
 - Traffic slots MUST carry `AI=Fixed`. A slot without `AI=` is a HUMAN slot: forgetting the
-  flag on a traffic block silently turns it into a joinable traffic car.
+  flag on a traffic block silently turns it into a joinable traffic car. Two exceptions: a `MODEL`
+  containing `traffic` is set to Fixed automatically (`AiParams.AutoAssignTrafficCars`, default
+  `true`), and with `EnableAi: false` the flag is ignored and every slot is joinable.
 - `GUID=` empty on open slots; set a SteamID64 to reserve a slot for one player.
 
 ## Skeleton (2 human + N traffic, the validated shape)

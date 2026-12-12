@@ -11,7 +11,7 @@ description: >-
   backend receiving events (python-rest-api), or for FiveM servers.
 metadata:
   author: solvelab
-  version: 1.4.0
+  version: 1.4.1
   category: assettoserver
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -21,8 +21,9 @@ compatibility: Works in Claude Code, Claude.ai, and any environment with filesys
 
 > **Verified against**: `AssettoServer v0.0.55-pre25` — the source tree at `~/works/AssettoServer`
 > (commit `51d8d8a6`), which is what the DriveZone image `drivezone/assettoserver:local` reports as
-> `AssettoServer 0.0.55+51d8d8a6e0`. Probed on 2026-09-05: all 15 `extra_cfg.yml` keys cited here
-> resolve to properties under `Server/Configuration/Extra/`; 24 of the 25 `server_cfg.ini` keys
+> `AssettoServer 0.0.55+51d8d8a6e0`. Probed on 2026-12-12: all 21 `extra_cfg.yml` keys cited here
+> resolve under `Server/Configuration/Extra/` (the two earlier sections `CSP:` and `Logs:` did not,
+> and were removed). Probed on 2026-09-05: 24 of the 25 `server_cfg.ini` keys
 > resolve to the sample `Assets/server_cfg.ini` or to an `[IniField]` under
 > `Server/Configuration/Kunos/` — `CARS` is a stock acServer key this source never reads; the
 > density function quoted below is `Server/Ai/AiBehavior.cs:455-466` at that tag. Not probed: no
@@ -61,8 +62,8 @@ the project documents a deliberate exception.
 | File | Owns | Hard rules |
 |---|---|---|
 | `server_cfg.ini` | stock AC: `CARS`, `TRACK`, `CONFIG_TRACK` (layout), `MAX_CLIENTS`, ports | `MAX_CLIENTS` = number of `[CAR_N]` blocks INCLUDING AI slots; `CARS` lists human + traffic models |
-| `entry_list.ini` | one `[CAR_N]` block per slot | traffic slots MUST carry `AI=Fixed` — without it AssettoServer treats them as human pickup slots |
-| `extra_cfg.yml` | AssettoServer extras: `EnableAi`, `AiParams`, `CSP:`, `EnablePlugins:`, `Logs:` | `EnablePlugins: []` is the safe default (see plugin gate below) |
+| `entry_list.ini` | one `[CAR_N]` block per slot | traffic slots carry `AI=Fixed` — without it a slot is a human pickup slot, unless `EnableAi: true` and the `MODEL` contains `traffic` (`AutoAssignTrafficCars`, default `true`, marks it Fixed). With `EnableAi: false` the key is ignored and every traffic slot is joinable |
+| `extra_cfg.yml` | AssettoServer extras: `EnableAi`, `AiParams`, `MinimumCSPVersion`, `EnableClientMessages`, `EnablePlugins` | `EnablePlugins: []` is the safe default (see plugin gate below). An unknown key (`CSP:`, `Logs:`) aborts startup: the YAML is deserialized strictly |
 
 Dense references: `references/server-cfg-fields.md` (field-by-field table),
 `references/entry-list-skeleton.md` (annotated skeleton + indexing rules),
@@ -96,7 +97,7 @@ join dies with `checksum mismatch` / `track version mismatch`. Operating rules:
 Enabling traffic without the prerequisites produces silent-broken states, so gate it:
 
 1. **Audit before enabling.** The lane files must exist for the configured layout:
-   `tracks/<track>/ai/fast_lane.ai` or `fast_lane.aip` (root or layout dir). A
+   `tracks/<track>/ai/fast_lane.ai` or `fast_lane.aip` (track root only at `v0.0.55-pre25`). A
    `models_<layout>_traffic.ini` alone is NOT sufficient — keep traffic disabled until a real
    lane/spline is mounted. Encode this as an audit script that prints a Decision line
    (`traffic may be testable` / `keep traffic disabled`), not as tribal knowledge.
@@ -107,8 +108,10 @@ Enabling traffic without the prerequisites produces silent-broken states, so gat
    **silently, with no error**.
 4. Size the counts from the formula below — never by copying another server's numbers.
 
-The lane file may live at the track ROOT `ai/` dir and serve all layouts — empty
-`<layout>/ai/` dirs are fine; the validator accepts a root `fast_lane.ai|.aip`.
+At `v0.0.55-pre25` the server reads the lane file ONLY from the track ROOT `ai/` dir, and it serves
+all layouts; `<layout>/ai/` is never looked at (`Server/Ai/Splines/AiSplineLocator.cs`). From
+`v0.0.55-pre28` (`6ffa668`) an existing `<layout>/ai/` dir wins over the root with no fallback, so an
+EMPTY one makes startup fail — delete empty layout `ai/` dirs before upgrading.
 
 ```yaml
 EnableAi: true
@@ -169,8 +172,8 @@ and it is the most damaging value in the block. Above `0`, `AiSlotFilter` report
 closed, human slots included, as soon as `ConnectedCars.Count` reaches it; the next player is told
 the server is full while the lobby still advertises `MAX_CLIENTS`.
 
-**Keep it `0`.** Players can never take a traffic slot anyway — the same filter rejects `AI=Fixed`
-unconditionally — so the ceiling is already the number of slots without an `AI=` key.
+**Keep it `0`.** Players can never take a traffic slot anyway while `EnableAi: true` — the same filter
+rejects `AI=Fixed` — so the ceiling is already the number of slots without an `AI=` key.
 
 Two amplifiers make it near-invisible in testing: admins bypass the filter (whoever operates the
 server never reproduces it), and players still on the loading screen count as connected for up to
@@ -248,9 +251,9 @@ receives published artifacts, under a hard gate:
 - Prove the load BEFORE touching the real config: `prove-drivezone-plugin-load.sh` boots the
   runtime against a TEMPORARY config with the plugin enabled and confirms the load via log,
   leaving the real config untouched.
-- The plugin's own config follows the runtime's naming convention:
-  `cfg/plugin_<snake_case_plugin_name>_cfg.yml`, with its JSON schema
-  (`...cfg.schema.json`) next to it.
+- The plugin's own config is named after its configuration CLASS, not the plugin:
+  `MyPluginConfiguration` → `cfg/plugin_my_plugin_cfg.yml`. The generated JSON schema
+  (`...cfg.schema.json`) goes to `cfg/schemas/`.
 
 ## Operational scripts (make each check a script, not a memory)
 
