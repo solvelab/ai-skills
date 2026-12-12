@@ -15,34 +15,33 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `4385aec`: `scripts/scan-secrets.py`, o requisito em
-      `openspec/specs/skills-authoring/spec.md`, `README.md` e os passos do scanner em `.github/workflows/ci.yml`.
+      Lidos em 2026-12-12 no commit `1833eb3`: `scripts/scan-secrets.py` e
+      `openspec/specs/skills-authoring/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      O git instalado responde às três leituras que o scanner usa:
+      Formato conferido com a biblioteca `nkeys` 0.2.1 para Python:
       ```
-      git ls-files -z --cached --others --exclude-standard -> rastreados e não rastreados, sem os ignorados
-      git cat-file --batch-check -> "<sha> blob <tamanho>", e tag e commit saem com outro tipo
+      nkeys.encode_seed(32 bytes, PREFIX_BYTE_USER) -> 58 caracteres, começa com "SU"
+      binascii.crc_hqx(seed sem os 2 últimos bytes, 0) -> igual aos 2 últimos bytes, little-endian
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: Windows. Credencial dentro de arquivo binário continua sem ser vista, e a saída conta os pulados.
+      Não conferido com biblioteca: o tipo curva (`X`), que a `nkeys` 0.2.1 de Python não gera. O selftest o monta pela mesma
+      regra dos outros.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Seed NKEY é a #268. Re-pinar os consumidores é de cada repositório.
+      Nada além do escopo da issue.
 
 ## 2. Scanner
 
-- [x] 2.1 `scripts/scan-secrets.py`: leitura pela lista do git, na árvore e no histórico
-- [x] 2.2 `scripts/scan-secrets.py`: saída sem o valor; IPv4 público como detalhe operacional; código 2 quando não mede
-- [x] 2.3 `--selftest`: repositório descartável com credencial em `.rs`, `.html`, sem sufixo, `.env`, UTF-16 e binário
-- [x] 2.4 `README.md`: o que o scanner lê e imprime
+- [x] 2.1 `scripts/scan-secrets.py`: classe `NKEY seed`, decidida pelo checksum
+- [x] 2.2 `--selftest`: um seed por tipo, chave pública, checksum inválido e seed que contém palavra de placeholder
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -67,24 +66,23 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      O script foi executado como o CI o executa, em repositórios descartáveis e em repositórios reais:
+      O scanner leu seeds gerados na hora pela biblioteca, e repositórios reais:
       ```
-      scan-secrets.py --selftest -> 15/15 end-to-end scans correct
-      ai-skills                  -> 1227 arquivos, 0 credenciais (o histórico: 4027 blobs em 9,7 s)
-      mantis-brain, -contracts, -computer, -intent, -web -> 0 credenciais, rc 0 nos cinco
+      3000 seeds de 5 tipos -> 3000 acusados
+      3000 chaves públicas  -> 0 acusadas
+      cinco repositórios do mantis e o housek8s -> 0 achados da classe NKEY
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Cenários de ponta a ponta: 15/15.
-      - Repositórios reais sem falso positivo de credencial: 6/6.
+      - Seeds da biblioteca: 3000/3000 acusados.
+      - Casos do selftest: 13/13 classes, 10/10 casos de contexto, 5/5 silenciosos.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      No `mantis-computer` o scanner antigo lia 7179 arquivos, quase todos ignorados pelo git, e nenhum `.rs`. O novo lê 674, os
-      do repositório, e passa a ver 61 endereços privados que estavam nos `.rs`.
+      A primeira versão calou 2 de 1000 seeds reais por causa do filtro de palavras. Corrigido, e virou caso do selftest.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -117,6 +115,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` descreve o que o scanner lê e imprime.
+      `README.md` fala em classes de credencial sem listá-las; nada a mudar.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #300 (`2ff7e1d`): `openspec archive update-scan-secrets-nkey --yes` ->
+      `skills-authoring: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-update-scan-secrets-nkey`.

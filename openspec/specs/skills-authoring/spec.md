@@ -606,8 +606,16 @@ the **working tree**, which can be kept clean; a separate on-demand mode SHALL r
 full git history without gating, because a secret already published cannot be removed by a later
 commit and a gate that can never pass is one contributors learn to ignore.
 
-Findings that are operational detail rather than credentials — private (RFC1918) addresses, internal
-hostnames — SHALL be reported distinctly and SHALL NOT fail the build.
+Both modes SHALL read every text file git lists, whatever its name or suffix, dotfiles included; the
+working-tree mode also reads untracked files that are not ignored. A binary file is skipped and SHALL be
+counted in the output. A file that cannot be read, or a directory that is not a repository, SHALL make
+the scan exit with an error instead of passing.
+
+A finding SHALL name the file, the line and the class, and SHALL NOT print the matched value or any part
+of it, because the output goes to the CI log.
+
+Findings that are operational detail rather than credentials — IPv4 addresses, public or private,
+internal hostnames — SHALL be reported distinctly and SHALL NOT fail the build.
 
 The scanner SHALL carry a self-test, wired into CI beside the scan, that injects one credential per
 pattern it claims to detect and asserts each class is reported, including a credential preceded by a
@@ -622,6 +630,27 @@ tokens (`github_pat_`) and `sk-`-prefixed API keys in addition to the classic cl
 - **WHEN** a change introduces an API key, token, private key, JWT or a connection string carrying a
   password into any tracked text file
 - **THEN** the CI secret scan fails and names the file and the matched class
+
+#### Scenario: A credential in a file without a known suffix fails the build
+
+- **WHEN** a token is written to a `.rs` file, a `.html` file, a file without a suffix, or a `.env` at the
+  root or in a subdirectory
+- **THEN** the scan fails and names the file and the line
+
+#### Scenario: The finding does not leak the secret
+
+- **WHEN** the scan reports a credential
+- **THEN** its output carries the file, the line and the class, and the matched value appears nowhere in it
+
+#### Scenario: A four-part version does not fail the build
+
+- **WHEN** a tracked file names a version such as `1.0.85.0`
+- **THEN** it is at most reported as operational detail and the scan passes
+
+#### Scenario: A scan that could not read is not a pass
+
+- **WHEN** a listed file cannot be read or the directory is not a git repository
+- **THEN** the scan exits non-zero and says what was not read
 
 #### Scenario: An example credential is written so it cannot be mistaken for one
 
@@ -940,4 +969,30 @@ are measured artifacts; the skill is the consumer that has to meet them.
   a table whose cells are irreducible
 - **THEN** the exemption is written where a reader meets it, and the reason is stated
 - **AND** it is not left as an unexplained finding in the detector's output
+
+### Requirement: The credential scan recognises NKEY seeds
+
+The credential scanner SHALL report an NKEY seed of every type (user, account, operator, server, cluster, curve) as a
+credential. The checksum the seed carries SHALL decide whether it is real, and the placeholder word filter SHALL NOT
+silence this class, because a placeholder word can occur by chance in base32 text.
+
+#### Scenario: A seed of any type
+
+- **WHEN** a file the scanner reads carries a seed of one of the six types
+- **THEN** the scan fails and names the file and the line, and its output does not contain the seed
+
+#### Scenario: A public key
+
+- **WHEN** a file carries an NKEY public key
+- **THEN** the scanner reports nothing for it
+
+#### Scenario: A made-up seed
+
+- **WHEN** a script or a page shows the shape with a text whose checksum does not hold, such as `SU` and 56 `A`
+- **THEN** the scanner reports nothing for it
+
+#### Scenario: A real seed that spells a placeholder word
+
+- **WHEN** a valid seed contains `TEST`, `FAKE` or `XXX`
+- **THEN** it is still reported
 

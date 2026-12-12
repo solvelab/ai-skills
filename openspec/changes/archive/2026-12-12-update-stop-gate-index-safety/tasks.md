@@ -15,33 +15,40 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `1833eb3`: `scripts/scan-secrets.py` e
-      `openspec/specs/skills-authoring/spec.md`.
+      Lidos em 2026-12-12 no commit `4385aec`: `claude/global/hooks/locale-stop-gate.py`,
+      `skills/claude-statusline/references/statusline.sh`, `README.md` e `openspec/specs/skills-catalog/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Formato conferido com a biblioteca `nkeys` 0.2.1 para Python:
+      Observado por inotify no `.git` de um repositório com três arquivos de stat sujo, git 2.47.3:
       ```
-      nkeys.encode_seed(32 bytes, PREFIX_BYTE_USER) -> 58 caracteres, começa com "SU"
-      binascii.crc_hqx(seed sem os 2 últimos bytes, 0) -> igual aos 2 últimos bytes, little-endian
+      git diff HEAD -> cria index.lock
+      GIT_OPTIONAL_LOCKS=0 git diff HEAD -> cria index.lock
+      git -c diff.autoRefreshIndex=false diff HEAD -> não cria
+      git status --porcelain -> cria index.lock
+      GIT_OPTIONAL_LOCKS=0 git status --porcelain -> não cria
       ```
+      Documentação da status line: "If a new update triggers while your script is still running, Claude Code cancels the
+      in-flight script".
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não conferido com biblioteca: o tipo curva (`X`), que a `nkeys` 0.2.1 de Python não gera. O selftest o monta pela mesma
-      regra dos outros.
+      Não provado: que a status line tenha criado um dos locks órfãos relatados na issue. O que está provado é que ela criava o
+      lock e que pode ser cancelada no meio. Não medido: um workspace em 9p com carga.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Nada além do escopo da issue.
+      Pular diretórios ocultos é a #265. Um lock órfão que já existe continua sendo removido à mão.
 
-## 2. Scanner
+## 2. Hook e status line
 
-- [x] 2.1 `scripts/scan-secrets.py`: classe `NKEY seed`, decidida pelo checksum
-- [x] 2.2 `--selftest`: um seed por tipo, chave pública, checksum inválido e seed que contém palavra de placeholder
+- [x] 2.1 `claude/global/hooks/locale-stop-gate.py`: `diff.autoRefreshIndex=false` em `GIT_PIN`; docstring sem o limite
+- [x] 2.2 `--selftest`: git morto no meio da medição, com arquivos de stat sujo
+- [x] 2.3 `skills/claude-statusline/references/statusline.sh`: `GIT_OPTIONAL_LOCKS=0`; versão da skill
+- [x] 2.4 `README.md`: o limite do `index.lock` sai
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -66,23 +73,24 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      O scanner leu seeds gerados na hora pela biblioteca, e repositórios reais:
+      O hook e a status line foram executados pelo caminho real, com payload no stdin:
       ```
-      3000 seeds de 5 tipos -> 3000 acusados
-      3000 chaves públicas  -> 0 acusadas
-      cinco repositórios do mantis e o housek8s -> 0 achados da classe NKEY
+      locale-stop-gate.py, git morto no meio da medição, código antigo -> .git/index.lock sobra no repositório
+      locale-stop-gate.py, git morto no meio da medição, este branch   -> sem lock, índice igual
+      statusline.sh publicada hoje -> cria index.lock ; este branch -> não cria
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Seeds da biblioteca: 3000/3000 acusados.
-      - Casos do selftest: 13/13 classes, 10/10 casos de contexto, 5/5 silenciosos.
+      - Casos do selftest: 64/64 decisões iguais às de antes, e 2/2 casos novos de git morto.
+      - Mutante com o `GIT_PIN` antigo: 1/1 reprovado pelo caso novo.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      A primeira versão calou 2 de 1000 seeds reais por causa do filtro de palavras. Corrigido, e virou caso do selftest.
+      A primeira versão do caso novo passava também no código antigo, porque o filtro já agia no `git add` da preparação. Foi
+      corrigida antes do commit.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -111,10 +119,13 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      Nenhuma skill alterada; `npx -y skills add` não se aplica a esta change.
+      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` fala em classes de credencial sem listá-las; nada a mudar.
+      `README.md` deixa de declarar o limite do `index.lock`; composição do catálogo inalterada.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #299 (`7f27263`): `openspec archive update-stop-gate-index-safety --yes` ->
+      `skills-catalog: update` / `Totals: + 0, ~ 2, - 0, → 0` / arquivada como `2026-12-12-update-stop-gate-index-safety`.
