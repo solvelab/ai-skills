@@ -21,7 +21,11 @@
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Não há API externa nova. `git ls-files`, `git rev-list --objects` e `git cat-file --batch` rodaram no git instalado.
+      O git instalado responde às três leituras que o scanner usa:
+      ```
+      git ls-files -z --cached --others --exclude-standard -> rastreados e não rastreados, sem os ignorados
+      git cat-file --batch-check -> "<sha> blob <tamanho>", e tag e commit saem com outro tipo
+      ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
