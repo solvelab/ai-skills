@@ -257,7 +257,7 @@ The rules file states that every code change starts as a backlog item ([`backlog
 it — and the failure mode is specific: a request to *diagnose* something drifts into implementing the
 fix, and no new prompt ever arrives to trigger the rite.
 
-Five hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
+Six hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
 be measured. This is the complete wiring; every block is optional, and each hook is described below.
 
 ```jsonc
@@ -298,6 +298,16 @@ be measured. This is the complete wiring; every block is optional, and each hook
             "type": "command",
             "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/board-rite.py",
             "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Skill|Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/ui-design-reminder.py",
+            "timeout": 10
           }
         ]
       }
@@ -365,6 +375,15 @@ variable — the command runs and a message says the column was not verified. `B
 exported or prefixed to one command, turns the denial into that message. What it does not see is
 declared in its docstring: a branch with another name, one created by a script, and how long the card
 stayed in Ready.
+
+**The UI design reminder.** `claude/global/hooks/ui-design-reminder.py` is a `PreToolUse` hook on the skill
+tool and on file writes. The [`ui-design`](skills/ui-design/) skill loads by itself when a request talks about
+a screen, and not when the request only names a feature ("a date filter on the list"). On the first write of a
+screen file in a session (`.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, CSS), the hook adds one
+reminder to load it. It **informs, never blocks**, and it stays silent after the skill was loaded, for tests,
+stories and generated output, and in a project that does not enable the `ai-skills-frontend` plugin or carry
+the skill. It leaves one empty file per session in the temporary directory. It does not see a screen written
+through Bash, nor a skill loaded by typing its slash command; the rest is in its docstring.
 
 ### The grounding rite (anti-achismo)
 

@@ -202,6 +202,9 @@ jobs:
       - name: Grounding rite hook self-test (the shipped hook is itself gated)
         run: python3 claude/global/hooks/verify-rite.py --selftest
 
+      - name: UI design reminder hook self-test (the shipped hook is itself gated)
+        run: python3 claude/global/hooks/ui-design-reminder.py --selftest
+
       - name: Secret scan (working tree)
         run: python3 scripts/scan-secrets.py
 
