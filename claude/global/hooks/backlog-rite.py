@@ -26,8 +26,9 @@ would also cost the backlog sentence next to it. The payload's `cwd` is a docume
 common to every hook event; os.getcwd() is the fallback for the case where it is missing.
 
 KNOWN LIMIT: one workspace level only, and the workspace's own list (`workspace.repos` in
-its backlog.yml) is not read — every direct child holding `.git` counts, hidden ones
-included. From inside one repository, another repository the work targets is not looked
+its backlog.yml) is not read — every visible direct child holding `.git` counts, and a
+child whose name starts with `.` never does, even when it is a repository the user works in;
+from inside it the sentence still fires. From inside one repository, another repository the work targets is not looked
 at. A `.git` file whose gitdir is gone still marks a root, where git itself answers "not a
 git repository". A workspace root that holds `openspec/` itself gets the repository sentence and
 its children are not named (the branch order of design.md D3).
@@ -168,18 +169,21 @@ def find_repo_root(start: str) -> "str | None":
 def child_repos(directory: str) -> "list[str]":
     """Names of the direct subdirectories of `directory` that hold `.git`, sorted by name.
 
-    The backlog skill's workspace: a directory whose subdirectories are git repos. One level only,
-    hidden directories included, sorted so the sentence is the same on every run; a directory that
-    cannot be listed has no children.
+    The backlog skill's workspace: a directory whose subdirectories are git repos. One level only.
+    A hidden directory is never a child: a tool keeps its clone there (`~/.oh-my-zsh`), and measuring
+    or naming it speaks about a repository the user does not work in (issue #265). `.git` counts as a
+    directory or a file (a linked work tree, a submodule). Sorted, so the text is the same on every
+    run; a directory that cannot be listed has no children.
     """
-    # lean: every child holding .git counts -> read workspace.repos from backlog.yml when a foreign
-    # clone named by the sentence is reported as noise
+    # lean: every visible child holding .git counts -> read workspace.repos from backlog.yml when a
+    # visible foreign clone is reported as noise
     try:
         with os.scandir(directory) as entries:
             names = []
             for entry in entries:
                 try:
-                    if entry.is_dir() and os.path.exists(os.path.join(entry.path, ".git")):
+                    if (not entry.name.startswith(".") and entry.is_dir()
+                            and os.path.exists(os.path.join(entry.path, ".git"))):
                         names.append(entry.name)
                 except OSError:
                     continue             # a symlink loop or an unreadable target hides only itself
@@ -268,7 +272,7 @@ def selftest() -> int:
     with tempfile.TemporaryDirectory() as td:
         # Every fixture that stands for a repository carries `.git`, so the walk stops inside the
         # temporary directory and no case depends on where the selftest runs. `workspace`,
-        # `workspace-none`, `workspace-loop`, `workspace-own` and `loose` carry none on purpose:
+        # `workspace-none`, `workspace-loop`, `workspace-hidden`, `workspace-own` and `loose` carry none on purpose:
         # they stand for directories outside any repository. In `workspace`, `api` and `docs` run
         # the workflow, `web` is a repo that does not, and `notes` holds openspec/ without being a
         # repo, so only the first two may be named.
@@ -283,6 +287,8 @@ def selftest() -> int:
                          "workspace/web/.git", "workspace/notes/openspec",
                          "workspace-none/web/.git", "workspace-none/notes/openspec",
                          "workspace-loop/api/.git", "workspace-loop/api/openspec",
+                         "workspace-hidden/.tool/.git", "workspace-hidden/.tool/openspec",
+                         "workspace-hidden/api/.git", "workspace-hidden/api/openspec",
                          "workspace-own/openspec", "workspace-own/api/.git",
                          "workspace-own/api/openspec",
                          "loose/openspec"):
@@ -383,6 +389,8 @@ def selftest() -> int:
             ("nested repo: the first .git up from the cwd wins, and the repos inside it are not a "
              "workspace", True,
              {"prompt": login, "cwd": os.path.join(td, "outer", "inner")}, False),
+            ("cwd inside a hidden repository keeps the spec sentence: only a child is skipped", True,
+             {"prompt": login, "cwd": os.path.join(td, "workspace-hidden", ".tool")}, True),
             # realpath raises on an embedded NUL where the old isdir probe answered False: the
             # sentence is dropped, the reminder still fires, and nothing reaches a traceback.
             ("cwd with an embedded NUL omits the spec sentence instead of raising", True,
@@ -403,6 +411,9 @@ def selftest() -> int:
             # skipped and `api` is still named.
             ("workspace root: a symlink loop beside a child does not hide the child", True,
              {"prompt": login, "cwd": os.path.join(td, "workspace-loop")},
+             WORKSPACE_SPEC_RITE.format(names="api")),
+            ("workspace root: a hidden child that runs openspec/ is not named", True,
+             {"prompt": login, "cwd": os.path.join(td, "workspace-hidden")},
              WORKSPACE_SPEC_RITE.format(names="api")),
             # design.md D3 orders branch 2 before branch 3: the cwd's own openspec/ wins and the
             # children are not named (the docstring's KNOWN LIMIT). Swapping the two breaks this.

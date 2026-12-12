@@ -153,9 +153,10 @@ KNOWN LIMIT — what this hook does NOT see
       not a git repository` and rc=128 — reads as "not a work tree": that directory is treated as a
       workspace root and only its children that hold `.git` are measured, where the write-time
       hooks' filesystem walk calls it a repository root. A child like that is skipped, never blocks.
-    - Any directory whose direct children are clones is a workspace root — a home directory holding
-      a dotfile clone included — and every child is measured, a foreign clone too; the exits are
-      that child's `.identifier-locale-allow` and `LOCALE_RITE_MODE=inform`.
+    - Any directory whose direct children are clones is a workspace root, a home directory included,
+      and every visible child is measured, a foreign clone too; the exits are that child's
+      `.identifier-locale-allow` and `LOCALE_RITE_MODE=inform`. A child whose name starts with `.` is
+      never measured from above, even when the turn wrote in it; from inside it, it is.
     - Inside a subagent the event is `SubagentStop`, and this hook is wired on `Stop`; it accepts
       both names, so wiring it on `SubagentStop` works without an edit, but nothing wires it there.
     - A Portuguese file MOVED without an edit: rename detection stays at git's default, so it is a
@@ -407,18 +408,21 @@ def run_git(args: list, cwd: str, deadline: float, env=None) -> "tuple[int, str]
 def child_repos(directory: str) -> "list[str]":
     """Names of the direct subdirectories of `directory` that hold `.git`, sorted by name.
 
-    The backlog skill's workspace: a directory whose subdirectories are git repos. One level only,
-    hidden directories included, `.git` as a directory or a file (a linked work tree, a submodule),
-    sorted so the reason reads the same on every run; a directory that cannot be listed has none.
+    The backlog skill's workspace: a directory whose subdirectories are git repos. One level only.
+    A hidden directory is never a child: a tool keeps its clone there (`~/.oh-my-zsh`), and measuring
+    or naming it speaks about a repository the user does not work in (issue #265). `.git` counts as a
+    directory or a file (a linked work tree, a submodule). Sorted, so the text is the same on every
+    run; a directory that cannot be listed has no children.
     """
-    # lean: every child holding .git is measured -> read workspace.repos from backlog.yml when a
-    # measured foreign clone is reported as noise
+    # lean: every visible child holding .git counts -> read workspace.repos from backlog.yml when a
+    # visible foreign clone is reported as noise
     try:
         with os.scandir(directory) as entries:
             names = []
             for entry in entries:
                 try:
-                    if entry.is_dir() and os.path.exists(os.path.join(entry.path, ".git")):
+                    if (not entry.name.startswith(".") and entry.is_dir()
+                            and os.path.exists(os.path.join(entry.path, ".git"))):
                         names.append(entry.name)
                 except OSError:
                     continue             # a symlink loop or an unreadable target hides only itself
@@ -1004,6 +1008,13 @@ def selftest() -> int:
         child = _repo(ws, env, "child-a")
         _repo(ws, env, "child-b")
         case("workspace root: clean children are silent", "silent", evaluate(_payload(ws), check, env))
+        # a tool's clone in a hidden directory is not a child of the workspace (#265); with the cwd
+        # inside it, it is a repository like any other
+        (_repo(ws, env, ".tool") / "servico_cliente.py").write_text(PT_SOURCE)
+        case("workspace root: a hidden child is neither measured nor named", "silent",
+             evaluate(_payload(ws), check, env))
+        case("cwd inside a hidden repository is measured", "block",
+             evaluate(_payload(ws / ".tool"), check, env))
         (ws / "notes").mkdir()
         (ws / "notes" / "servico_cliente.py").write_text(PT_SOURCE)
         case("workspace root: a subdirectory without .git is not measured", "silent",

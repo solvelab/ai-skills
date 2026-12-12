@@ -339,8 +339,8 @@ looks in the working directory and, inside a repository, in every directory abov
 repository root — found by walking up to the first `.git`, directory or file, without calling git —
 and the nearest one counts, which is how the `openspec` CLI resolves its own root; a subdirectory
 does not hide its repository's workflow. At a workspace root (outside any repository, with
-repositories as direct subdirectories) the one sentence names the children that carry `openspec/`,
-and says the change is created and validated in that repository. The sentence is conditional on
+repositories as direct subdirectories, hidden ones left out) the one sentence names the children that
+carry `openspec/`, and says the change is created and validated in that repository. The sentence is conditional on
 purpose — it never fires where no such workflow exists, so the reminder does not teach a step that
 does not exist there.
 
@@ -440,7 +440,8 @@ against `HEAD` (or the empty tree in a repository with no commit yet), plus ever
 repository does not ignore, each as an added file — and runs the same check over it in `--diff` mode,
 honouring the repository's `.identifier-locale-allow` and the check's vendored-path exclusions
 (vendored, empty and binary untracked files are skipped before git is asked). At a workspace root —
-outside any work tree, with work trees as direct subdirectories — it does the same for each child,
+outside any work tree, with work trees as direct subdirectories, hidden ones (`~/.oh-my-zsh`) left
+out — it does the same for each child,
 against that child's own allowlist and `.code-locale`: the findings of every child reach one reason,
 each path prefixed with the child's directory, while the allowlist line the reason prints stays
 relative to the child, where its `.identifier-locale-allow` is read. The diff's shape is
