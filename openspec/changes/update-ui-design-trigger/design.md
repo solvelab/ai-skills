@@ -11,7 +11,7 @@ Lido em 2026-12-12 no commit `386d752`. A descrição da v3.8.0 abria dizendo o 
 ## Decisions
 
 - **D1 — Começar por "Load BEFORE".** O pedido de construir costuma nomear a funcionalidade, e não a aparência. A
-  descrição diz que isso basta.
+  descrição diz que isso basta, mas o teste mostrou que só o texto não garante (E.3).
 - **D2 — Manter todas as frases anteriores.** Elas dispararam 2 de 2.
 
 ## Canonical Home & Cross-Links (MANDATORY)

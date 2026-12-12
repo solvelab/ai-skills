@@ -31,13 +31,15 @@
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
+      - O ganho vale para pedidos que falam em criar uma tela, com palavras próximas às da descrição. Em dois pedidos que só
+        nomeiam a funcionalidade ("convidar um colega por e-mail", "filtro por data na lista"), a descrição nova não carregou.
       - A amostra é pequena: 3 sessões antes e 4 depois, num só projeto e num só modelo.
       - A sessão que não carregou parou no limite de 5 turnos, ainda lendo o código; não se sabe se carregaria depois.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Nenhum acompanhamento necessário.
+      Garantir o carregamento em qualquer mudança de tela pede um lembrete por hook; fica como proposta ao dono.
 
 ## 2. Descrição
 
@@ -76,13 +78,14 @@
       silent and did, known escapes that stayed silent
 
       - Construir uma tela: 0/3 antes, 3/4 depois.
+      - Funcionalidade sem falar em tela: 0/1 antes, 0/2 depois.
       - Casos negativos com a descrição nova (landing page e correção só de API): 0/2 carregaram, como esperado.
       - Melhorar ou revisar, com a descrição da v3.8.0: 3/3.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      Escapou 1 das 4 sessões de construção, cortada no limite de turnos.
+      Escaparam 1 das 4 sessões de construção, cortada no limite de turnos, e os 2 pedidos que não falam em tela.
 
 ## 4. Quality Gates (MANDATORY)
 
