@@ -14,7 +14,7 @@ description: >-
   api-resilience-testing), or to decide how much test a change owes (that floor is lean-code).
 metadata:
   author: solvelab
-  version: 1.0.0
+  version: 1.0.1
   category: testing
 license: MIT
 compatibility: >-
@@ -113,7 +113,7 @@ earns and stops.
 
 ## This is opt-in, and it does not move the default
 
-The catalog's backlog execution flow (`skills/execute-backlog/SKILL.md`, step 7 then step 8)
+The catalog's backlog execution flow (`skills/execute-backlog/SKILL.md`, step 9 then step 10)
 implements first and tests after. That is still the default. This skill is what a repository, a
 team or a maintainer opts into when they run the cycle — it does not silently invert the flow, and
 nothing here should be read as a mandate on work that did not ask for it.

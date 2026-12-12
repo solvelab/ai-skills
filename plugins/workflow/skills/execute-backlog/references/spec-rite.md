@@ -1,7 +1,7 @@
 # Spec rite — the gate between the item and the first edit
 
 Applies only to a repo that runs a spec-driven workflow — the target repo, or each affected repo
-from a workspace root, detected as below. No such repo → this file does not apply, and step 5 is a
+from a workspace root, detected as below. No such repo → this file does not apply, and step 6 is a
 no-op.
 
 The workflow's own lifecycle — proposal format, delta format, when a proposal is required in the
@@ -92,7 +92,7 @@ An unstated policy is the absence of a decision, not permission to skip.
 (cd <workflow-dir> && openspec validate <change-id> --strict)
 ```
 
-Green is the precondition for step 6. The plan presented for approval carries the change id, the
+Green is the precondition for step 7. The plan presented for approval carries the change id, the
 capabilities its delta touches, and this command's output line, so the approver sees what was
 registered before approving what will be built.
 

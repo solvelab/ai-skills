@@ -14,7 +14,7 @@ description: >-
   api-resilience-testing), or to decide how much test a change owes (that floor is lean-code).
 metadata:
   author: solvelab
-  version: 1.0.0
+  version: 1.0.1
   category: testing
 license: MIT
 compatibility: >-
