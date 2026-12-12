@@ -13,7 +13,7 @@ description: >-
   bug-hunter), or to write the prose of a documentation page (that is documentation).
 metadata:
   author: solvelab
-  version: 1.1.0
+  version: 1.2.0
   category: process
 license: MIT
 compatibility: >-
@@ -102,27 +102,56 @@ Each passes a superficial reading of the tests and fails a real one:
 - **An agent holding a write the caller should hold.** Delegated work that produces a file — a test,
   a fix, a document — usually wants to return *what to write*, and let the calling loop write it.
   Authorship, review and the undo all live in the caller. Grant the write only when writing inside
-  the isolated context is itself the thing being bought.
+  the isolated context is itself the thing being bought; the case that qualifies is the next section.
+
+### When an agent writes the implementation
+
+In implementation the weight is not only reading: edits, test runs and their output fill a context
+the caller never needs again, so the writing itself is worth isolating. It is admitted under three
+conditions. With one missing, the writing stays in the calling loop:
+
+- a **written contract**: what changes, where, and what is off limits;
+- a **validation the agent can run**;
+- a **caller that reads the diff** before accepting it.
+
+Commits and every outward-facing write stay with the caller. In a shared work tree, one agent writes
+at a time.
 
 ## Model and effort tiering
 
 Match model and effort to the **difficulty of the work**, not to its importance. Maxing trivial work
 burns the budget the hard step will need, which is the opposite of the goal.
 
+In the calling loop:
+
 - **Trivial or conversational** — the session's model, low to medium effort.
 - **Planning, architecture, a decision that is expensive to reverse** — the most capable model
   available, high effort. The top of the range is for the case where being wrong costs more than
   the run.
-- **Mechanical or parallel subtasks** — search, bulk reads, a lint sweep, a broad rename survey —
-  a cheap model at low effort, inside a subagent. This is safe *because* the subagent holds its own
-  context: a cheaper model there does not invalidate the calling loop's prompt cache, which is what
-  makes the saving real rather than a tax paid twice.
-- **Reasoning-heavy subtasks** keep a capable model. A cheap model that gets it wrong costs the run,
-  the re-run and a worse answer.
+
+Dispatched work is classified slice by slice, in one of three tiers. In doubt between two, the
+stronger one holds: a cheap model that gets it wrong costs the run, the re-run and a worse answer.
+
+| Tier | The slice is | Runs on |
+|---|---|---|
+| `light` | Searches, bulk reads, renames, repeated or derived text | a cheap model, low effort |
+| `standard` | Code and tests under a clear contract | a mid-range model, medium effort |
+| `strong` | Anything on a trust boundary, authentication, money, data migration, concurrency or a public contract, however small the diff; or a design decision still open | a capable model, high effort |
+
+- **State model and effort in every call**, whatever the agent definition declares. An omitted model
+  inherits the caller's, and an omitted effort is not inherited across models.
+- **Escalate on rejection.** The first rejection goes back to the same agent with the failure. From
+  the second on, the slice moves one tier up, to a new agent that receives what was tried and the
+  failing output. At the ceiling there is no tier left: stop and report.
+- **The ceiling is a tier**, the strongest one that may be dispatched. A slice classified above it is
+  shown to the user, who decides; it is never silently downgraded.
+- **A planning-only model does not implement.** Where tiers are bound to models and the
+  calling loop runs on one that no tier maps to, it plans, dispatches and checks, and even a small
+  slice goes to an agent.
 
 Never swap the calling loop's model mid-task to save tokens — that invalidates its cache and pays
-for the whole conversation again. Move the cheap work into a subagent instead; that is the same
-saving without the cache loss.
+for the whole conversation again. Move the cheap work into a subagent instead: it holds its own
+context, so a cheaper model there leaves the calling loop's cache intact.
 
 Write the criterion, not the model names: the names current when a rule is written are superseded in
 weeks, while difficulty, separate context and cache behaviour are not. A project or a maintainer

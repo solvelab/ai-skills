@@ -77,6 +77,16 @@ and stops for the user before ever lowering it. Protocol: the file
 
 - TR1 … (constraints: stack, patterns to follow — cite existing conventions/files)
 
+## Execution profile   <!-- only when the item produces code -->
+
+| Slice | Tier | Reason |
+|---|---|---|
+| cancel endpoint | `strong` | public contract |
+| cancellation rules and tests | `standard` | contract written in FR1 and FR2 |
+| API reference page | `light` | derived from the endpoint |
+
+Tier by the criterion of `agent-delegation`. Never a model name: the config maps tiers to models.
+
 ## Acceptance criteria
 
 - [ ] Verifiable statements, testable one by one.

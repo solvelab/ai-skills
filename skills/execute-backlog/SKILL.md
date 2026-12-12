@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.11.1
+  version: 1.12.0
   category: process
 license: MIT
 compatibility: >-
@@ -41,13 +41,17 @@ compatibility: >-
 > that child, while the same `openspec validate` run from the workspace root answered `Unknown item
 > '<id>'.` Probed on 2026-12-12 with `gh 2.106.0`: `references/move-card.py` read real cards, and
 > refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing.
+> Read, not run, on 2026-12-12 with Claude Code 2.1.318 installed (code.claude.com/docs/en/sub-agents):
+> the `model` of an agent call takes an alias and wins over the definition's `model`, `inherit`
+> included; the `effort` of a call needs 2.1.292 or later; an agent on another model with no effort
+> set does not take the session's level.
 
 Drive an existing issue to a reviewable pull request while keeping the board in sync. Companion
 to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo mode,
 `backlog.yml` in workspace mode), follows the repo's own conventions, and runs the validations
 it can discover there (tests/lint/build/typecheck).
 
-- **Gates, plan format, scope-change protocol, multi-repo orchestration**: `references/execution-flow.md`
+- **Gates, plan format, dispatch by tier, scope changes, multi-repo**: `references/execution-flow.md`
 - **Spec-driven gate: detection, verdict, upgrade/downgrade, archive timing**: `references/spec-rite.md`
 - **Discovering and running each repo's validations**: `references/validation-matrix.md`
 - **Ticking the item's checkboxes + evidence table + completeness gate**: `references/acceptance-tracking.md`
@@ -119,9 +123,10 @@ it can discover there (tests/lint/build/typecheck).
 5. **Context re-analysis** — re-read the affected repo(s) (issue's Affected repositories section in
    workspace mode; verify local clones, offer `gh repo clone` for missing ones), starting from the
    files the issue cites. Delegate to an Explore subagent only when the reading passes the three
-   tests of `agent-delegation`. Collect: current state of cited files, conventions, test setup,
-   related recent changes, and the identifier vocabulary the repo already uses for the item's
-   concepts (`code-locale`).
+   tests of `agent-delegation`, stating model and effort in the call: its `light` tier, unless the
+   reading needs judgement. Collect: current state of cited files, conventions, test setup, related
+   recent changes, and the identifier vocabulary the repo already uses for the item's concepts
+   (`code-locale`).
 6. **Spec rite** — repo with a spec-driven workflow only, detected for the target repository —
    from a workspace root, in each affected repository; skip when none of them runs one. Detect it
    and the schema it runs, re-check the item's verdict against the surface the re-analysis just
@@ -133,14 +138,19 @@ it can discover there (tests/lint/build/typecheck).
    runtime artifact — a skill, a hook, a script someone runs — the plan also names **how it will be
    exercised end to end**, through the path its user takes, because that is what the sweep will ask
    for later. In a repo with a spec rite, also the change id, the capabilities its delta touches and
-   the strict-validation output line. **Wait for approval.**
+   the strict-validation output line. Where a binding from tier to model exists, also the slice
+   table, which the user may change (`references/execution-flow.md`, *Dispatch by tier*). **Wait for
+   approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
    `--to in_progress`.
 9. **Implement** — branch `backlog/<n>-<slug>` per affected repo; follow repo conventions and
    project skills (e.g. `conventional-commit`, and the repo's spec rite when it has one). Names for
    anything new come from the approved Glossary (rail 8). A spec rite's task list is ticked task by
-   task as each one lands and is validated, never in a batch at the end.
+   task as each one lands and is validated, never in a batch at the end. With a binding, steps 9 to
+   11 are dispatched slice by slice, model and effort stated in each call, and this loop checks each
+   slice before accepting it; without one, they run here. Commits, the board, the issue and the PR
+   are only ever written from this loop.
 10. **Tests** — add/update tests per the issue's test strategy and the repo's framework. A test suite
     the artifact passes is not proof it runs: **exercise it once through its real entry point** and
     record what you observed, with the case matrix as counts. A green selftest and a green pipeline
@@ -165,5 +175,6 @@ it can discover there (tests/lint/build/typecheck).
 14. **Sync & report** — move the card to the review column (`--to review`); comment on the issue with links
     to the PR(s); present summary: what changed, validation evidence, the criteria table with
     every verdict, the column moves the script confirmed, deviations (if any, pre-approved), next
-    human step (review/merge). A change left active on purpose is reported as pending, naming what
-    closes it.
+    human step (review/merge). For dispatched slices, also the model each one used, the escalations
+    and the tokens the harness reported, or that it reported none. A change left active on purpose
+    is reported as pending, naming what closes it.

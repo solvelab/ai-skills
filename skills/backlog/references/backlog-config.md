@@ -57,6 +57,10 @@ assignees: []          # optional default assignees (GitHub logins)
 spec_rite:
   tool: openspec
   policy: required
+
+# Optional — maps difficulty tiers to models; its presence turns dispatched implementation on.
+# See "Execution" below.
+# execution: {ceiling: ..., tiers: {...}}
 ```
 
 ## Workspace mode example
@@ -105,6 +109,28 @@ verdict.
 
 The verdict this key produces is consumed by the `execute-backlog` skill (its protocol is the file
 `skills/execute-backlog/references/spec-rite.md` in that skill), which re-checks it and may raise it.
+
+## Execution (`execution`)
+
+Maps each difficulty tier to the model and effort `execute-backlog` dispatches its slices with. The
+tiers, and what puts a slice in each, are `agent-delegation`; only the names live here.
+
+```yaml
+execution:
+  ceiling: strong       # strongest tier that may be dispatched; absent → strong
+  tiers:
+    light: {model: haiku, effort: low}
+    standard: {model: sonnet, effort: medium}
+    strong: {model: opus, effort: high}
+```
+
+- **Key absent** ⇒ no implementation is dispatched, unless the user's own rules bind the tiers.
+- **`model`** is an alias the harness's agent call accepts. Claude Code's Agent tool takes `haiku`,
+  `sonnet`, `opus` and `fable`, not a full model id.
+- **A tier missing from the map, or a value the harness does not accept** ⇒ the plan says so and that
+  tier is unbound. Never guess a replacement.
+- **Which file answers** follows *Precedence* above, file by file. In workspace mode it is always the
+  workspace `backlog.yml`, for every affected repo: one run has one calling loop and one binding.
 
 ## Mirroring an item onto a second board (`extra_projects`)
 
