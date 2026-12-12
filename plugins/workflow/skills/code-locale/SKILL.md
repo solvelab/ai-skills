@@ -14,27 +14,28 @@ description: >-
   naming (each stack's skill), or for i18n and user-facing translation.
 metadata:
   author: solvelab
-  version: 1.6.0
+  version: 1.7.0
   category: process
 license: MIT
 compatibility: >-
-  The doctrine is language- and stack-agnostic and needs no runtime. The shipped detectors
+  The doctrine is stack-agnostic and needs no runtime. The shipped detectors
   `references/check-identifier-locale.py` and `references/check-prose-locale.py` need Python 3.9+
-  and no third-party package; they tokenize Python, Lua, JavaScript, TypeScript, C#, SQL, YAML,
-  JSON and Bash (the prose one also Markdown) and report any other file type as skipped. The
+  and no third-party package; they tokenize Python, Lua, JavaScript, TypeScript, C#, Rust, SQL,
+  YAML, JSON and Bash (the prose one also Markdown) and report any other file type as skipped. The
   optional hook `locale-rite.py` (linked from the body) was built against Claude Code 2.1.246 and
   exits silently anywhere else.
 ---
 
 # Code locale — prose follows the repo, the machine layer is English
 
-> **Verified against**: `Python 3.14.5` · `Claude Code 2.1.261`. Probed on 2026-09-06:
-> `references/check-identifier-locale.py --selftest` (7 content tiers fire, 16 clean cases silent,
-> 6 path tiers fire, 10 path cases silent, 2 en-unknown tiers fire, 5 silent),
-> `references/check-prose-locale.py --selftest` (31 cases, the declaration through the real entry
-> point included), `locale-rite.py --selftest` (13 PostToolUse, 12 PreToolUse and 17 prose
-> decisions) and `locale-stop-gate.py --selftest` (38 decisions in throwaway git repositories) all
-> pass, and both hooks are the ones wired in `~/.claude/settings.json` of the session that wrote
+> **Verified against**: `Python 3.14.5` · `Claude Code 2.1.261`. Probed on 2026-12-12:
+> `references/check-identifier-locale.py --selftest` (9 content tiers fire, 19 clean cases silent,
+> 6 path tiers fire, 11 path cases silent, 2 en-unknown tiers fire, 5 silent),
+> `references/check-prose-locale.py --selftest` (47 cases, the declaration through the real entry
+> point included), `locale-rite.py --selftest` (13 PostToolUse, 12 PreToolUse and 22 prose
+> decisions) and `locale-stop-gate.py --selftest` (64 decisions in throwaway git repositories) all
+> pass; the Rust profile also ran on 52 `.rs` files of a real project, with no false gating finding.
+> Both hooks are the ones wired in `~/.claude/settings.json` of the session that wrote
 > this. Both detectors use only the standard library; the earlier probe on `Python 3.11.2` is the
 > one the identifier tiers were first measured on.
 

@@ -718,6 +718,9 @@ def selftest() -> int:
     case("mixed evidence is advisory, not gating", len(found) == 1 and found[0].advisory, "; ".join(f.render() for f in found) or "no finding")
     found, _ = run("-- compute the total for the order and apply the discount\nlocal total = 0\n", lang="lua")
     case("lua line comment through the shared tokenizer", len(found) == 1 and not found[0].advisory)
+    found, _ = run("/// Compute the total for the order and apply the discount to it.\nlet body = r#\"{\"note\":\"the order of the customer is in the queue\"}\"#;\n", lang="rust")
+    case("rust doc comment is measured, the raw string is not", len(found) == 1 and found[0].line == 1 and found[0].kind == "comment",
+         f"{[f.render() for f in found]}")
     found, _ = run("/*\n * compute the total for the order\n * and apply the discount to it\n */\nconst total = 0;\n", lang="typescript")
     case("JS block comment is one fragment anchored at its first line", len(found) == 1 and found[0].line == 1 and found[0].kind == "comment")
 
