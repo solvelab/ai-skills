@@ -87,6 +87,11 @@ GitHub issue added to a configured GitHub Project v2 with fields filled, using o
 config files (repo `.github/backlog.yml` or workspace-root `backlog.yml`) and the user's own `gh`
 CLI authentication. The skill SHALL contain no user-, org- or project-specific data.
 
+An item that produces code SHALL carry an *Execution profile* section naming, per slice, the tier
+and the reason, by the criterion of `agent-delegation`, without naming models. The skill's config
+reference SHALL define an optional `execution` key that maps each tier to a model and an effort and
+sets a ceiling tier, and a config without the key SHALL keep working.
+
 #### Scenario: Repo mode creation
 
 - **WHEN** `/backlog <idea>` runs inside a git repository containing `.github/backlog.yml`
@@ -114,6 +119,12 @@ CLI authentication. The skill SHALL contain no user-, org- or project-specific d
 - **THEN** the skill discovers the owner from git remotes, lists that owner's Projects, maps fields
   by name after the user picks one, and writes the config file before proceeding
 
+#### Scenario: The item records how hard each slice is
+
+- **WHEN** the drafted item produces code
+- **THEN** the preview shows an *Execution profile* with a tier and a one-line reason per slice
+- **AND** no model name appears in it
+
 ### Requirement: Backlog execution skill
 
 The catalog SHALL provide an `execute-backlog` skill that takes an existing GitHub issue (number,
@@ -133,6 +144,21 @@ transition, refuses one that skips or goes back, names the column that is missin
 back after writing it, and applies the same transition to the configured mirror boards. A refusal
 SHALL be distinguishable from a board that could not be read: the first stops the run, the second is
 reported and never fails the execution.
+
+Where a binding from tier to model exists — the `execution` key of the config, or the user's own
+rules — the plan SHALL show every slice with its tier, model, effort and a one-line reason, which the
+user may change at approval, and the implementation, test and validation steps SHALL dispatch each
+slice to an agent with model and effort stated in the call. Without a binding, or in a harness whose
+agents take no model, the work SHALL run in the calling loop. Commits, the board, the issue and the
+pull request SHALL stay with the calling loop, which SHALL read the diff and confirm the validations
+before accepting a slice.
+
+An item for which dispatching costs more than doing SHALL be done in the calling loop, and the plan
+SHALL say so, unless the calling loop's model is one no tier maps to, or the item is `strong` and that
+model is not the one `strong` maps to. After the last slice the calling loop SHALL run the whole
+validation set on the final tree. A failure the slice did not cause SHALL NOT count as a rejection. An item without an *Execution
+profile* SHALL NOT block: the tiers are decided in the plan. The final report SHALL state, per slice,
+the model used, the escalations and the tokens, or that the harness did not report them.
 
 #### Scenario: Plan approval gates implementation
 
@@ -185,6 +211,36 @@ reported and never fails the execution.
 - **WHEN** the network, the configuration, the card or the status field is missing
 - **THEN** the script writes nothing and exits with a status distinct from the refusal, naming what
   it could not read
+
+#### Scenario: The plan shows who does what
+
+- **WHEN** a binding exists and the plan is presented
+- **THEN** every slice carries tier, model, effort and reason before the approval is asked
+
+#### Scenario: No slice inherits the model by omission
+
+- **WHEN** a slice is dispatched
+- **THEN** the call states the model and the effort, whatever the agent definition declares
+
+#### Scenario: A planning-only model does not implement
+
+- **WHEN** the calling loop runs on a model that no tier maps to
+- **THEN** every slice is dispatched, including the single slice of a small item
+
+#### Scenario: A small strong item is not done by a weaker conversation
+
+- **WHEN** a one-line authentication fix is executed with the conversation on the `standard` model
+- **THEN** it is dispatched as a `strong` slice
+
+#### Scenario: Pre-existing changes are never swept into a slice
+
+- **WHEN** the work tree is not clean before the first dispatch
+- **THEN** the run stops and asks, and no such change is committed, stashed or discarded
+
+#### Scenario: Without a binding nothing changes
+
+- **WHEN** neither the config nor the user's rules map tiers to models
+- **THEN** the skill implements in the calling loop and the plan carries no model column
 
 ### Requirement: Observability has a canonical home
 
@@ -2078,6 +2134,16 @@ separate context, and the effect on the calling loop's prompt cache — rather t
 model names, so that the rule outlives the models it was written under. It SHALL require
 least-privilege `tools` and a written output contract for every agent defined.
 
+The skill SHALL name three tiers of difficulty — `light`, `standard` and `strong` — and the criterion
+that puts a slice of work in each. Work that touches a trust boundary, authentication, money, data
+migration, concurrency or a public contract, or that still needs a design decision, SHALL be
+`strong`; in doubt between two tiers, the stronger one holds. A slice rejected twice SHALL move up
+one tier carrying what was already tried, and a slice rejected at the ceiling SHALL stop the run.
+
+Implementation SHALL be admitted as work an agent writes only when the slice has a written contract,
+a validation the agent can execute, and a caller that reads the diff before accepting it. Commits
+and every outward-facing write SHALL stay with the calling loop.
+
 The doctrine SHALL be about which artifact exists and what privilege it holds, and SHALL link to
 `lean-code` for how much code a change leaves behind rather than restating that ladder.
 
@@ -2109,6 +2175,22 @@ The doctrine SHALL be about which artifact exists and what privilege it holds, a
 - **THEN** the doctrine has the agent return what to write and the calling loop write it, unless
   writing inside the agent is itself the isolated work being bought
 - **AND** the agent's `tools` are declared at the minimum the contract needs, never omitted
+
+#### Scenario: A trust boundary is never routed to a cheap tier
+
+- **WHEN** a slice touches authentication, money, data migration, concurrency or a public contract
+- **THEN** the doctrine classifies it as `strong`, however small its diff is
+
+#### Scenario: Implementation is delegated only under a checkable contract
+
+- **WHEN** a slice has no validation the agent can execute, or no written contract
+- **THEN** the doctrine keeps the writing in the calling loop
+
+#### Scenario: A twice-rejected slice moves up
+
+- **WHEN** the calling loop rejects the same slice for the second time
+- **THEN** the slice is dispatched one tier up with what was tried and why it failed
+- **AND** at the ceiling the run stops and reports instead of trying again
 
 ### Requirement: Plugin groups are project domains, not skill subjects
 
@@ -2759,7 +2841,8 @@ from another session of the same person, SHALL be judged by its words as any oth
 
 The `backlog` and `execute-backlog` skills SHALL have the calling loop read the repository itself by default, and SHALL
 prescribe an Explore subagent only when the reading passes the three tests of `agent-delegation`. They SHALL link to
-those tests and not restate them.
+those tests and not restate them. A dispatched reading SHALL state its model and effort, by the `light` tier unless the
+reading itself needs judgement.
 
 #### Scenario: A short reading stays in the calling loop
 
@@ -2770,6 +2853,11 @@ those tests and not restate them.
 
 - **WHEN** the reading passes the three tests, such as one sweep per candidate repository of a workspace
 - **THEN** the skill allows one subagent per repository, in parallel
+
+#### Scenario: A delegated reading states its model
+
+- **WHEN** either skill dispatches a reading and a binding from tier to model exists
+- **THEN** the call states model and effort instead of inheriting the session's
 
 ### Requirement: Process skills state facts that hold for current tools
 
