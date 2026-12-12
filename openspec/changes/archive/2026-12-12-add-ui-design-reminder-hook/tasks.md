@@ -121,4 +121,7 @@
 
       `README.md` descreve o hook, a ligação e os limites.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #312 (`f664de2`): `openspec archive add-ui-design-reminder-hook --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-add-ui-design-reminder-hook`.
