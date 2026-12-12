@@ -123,8 +123,8 @@ it can discover there (tests/lint/build/typecheck).
    exercised end to end**, through the path its user takes, because that is what the sweep will ask
    for later. In a repo with a spec rite, also the change id, the capabilities its delta touches and
    the strict-validation output line. Where a binding from tier to model exists, also the slice
-   table — tier, model, effort and reason on every row — which the user may change (`references/execution-flow.md`, *Dispatch by tier*). **Wait for
-   approval.**
+   table — tier, model, effort and reason on every row — which the user may change
+   (`references/execution-flow.md`, *Dispatch by tier*). **Wait for approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
    `--to in_progress`.
@@ -132,9 +132,11 @@ it can discover there (tests/lint/build/typecheck).
    project skills (e.g. `conventional-commit`, and the repo's spec rite when it has one). Names for
    anything new come from the approved Glossary (rail 8). A spec rite's task list is ticked task by
    task as each one lands and is validated, never in a batch at the end. With a binding, steps 9 to
-   11 are dispatched slice by slice, model and effort stated in each call, and this loop checks each
-   slice before accepting it; without one, they run here. Commits, the board, the issue and the PR
-   are only ever written from this loop.
+   11 are dispatched slice by slice. **Before the first dispatch, read `references/execution-flow.md`
+   (*Dispatch by tier*) and load `agent-delegation`.** State model and effort in each call, check each
+   slice before accepting it, and count rejections per slice: the second one, from any check, sends
+   the slice one tier up, to a new agent. Without a binding, the steps run here. Commits, the board,
+   the issue and the PR are only ever written from this loop.
 10. **Tests** — add/update tests per the issue's test strategy and the repo's framework. A test suite
     the artifact passes is not proof it runs: **exercise it once through its real entry point** and
     record what you observed, with the case matrix as counts. A green selftest and a green pipeline
