@@ -15,8 +15,10 @@ these unless the project documents a deliberate exception.
 ## Stack
 
 FastAPI, pydantic v2 + pydantic-settings, SQLModel/SQLAlchemy 2 + psycopg, structlog, httpx,
-Python ≥ 3.12. Dev: pytest (+pytest-asyncio, pytest-cov), ruff, testcontainers[postgres], schemathesis,
-httpx2 (`TestClient` on starlette ≥ 1.6.0 warns that plain `httpx` is deprecated for it).
+Python ≥ 3.12. The async lane installs `sqlalchemy[asyncio]`: since 2.1 `greenlet` is not a default
+dependency and importing `sqlalchemy.ext.asyncio` without it fails. Dev: pytest (+pytest-asyncio,
+pytest-cov), ruff, testcontainers[postgres], schemathesis, httpx2 (`TestClient` on starlette ≥ 1.6.0
+warns that plain `httpx` is deprecated for it).
 
 ## Layout — strict layering
 
@@ -174,7 +176,10 @@ functions are not natively supported".
 *sync* session against SQLite keeps passing, because a single test never has concurrency. The block
 only appears under load, in production. If you are on the async lane, the override must be async too.
 
-Verified against `SQLAlchemy 2.0.51` and `pytest-asyncio 1.4.0`. Probed on 2026-08-06 (change `add-async-lane-rule`, commit `c27ca79`).
+Verified against `SQLAlchemy 2.1.10`, `SQLModel 0.0.50`, `psycopg 3.3.10`, `Alembic 1.20.1`,
+`testcontainers 4.15.0` and `pytest-asyncio 1.5.0`. Probed on 2026-12-12 on Postgres 17.11 and SQLite: both
+lanes, the partial index and the row lock below, the JSONB variant, and the handlers of
+`references/fastapi-envelope.md` (unique, foreign key and check → 409; oversized number and NUL byte → 400).
 
 Outbound calls follow the same rule — `backend-resilience` ships `safe_call` and `safe_call_async` for
 exactly this reason. The DB half and the HTTP half of one request must be in the same lane.
@@ -186,18 +191,26 @@ exactly this reason. The DB half and the HTTP half of one request must be in the
 - Atomicity by transaction scoping: validate → mutate → **one** `session.commit()` per request. No
   partial commits mid-operation.
 - **Domain-state idempotency for "at most one open X" semantics** (one open session per player,
-  one active loan per user): enforce it in the DATABASE with a partial unique index —
-  `create_index(..., ["player_id", "session_id"], unique=True,
-  postgresql_where=sa.text("disconnected_at IS NULL"))` — and make the create endpoint idempotent:
-  return the existing open row if found; on a concurrent-race `IntegrityError`, `rollback()` and
-  re-read the winner instead of failing:
+  one active loan per user): enforce it in the DATABASE with a partial unique index whose columns are
+  exactly the "per" of the sentence — adding `session_id` here would let one player hold two:
+
+  ```python
+  is_open = sa.text("disconnected_at IS NULL")
+  op.create_index("uq_open_session", "sessions", ["player_id"], unique=True,
+                  postgresql_where=is_open, sqlite_where=is_open)
+  ```
+
+  Without `sqlite_where` the index is total on SQLite, and the unit tests refuse a legitimate reopening.
+  Declare the same index in the model when tests create tables from metadata. Then make the create
+  endpoint idempotent: return the existing open row if found; on a concurrent-race `IntegrityError`,
+  `rollback()` and re-read the winner instead of failing:
 
   ```python
   try:
       self.repo.add(row); self.session.commit()
   except IntegrityError:
       self.session.rollback()
-      existing = self.repo.get_open(payload.player_id, payload.session_id)
+      existing = self.repo.get_open(payload.player_id)
       if existing is not None:
           return existing
       raise

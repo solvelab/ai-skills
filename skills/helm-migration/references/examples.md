@@ -3,6 +3,10 @@
 Reference examples of source YAML files and their expected values.yaml and env.yaml output.
 Use these as ground truth when generating output for users.
 
+Every generated field comes from the source, except these, which the examples add as conventions of the
+solvelab template: `component`, `revisionHistoryLimit`, the reloader annotation, the `affinity` on `base`
+apps, `fixedNameImage` and the port names. Confirm each one in the local copy of the template.
+
 ---
 
 ## Example 1: DaemonSet with initContainers
@@ -39,6 +43,17 @@ spec:
               protocol: UDP
             - containerPort: 6831
               protocol: UDP
+          envFrom:
+            - configMapRef:
+                name: cm-your-app
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cm-your-app
+  namespace: your-namespace
+data:
+  TZ: "America/Sao_Paulo"
 ```
 
 ### Generated values.yaml
@@ -85,7 +100,6 @@ daemonset:
       envFrom:
         - configMapRef:
             name: cm-your-app
-# Note: tolerations were removed per project standards
 ```
 
 ### Generated env.yaml
@@ -114,6 +128,8 @@ metadata:
   name: your-app
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   template:
     spec:
       tolerations:
@@ -140,6 +156,14 @@ spec:
                 secretKeyRef:
                   name: s-your-app
                   key: API_SECRET_KEY
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cm-your-app
+  namespace: your-namespace
+data:
+  TZ: "America/Sao_Paulo"
 ```
 
 ### Generated values.yaml
@@ -164,8 +188,9 @@ deployment:
     - name: your-app
       image: your-registry/your-app:1.0.0
       ports:
-        name: "app"
-        number: 3001
+        - name: "app"
+          number: 3001
+          protocol: TCP
       resources:
         requests:
           memory: "128Mi"
@@ -182,7 +207,6 @@ deployment:
             secretKeyRef:
               name: s-your-app
               key: API_SECRET_KEY
-# Note: tolerations were removed per project standards
 ```
 
 ### Generated env.yaml
