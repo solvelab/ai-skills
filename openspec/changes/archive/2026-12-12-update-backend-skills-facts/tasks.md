@@ -15,39 +15,42 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `0bb83a7`: os dez `skills/r3f-*/SKILL.md` e as referências alteradas, mais
-      `openspec/specs/skills-authoring/spec.md`.
+      Lidos em 2026-12-12 no commit `0bb83a7`: `skills/observability/SKILL.md`, `skills/python-rest-api/SKILL.md`,
+      `skills/python-rest-api/references/fastapi-envelope.md`,
+      `skills/backend-resilience/references/consul-kv-negative-cache.md`, `skills/api-resilience-testing/SKILL.md`,
+      `skills/api-resilience-testing/references/negative-test-catalog.md`, `scripts/selftest-validate-skills.py`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Versões instaladas no teste: `three 0.187.0`, `@react-three/fiber 9.8.2`, `@react-three/drei 10.7.9`, `react 19.3.1`,
-      `zustand 5.1.0`, `@react-three/rapier 2.2.0`, `@react-three/postprocessing 3.2.2`, `@react-spring/three 10.1.2`.
+      `back.py` extrai os blocos `python` das skills, monta o serviço e faz 21 verificações:
       ```
-      tsc (strict, noImplicitAny off), blocos completados: master -> 48 com erro ; este branch -> 4 com erro
-      os 4 restantes -> error TS2322 em mola de vetor do @react-spring/three, exceção declarada no texto
+      back.py <skills da master>, py3.12, fastapi 0.168.0 -> FAIL unknown route: (404, False)
+      back.py <skills da master>, py3.12, fastapi 0.168.0 -> FAIL v1 series: False ; FAIL html page: 'raised JSONDecodeError'
+      back.py <skills da master> -> RESULT 7/21 (6/21 no Python 3.11), igual em fastapi 0.141.1 e 0.168.0
+      corpo com 1000 colchetes, serviço sem handler -> 500 em 3.12 e 3.14 ; 400 em 3.11
       ```
+      Pacotes: `sqlalchemy 2.0.51` e `2.1.10`, `httpx 0.28.1` e `0.29.0`, `prometheus-client 0.26.0`, `structlog 26.1.0`.
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: desempenho e imagem final em GPU real. 11 trechos marcados `// excerpt` não são analisáveis sozinhos e não
-      passaram pelo typecheck. Arquivos `.fbx`, `.stl`, `.ply` e fontes externas não existiam no teste.
+      Não medido: um Consul real e um Postgres real. As respostas do Consul foram injetadas no cliente, e o `DataError` foi
+      levantado na rota.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Achado: 105 blocos sem marca `// excerpt` continuam sem algum import, o que o requisito "Code blocks compile or are
-      marked" não permite. Fica para a issue #279. `sprite-animation`, `react-api-client` e `fivem-nui-react` têm fatos a
-      reconferir e ainda não têm issue própria.
+      Nenhum follow-up. O selftest entrou no escopo da issue porque a nova data da `observability` o quebrava.
 
-## 2. Skills
+## 2. Skills e selftest
 
-- [x] 2.1 `r3f-animation`, `r3f-assets`, `r3f-fundamentals`, `r3f-geometry` e `r3f-interaction`: exemplos e afirmação
-- [x] 2.2 `r3f-lighting`, `r3f-materials`, `r3f-physics`, `r3f-postprocessing` e `r3f-shaders`: exemplos e afirmação
-- [x] 2.3 `state-management-performance.md`: hook chamado fora de componente, achado ao montar
-- [x] 2.4 `README.md`: a mesma afirmação de typecheck na seção das skills de R3F
-- [x] 2.5 Wrappers regenerados com `generate.sh`
+- [x] 2.1 `skills/observability/SKILL.md`: rótulo com prefixo, exceção contada, id no 500
+- [x] 2.2 `skills/python-rest-api/`: handler do Starlette, import de `settings`, 400 por tipo, limites
+- [x] 2.3 `skills/backend-resilience/references/consul-kv-negative-cache.md`: corpo inesperado cai no fallback
+- [x] 2.4 `skills/api-resilience-testing/`: linha do corpo aninhado por versão do Python
+- [x] 2.5 `scripts/selftest-validate-skills.py`: data da probe achada por padrão
+- [x] 2.6 Wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -72,25 +75,29 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      Os blocos corrigidos foram montados no Chrome com Vite, com `three`, R3F e React reais:
+      Duas provas. A primeira executa os blocos corrigidos:
       ```
-      componentes em blocos alterados -> 69 ; montam sozinhos -> 57
-      os 12 que usam nomes de um bloco vizinho, montados com ele -> 12/12
+      back.py <skills deste branch> -> RESULT 21/21 nas seis combinações de Python 3.11/3.12/3.14 e fastapi 0.141.1/0.168.0
+      ```
+      A segunda carrega a skill numa sessão: `claude -p` (Opus 5.5) recebeu o pedido de métricas para uma API com `/api/v1` e
+      `/api/v2`, e o serviço gerado foi executado e teve `/metrics` lido:
+      ```
+      separa v1 de v2: skill da master -> 0/3 ; skill corrigida -> 3/3 ; sem skill -> 0/3
+      id da requisição no 500: skill da master -> 1/3 ; skill corrigida -> 3/3 ; sem skill -> 0/3
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Montagem: 69/69 componentes alterados.
-      - Comparação por nome, onde o componente existe nas duas versões: 32 de 52 montavam sozinhos antes, 41 de 52 agora.
-      - Typecheck depois de completar: 48 blocos com erro antes, 4 agora.
+      - Blocos executados: 126/126 verificações passam com as skills corrigidas; na `master`, 40/126.
+      - Serviços gerados: 3/3 com a skill corrigida nos dois critérios.
+      - Selftest do validador: 28/28 classes de defeito.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      A primeira rodada acusou erros de React duplicado que vinham do cache frio do Vite; a contagem é da rodada seguinte. O
-      teste achou um defeito que a correção de partida não tinha: um hook chamado fora de componente em
-      `state-management-performance.md`.
+      A `python-rest-api` não mostrou diferença numa sessão: o próprio modelo corrigiu o handler errado nas três APIs que gerou.
+      Para ela a prova é só a execução dos blocos.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -123,6 +130,9 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md`: a seção das skills de R3F repetia a afirmação de typecheck e as versões antigas; corrigida.
+      README não descreve esses exemplos; nada a mudar.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #285 (`e4a66b9`): `openspec archive update-backend-skills-facts --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-update-backend-skills-facts`.

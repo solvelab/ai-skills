@@ -15,39 +15,32 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `0bb83a7`: `.releaserc.json`, `.github/workflows/ci.yml` (job de release),
-      `skills/conventional-commit/SKILL.md`, `openspec/specs/skills-catalog/spec.md` (requisitos de publicação e de grupos).
+      Lidos em 2026-12-12 no commit `0bb83a7`: `claude/global/hooks/backlog-rite.py`,
+      `claude/global/hooks/verify-rite.py`, `openspec/specs/skills-catalog/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
+      Contagem do começo de cada prompt no histórico local, sem ler conteúdo:
       ```
-      npm ls -> semantic-release@25.0.9 · @semantic-release/commit-analyzer@13.0.1 · conventional-changelog-conventionalcommits@8.0.0
-      ```
-      Os pacotes são os que o CI instala (`semantic-release@25`, preset `@8`). `node level.mjs <config>` passa 20 mensagens por
-      `analyzeCommits` com as opções lidas do próprio `.releaserc.json`:
-      ```
-      node level.mjs <config da master> -> "✨ feat!: x": minor, expected major ; "🧹 chore(a)!: x": null, expected major
-      node level.mjs <config da master> -> 13/20 levels as expected
+      origem task-notification -> 1782 começam com <task-notification
+      origem peer -> 1364 com <agent-message ; 77 com <cross-session-message
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: uma publicação real. Só a próxima mudança incompatível na `master` mostra a major saindo do CI.
+      O banner `[SYSTEM NOTIFICATION` não apareceu no histórico local. Ele está coberto por selftest, não por caso real.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      Follow-up, não feito: nenhum teste do CI exercita `.releaserc.json`; a medição desta change foi feita fora do
-      repositório.
+      Nenhum follow-up.
 
-## 2. Config de release e texto
+## 2. Hooks
 
-- [x] 2.1 `.releaserc.json`: regra `breaking` e `breakingHeaderPattern` nos dois plugins
-- [x] 2.2 `skills/conventional-commit/SKILL.md`: as duas condições da promessa, `metadata.version` 1.3.3
-- [x] 2.3 `.github/workflows/ci.yml`: comentário do pin do preset
-- [x] 2.4 Wrappers regenerados com `generate.sh`
+- [x] 2.1 `claude/global/hooks/backlog-rite.py`: `SKIP` reconhece aviso e relatório, com cinco casos no selftest
+- [x] 2.2 `claude/global/hooks/verify-rite.py`: o mesmo, com três casos no selftest
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -72,23 +65,29 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      `analyzeCommits` e `generateNotes` com o `.releaserc.json` deste branch, pelo mesmo caminho que o job de release usa:
+      Os dois hooks receberam o evento pela entrada padrão, como o Claude Code faz. Bytes escritos, `backlog-rite` e
+      `verify-rite`:
       ```
-      node level.mjs .releaserc.json -> 20/20 levels as expected
-      generateNotes("✨ feat(a)!: troca a chave") -> ### ⚠ BREAKING CHANGES / * **a:** troca a chave
+      aviso de tarefa -> antes 743 e 0 ; agora 0 e 0
+      relatório de subagente -> antes 743 e 888 ; agora 0 e 0
+      pedido humano que cita um aviso -> antes 743 e 0 ; agora 743 e 0
       ```
-      Na `master`, a mesma nota saía sem a seção de incompatibilidade.
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - 10/10 mensagens incompatíveis dão major (3/10 antes): cinco com `!`, cinco com rodapé, com e sem emoji.
-      - 10/10 mensagens comuns mantêm o nível (10/10 antes).
+      Todo o histórico local de prompts repassado pelas duas versões, em silêncio onde devia e disparando onde devia:
+
+      - Avisos de tarefa em silêncio no `backlog-rite.py`: 1782/1782 agora, 1611/1782 antes.
+      - Relatórios de subagente em silêncio no `backlog-rite.py`: 1364/1364 agora.
+      - Mensagens de outra sessão que disparavam e continuam: 59/59.
+      - Pedidos humanos que disparavam e continuam: 602/602 no `backlog-rite.py` e 11/11 no `verify-rite.py`.
+      - Selftests: 33/33 decisões no `backlog-rite.py` e 15/15 no `verify-rite.py`.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      Nada escapou. O rodapé já funcionava nos tipos sem regra própria (`fix`, `test`), por isso a falha passou despercebida.
+      Nenhuma sessão nova foi aberta para ver o efeito na conversa; a medida é sobre a saída dos hooks.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -117,10 +116,13 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
+      Nenhuma skill mudou; `npx -y skills add <worktree> --list` -> `Found 40 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      README não cita o nível de release; nada a mudar.
+      README não descreve quando os hooks disparam; nada a mudar.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #288 (`0708bb8`): `openspec archive update-rite-hooks-automated-prompts --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-update-rite-hooks-automated-prompts`.

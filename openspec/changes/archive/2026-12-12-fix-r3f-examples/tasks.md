@@ -15,38 +15,39 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `eed24d8`: `scripts/validate-skills.py`, `scripts/selftest-validate-skills.py`,
-      `.github/workflows/ci.yml`, `openspec/specs/skills-authoring/spec.md` e os blocos `tsx` de `skills/`.
+      Lidos em 2026-12-12 no commit `0bb83a7`: os dez `skills/r3f-*/SKILL.md` e as referências alteradas, mais
+      `openspec/specs/skills-authoring/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      Versões lidas do `node_modules` instalado pelo lockfile, as mesmas que as skills declaram:
+      Versões instaladas no teste: `three 0.187.0`, `@react-three/fiber 9.8.2`, `@react-three/drei 10.7.9`, `react 19.3.1`,
+      `zustand 5.1.0`, `@react-three/rapier 2.2.0`, `@react-three/postprocessing 3.2.2`, `@react-spring/three 10.1.2`.
       ```
-      npm ci --ignore-scripts --prefix scripts/tsx-check -> added 136 packages in 3s
-      python3 scripts/check-tsx-blocks.py -> blocks checked: 211, blocks completed: 96, expected errors: 5, sibling names: 29, findings: 0
+      tsc (strict, noImplicitAny off), blocos completados: master -> 48 com erro ; este branch -> 4 com erro
+      os 4 restantes -> error TS2322 em mola de vetor do @react-spring/three, exceção declarada no texto
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: se um bloco monta no navegador, o que está atrás de um nome vizinho (`any`) e o que está dentro de um bloco
-      `// excerpt`. O docstring do script declara os três. `output_fragment`, corrigido na #278, é exemplo de defeito que o
-      typecheck não acusa.
+      Não medido: desempenho e imagem final em GPU real. 11 trechos marcados `// excerpt` não são analisáveis sozinhos e não
+      passaram pelo typecheck. Arquivos `.fbx`, `.stl`, `.ply` e fontes externas não existiam no teste.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      `sprite-animation`, `react-api-client` e `fivem-nui-react` têm fatos a reconferir e ainda não têm issue. Blocos `ts` e
-      `jsx` ficam fora, como a issue pediu.
+      Achado: 105 blocos sem marca `// excerpt` continuam sem algum import, o que o requisito "Code blocks compile or are
+      marked" não permite. Fica para a issue #279. `sprite-animation`, `react-api-client` e `fivem-nui-react` têm fatos a
+      reconferir e ainda não têm issue própria.
 
-## 2. Script, dependências e CI
+## 2. Skills
 
-- [x] 2.1 `scripts/check-tsx-blocks.py`: extração, complemento pela tabela, typecheck e `--selftest`
-- [x] 2.2 `scripts/tsx-check/`: `package.json`, lockfile, `tsconfig.json` e `completions.json`
-- [x] 2.3 `.github/workflows/ci.yml`: cache do npm, instalação, selftest e checagem
-- [x] 2.4 `scripts/validate-repo-hygiene.py` e `scripts/validate-rite-evidence.py`: o selftest não copia `node_modules`
-- [x] 2.5 `.gitignore` e `README.md`
+- [x] 2.1 `r3f-animation`, `r3f-assets`, `r3f-fundamentals`, `r3f-geometry` e `r3f-interaction`: exemplos e afirmação
+- [x] 2.2 `r3f-lighting`, `r3f-materials`, `r3f-physics`, `r3f-postprocessing` e `r3f-shaders`: exemplos e afirmação
+- [x] 2.3 `state-management-performance.md`: hook chamado fora de componente, achado ao montar
+- [x] 2.4 `README.md`: a mesma afirmação de typecheck na seção das skills de R3F
+- [x] 2.5 Wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -71,28 +72,25 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      Exemplos reais quebrados de propósito, um por vez, e restaurados depois:
+      Os blocos corrigidos foram montados no Chrome com Vite, com `three`, R3F e React reais:
       ```
-      python3 scripts/check-tsx-blocks.py
-      hook inexistente      -> error file=skills/r3f-fundamentals/references/useframe-hook.md,line=17::TS2552 ; exit=1
-      export inexistente    -> error file=skills/r3f-assets/references/models-other-model-formats.md,line=30::TS2724 ; exit=1
-      versão trocada        -> error file=skills/r3f-shaders/SKILL.md,line=18::declares three@0.150 ; exit=1
-      sem dependências      -> tsx blocks were not checked ; exit=2
-      restaurado            -> findings: 0 ; exit=0
+      componentes em blocos alterados -> 69 ; montam sozinhos -> 57
+      os 12 que usam nomes de um bloco vizinho, montados com ele -> 12/12
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Catálogo real: 4/4 defeitos acusados, 1/1 execução limpa em silêncio.
-      - `--selftest`: 18/18 casos.
-      - Skills de antes da #278 (`0bb83a7`) com o mesmo script: 110 achados, 79 deles erros do TypeScript. Hoje: 0.
+      - Montagem: 69/69 componentes alterados.
+      - Comparação por nome, onde o componente existe nas duas versões: 32 de 52 montavam sozinhos antes, 41 de 52 agora.
+      - Typecheck depois de completar: 48 blocos com erro antes, 4 agora.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      O selftest achou uma falha do próprio script: sem importar o fiber, o JSX não conhecia `<mesh>`. Na releitura, a marca de
-      bloco só aceitava `tsx` sem atributos, o que pularia em silêncio um bloco com título. As duas foram corrigidas.
+      A primeira rodada acusou erros de React duplicado que vinham do cache frio do Vite; a contagem é da rodada seguinte. O
+      teste achou um defeito que a correção de partida não tinha: um hook chamado fora de componente em
+      `state-management-performance.md`.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -121,10 +119,13 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      Nenhuma skill alterada. `npx -y skills add <worktree> --list` -> `Found 40 skills`.
+      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md`: árvore de arquivos, tabela de `scripts/`, seção dos gates e comandos locais.
+      `README.md`: a seção das skills de R3F repetia a afirmação de typecheck e as versões antigas; corrigida.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #287 (`109b9cb`): `openspec archive fix-r3f-examples --yes` ->
+      `skills-catalog: update` / `Totals: + 1, ~ 0, - 0, → 0` / arquivada como `2026-12-12-fix-r3f-examples`.
