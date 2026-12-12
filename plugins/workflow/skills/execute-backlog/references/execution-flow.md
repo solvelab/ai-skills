@@ -50,6 +50,8 @@ decide the tiers in the plan.
 
 - Small item: when dispatching costs more than doing, the calling loop does it and the plan says so,
   unless that loop's model is one no tier maps to. Then the item is one slice, and it is dispatched.
+  This exception is for a whole item, never for one slice of a larger one: a slice whose tier maps to
+  the loop's own model is still dispatched, because the dispatch also buys a short context.
 - A slice whose tier is unbound, or that does not meet the conditions for an agent to write it, stays
   in the calling loop. If that loop's model implements nothing, the plan asks the user.
 
@@ -63,7 +65,9 @@ do. A deviation it returns goes through the *Scope-change protocol*, not up a ti
 **The calling loop checks** by reading the diff and running the slice's validations, without
 re-reading the tree. The agent's account is a claim, not evidence (`verify-before-claiming`).
 Accepted → commit, then dispatch the next slice, so the uncommitted diff is always one slice.
-Rejected → the escalation of `agent-delegation`.
+Rejected → the escalation of `agent-delegation`. A rejection is any check that sends the slice back:
+the diff, a validation or an outside service, including one that reveals a rule nobody had stated.
+Count them per slice, and write the count in the message that sends it back.
 
 ## Scope-change protocol
 
