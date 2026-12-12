@@ -12,12 +12,13 @@ compilados e medidos com uma API simulada.
 ## Decisions
 
 - **D1 — O caso real abre a skill.** A régua é a frase do dono, e não gosto.
-- **D2 — Medir e entender são duas provas.** O painel rejeitado tinha 1 texto com contraste baixo; o aprovado, 3. Uma
-  prova só deixaria passar um dos dois.
-- **D3 — O trecho de medição mora em `floor.md`, como texto.** A issue pede uma skill sem scripts. O trecho tem 30
-  linhas, sem dependência, e diz o que não enxerga.
-- **D4 — Os padrões recusados ficam sem detector.** A maioria depende do contexto, e a skill diz que nenhum rascunho foi
-  tentado.
+- **D2 — Medir e entender são duas provas.** Com os mesmos dados, o painel aprovado tem mais texto com contraste
+  baixo do que o rejeitado. Uma prova só deixaria passar um dos dois.
+- **D3 — O trecho de medição mora em `floor.md`, como texto.** A issue pede uma skill sem scripts. O trecho
+  não tem dependência e diz o que não enxerga.
+- **D4 — Os padrões recusados ficam sem detector.** A maioria depende do contexto. O Impeccable tem um detector, que não
+  foi avaliado, e a skill diz isso.
+- **D6 — As vizinhas citam a `ui-design`.** Dentro do CEF vale a `fivem-nui-react`, que usa vidro para legibilidade.
 - **D5 — Texto próprio.** As fontes Apache-2.0 só são citadas, para a `license: MIT` ser verdadeira.
 
 ## Canonical Home & Cross-Links (MANDATORY)

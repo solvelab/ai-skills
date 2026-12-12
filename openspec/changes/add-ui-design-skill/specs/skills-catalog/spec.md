@@ -12,7 +12,8 @@ floor row SHALL state the value or the observation that passes. A value that has
 published standard behind it SHALL be marked as judgement.
 
 The skill SHALL end in proof: every screen captured from the running application at desktop width and at 390 px,
-each capture looked at, before the interface is called done. Where the interface cannot be run, the skill SHALL
+each capture looked at, before the interface is called done. The measured pass criterion SHALL fail on a blank page and on a viewport that was not
+applied. Where the interface cannot be run, the skill SHALL
 require the visual result to be reported as unverified.
 
 Its boundary SHALL be stated in the description: pages meant to persuade, animation, the API client and FiveM

@@ -22,7 +22,8 @@ Nenhuma.
 ### Modified Capabilities
 
 - `skills-catalog`: ADDED "UI design has a canonical home".
+- `skills-authoring`: "Single canonical home per rule" ganha a entrada da `ui-design`.
 
 ## Impact
 
-- Skills afetadas: `ui-design` (nova). Nenhum script, hook ou chamada de rede.
+- Skills afetadas: `ui-design` (nova); `react-api-client` e `fivem-nui-react` ganham uma linha de referência (patch). Nenhum script, hook ou chamada de rede.

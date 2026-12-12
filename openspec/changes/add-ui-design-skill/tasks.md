@@ -25,7 +25,7 @@
 
 - [ ] 2.1 `skills/ui-design/SKILL.md`
 - [ ] 2.2 `references/`: piso, texto, padrões recusados e fontes
-- [ ] 2.3 Registro no plugin, no `generate.sh` e no `README.md`
+- [ ] 2.3 Registro no plugin, no `generate.sh` e no `README.md`; referência nas duas vizinhas
 - [ ] 2.4 Comparação do texto com as fontes
 - [ ] 2.5 Auditoria pelo `skill-auditor` e exercício numa sessão nova
 
