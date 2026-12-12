@@ -15,41 +15,37 @@
 - [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
 
-      Lidos em 2026-12-12 no commit `0c0875f`: `generate.sh`, `README.md`, `skills/sprite-animation/SKILL.md`,
-      `skills/react-api-client/SKILL.md`, `skills/fivem-nui-react/SKILL.md`, `openspec/specs/skills-authoring/spec.md` e
-      `openspec/specs/skills-catalog/spec.md`. As três fontes foram baixadas nos commits da issue.
+      Lidos em 2026-12-12 no commit `1833eb3`: `skills/code-locale/references/check-identifier-locale.py`,
+      `skills/code-locale/references/check-prose-locale.py`, `skills/code-locale/references/programming-words.txt`,
+      `skills/code-locale/SKILL.md` e `openspec/specs/skills-catalog/spec.md`.
 
 - [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
 
-      O painel do decision-hub antes (`4f9a07b`) e depois (`d2d49ed`), com API simulada, medido pelo trecho extraído do
-      próprio `floor.md`:
+      Rust Reference, `src/comments.md` no commit `82057e9e228c5b128a77134c076bd800077feccf` de `rust-lang/reference`:
       ```
-      node snip2.mjs floor.md (antes, 390 px, /versions)  -> "low":[["ATIVA",3.65]]
-      node snip2.mjs floor.md (depois, 390 px, /versions) -> "low":[["Usar",4.17],["Ensinar",4.17],["Conectar programas",4.17]]
-      node snip2.mjs floor.md (página em branco)          -> "texts":0,"overflow":0,"low":[]
-      node w.mjs (bloco de 600 px, emulação de celular)   -> innerWidth 608, clientWidth 390
-      chrome --headless=new --window-size=390,844         -> 500
+      curl .../src/comments.md -> "Nested block comments are supported."
       ```
+      O tokenizador fecha o bloco no primeiro `*/`; está em KNOWN LIMIT 18.
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      - O disparo da descrição numa sessão nova não foi exercitado: o login do `claude` no terminal expirou.
-      - O exercício usou o mesmo painel que a skill traz como exemplo, então parte dos achados já estava nela.
+      Não medido: Rust de outro projeto além do `mantis-computer`. String comum de várias linhas e raw string com três ou mais
+      `#` continuam podendo vazar como código, e o limite está declarado.
 
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
-      O painel aprovado do decision-hub tem bordas de campo em 1,3:1 e dicas em 2,63:1; fica para uma issue de lá.
+      O bloco aberto antes do hunk é a #267. As hooks avisarem sobre arquivo sem perfil fica para item próprio.
 
-## 2. Skill
+## 2. Detectores de idioma
 
-- [x] 2.1 `skills/ui-design/SKILL.md`
-- [x] 2.2 `references/`: piso, texto, padrões recusados e fontes
-- [x] 2.3 Registro no plugin, no `generate.sh` e no `README.md`; referência nas duas vizinhas
-- [x] 2.4 Comparação do texto com as fontes
-- [x] 2.5 Auditoria pelo `skill-auditor` e exercício numa sessão nova
+- [x] 2.1 `check-identifier-locale.py`: perfil `rust`, raw string como bloco, KNOWN LIMIT 18 e casos no selftest
+- [x] 2.2 `check-identifier-locale.py`: `--diff` conta arquivo sem perfil
+- [x] 2.3 `programming-words.txt` e `KEYWORDS`: vocabulário Rust
+- [x] 2.4 `check-prose-locale.py`: caso de selftest para `.rs`
+- [x] 2.5 `skills/code-locale/SKILL.md` e `references/ci-step.md`: linguagens, contagens e versão
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -74,26 +70,24 @@
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      Um agente de contexto novo carregou a skill e revisou o painel antigo a partir da frase de um dono leigo:
+      O check rodou pelos três modos e sobre o código real do `mantis-computer`:
       ```
-      revisão pedida em português -> 20 achados, capturas de 26 situações em 1280 e 390 px
-      defeitos que o dono apontou -> rótulos do contrato (itens 1, 6, 7), tela sem explicação (item 2), sem hierarquia (item 18)
-      fora do exemplo da skill    -> versão reprovada com "Promover" em destaque (item 4)
+      fn buscar_cliente() {} em arquivo, em --diff e em --stdin --lang rust -> buscar_cliente  [pt-verb: 'buscar'], exit 1
+      diff com um .toml -> skipped (no language profile): 1 file(s), exit 0
       ```
 
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Defeitos apontados pelo dono: 3/3 encontrados.
-      - Trecho de medição: 30/30 telas medidas, 15 por largura.
-      - Auditoria: 14/14 achados resolvidos no texto.
-      - Comparação com as 7 fontes: nenhuma sequência de 7 palavras em comum.
+      - `mantis-computer` em `1d9d5de`, 19 arquivos: 0 achados que barram; `en-unknown` de 316 para 193.
+      - `mantis-computer` hoje, 52 arquivos: 0 achados que barram; `en-unknown` de 2408 para 930.
+      - Das 9 palavras nomeadas na issue, 9/9 deixam de aparecer.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      O exercício e a auditoria acharam falhas na primeira versão, todas corrigidas: o critério de medição aprovava uma página em
-      branco, a largura saía errada em emulação de celular, e bordas de campo e dicas não eram medidas.
+      Com o perfil como a issue o descreve, o código de hoje dava 2 achados falsos que barram, em JSON dentro de raw string. Por
+      isso a raw string virou bloco.
 
 ## 4. Quality Gates (MANDATORY)
 
@@ -122,10 +116,13 @@
 - [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      `npx -y skills add <worktree> --list` -> `Found 41 skills`.
+      `npx -y skills add <worktree> --list` -> `Found 40 skills`.
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      `README.md` e as descrições dos plugins contam 41 skills; `validate-repo-hygiene.py` -> 0 findings.
+      `README.md` não lista as linguagens do detector; nada a mudar. Composição do catálogo inalterada.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #301 (`9cd5496`): `openspec archive update-identifier-locale-rust --yes` ->
+      `skills-catalog: update` / `Totals: + 0, ~ 1, - 0, → 0` / arquivada como `2026-12-12-update-identifier-locale-rust`.

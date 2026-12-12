@@ -26,7 +26,8 @@ the output contract → `agent-delegation`; the terse shape of a chat response �
 what never is, when the register yields and where it does not apply — → `terse-response`;
 reproducing ready-made frame-sheet art — reading the sheet, normalising scale between pose
 groups, the single cell, the frame rate and the computation that keeps the feet from sliding
-— → `sprite-animation`.
+— → `sprite-animation`; the visual and textual quality of screens people work in — who uses them, plain
+labels, the committed look, the accessibility floor and the proof by capture — → `ui-design`.
 
 #### Scenario: Orchestrator skill references instead of restating
 
