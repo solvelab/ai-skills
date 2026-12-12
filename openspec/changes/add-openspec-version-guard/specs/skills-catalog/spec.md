@@ -19,6 +19,11 @@ replace a skill directory of the same name.
 - **WHEN** the gate runs with `openspec` 1.6.0 on the PATH, or with none
 - **THEN** it validates every change and spec strictly and passes on a valid tree
 
+#### Scenario: A failure under another supported version says so
+
+- **WHEN** strict validation fails under a 1.x binary other than the pinned one
+- **THEN** the gate names both versions and the command that repeats the validation with the pinned one
+
 #### Scenario: The guard is itself gated
 
 - **WHEN** the gate runs with `--selftest`
