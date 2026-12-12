@@ -7,9 +7,9 @@ Executions that started from 2026-11-12 to 2026-12-12, before any routed one, Cl
 
 | Where | Model | API messages | Cost | Share |
 |---|---|---|---|---|
-| Conversation | claude-opus-5-5 | 38,746 | $3,074.00 | 57.6% |
-| Conversation | claude-fable-5-2 | 1,207 | $218.00 | 4.1% |
-| Agents | claude-opus-5-5 | 26,982 | $1,951.15 | 36.6% |
+| Conversation | claude-opus-5-5 | 38,858 | $3,083.23 | 57.7% |
+| Conversation | claude-fable-5-2 | 1,209 | $218.08 | 4.1% |
+| Agents | claude-opus-5-5 | 26,981 | $1,950.98 | 36.5% |
 | Agents | claude-fable-5-2 | 360 | $56.52 | 1.1% |
 | Agents | claude-sonnet-5-5 | 1,100 | $33.90 | 0.6% |
 | Agents | claude-haiku-5-5 | 88 | $0.50 | 0.0% |
@@ -53,10 +53,30 @@ implementation with the conversation on Fable was not exercised either.
 The escalation failed because the session worked from `SKILL.md` alone and never opened the reference
 that held the rule. The count of refusals now sits in the step that dispatches.
 
+## Pilot: issue #317 itself
+
+The execution that wrote these rules already followed them: the plan listed the slices with tier,
+model, effort and reason before approval, and each slice went to an agent. It is not one of the three
+of the protocol, because the text changed while it ran and no pair was named.
+
+| Where | Model | API messages | Cost |
+|---|---|---|---|
+| Conversation | claude-opus-5-5 | 84 | $8.29 |
+| Agents | claude-opus-5-5 | 16 | $1.79 |
+| Agents | claude-sonnet-5-5 | 9 | $0.54 |
+| Agents | claude-haiku-5-5 | 7 | $0.01 |
+
+Read on 2026-12-12, before the closing work. Four agents, three slices and one review, all with the model
+stated in the call. No slice moved up a tier. The caller corrected the text of two slices and one
+defect of the script after accepting them. The simulation sessions are not in this cost.
+
 ## Routed executions
 
-Not run yet. Protocol: [`README.md`](README.md).
+Protocol: [`README.md`](README.md). Each row belongs to the issue that fills it, as one of its
+acceptance criteria. The third one also writes the verdict: whether routing becomes the default.
 
 | Issue | Size, kind | Pair | Conversation | Agents | Pair's total | Validations | Corrections asked | Escalations |
 |---|---|---|---|---|---|---|---|---|
-| | | | | | | | | |
+| #314 | L, new skill with script and hook | | | | | | | |
+| #315 | M, hook; conversation on Fable | | | | | | | |
+| #316, or the third routed issue of any project if it comes first | | | | | | | | |
