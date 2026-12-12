@@ -87,7 +87,10 @@ GUESS_SIGNALS = re.compile(
 # Only explicit waivers silence it. Unlike backlog-rite.py this does NOT skip slash commands:
 # a correction typed inside a slash command still deserves the reminder.
 SKIP = re.compile(
-    r"(de\s+cabe[çc]a|sem\s+pesquisar|n[ãa]o\s+precisa\s+(pesquisar|verificar|checar)|"
+    # A task notice or a subagent's report is delivered as a prompt; nobody is catching a guess in it.
+    r"(^\s*(?:<system-reminder>\s*)?(?:<task-notification>|\[SYSTEM NOTIFICATION"
+    r"|Another Claude session sent a message:\s*<agent-message\b)|"
+    r"de\s+cabe[çc]a|sem\s+pesquisar|n[ãa]o\s+precisa\s+(pesquisar|verificar|checar)|"
     r"pode\s+chutar|chuta\s+mesmo|"
     r"from\s+memory\s+is\s+fine|no\s+need\s+to\s+(research|check|verify)|"
     r"(a\s+)?guess\s+is\s+(ok|fine)|just\s+guess)",
@@ -148,6 +151,14 @@ def selftest() -> int:
         ("waiver 'from memory is fine' is silent", False,
          {"prompt": "from memory is fine, where did you see that?"}),
         ("implementation request is silent", False, {"prompt": "implementa o endpoint"}),
+        ("a subagent's report handed back is silent", False,
+         {"prompt": "Another Claude session sent a message:\n<agent-message from=\"a1\">\nyou invented "
+                    "that flag\n</agent-message>"}),
+        ("background task notice is silent", False,
+         {"prompt": "<task-notification>\n<summary>Agent \"Check the flag\" finished: that flag does not "
+                    "exist</summary>\n</task-notification>"}),
+        ("a correction that quotes a task notice still fires", True,
+         {"prompt": "de onde tirou isso? <task-notification> flag ok"}),
         ("neutral question is silent", False, {"prompt": "o que é um hook?"}),
         ("empty prompt is silent", False, {"prompt": ""}),
         ("payload without prompt is silent", False, {}),

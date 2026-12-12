@@ -105,9 +105,12 @@ CHANGE_SIGNALS = re.compile(
     re.IGNORECASE,
 )
 
-# Prompts already inside the rite, or explicitly opting out of it.
+# Prompts already inside the rite, explicitly opting out of it, or written by the harness: a
+# background task's notice is delivered as a prompt, nobody asked for a change in it.
 SKIP = re.compile(
     r"(^\s*/[a-z-]+"
+    r"|^\s*(?:<system-reminder>\s*)?(?:<task-notification>|\[SYSTEM NOTIFICATION"
+    r"|Another Claude session sent a message:\s*<agent-message\b)"
     r"|sem\s+backlog|pula\s+o\s+rito|fora\s+do\s+rito|n[ãa]o\s+precisa\s+de\s+issue"
     r"|skip\s+the\s+(rite|backlog)|no\s+issue\s+needed)",
     re.IGNORECASE,
@@ -329,6 +332,21 @@ def selftest() -> int:
              {"prompt": "/execute-backlog 12 implementa o endpoint", "cwd": with_rite}, None),
             ("waiver 'sem backlog' is silent", False,
              {"prompt": "faz isso sem backlog, corrige o typo", "cwd": with_rite}, None),
+            ("background task notice is silent", False,
+             {"prompt": "<task-notification>\n<summary>Agent \"Fix the build\" failed: API error"
+                        "</summary>\n</task-notification>", "cwd": with_rite}, None),
+            ("background task notice with the harness banner is silent", False,
+             {"prompt": "[SYSTEM NOTIFICATION - NOT USER INPUT]\n<task-notification>\n<summary>"
+                        "Background command \"Update deps\" failed</summary>", "cwd": with_rite}, None),
+            ("a subagent's report handed back is silent", False,
+             {"prompt": "Another Claude session sent a message:\n<agent-message from=\"a1\">\nfixed "
+                        "the endpoint\n</agent-message>", "cwd": with_rite}, None),
+            # A message from another session can carry a real request, so it is not a report.
+            ("a message from another session still fires", True,
+             {"prompt": "Another Claude session sent a message:\n<cross-session-message from=\"b\">\n"
+                        "corrige o endpoint\n</cross-session-message>", "cwd": with_rite}, True),
+            ("a request that quotes a task notice still fires", True,
+             {"prompt": "corrige isto: <task-notification> build failed", "cwd": with_rite}, True),
             ("neutral question is silent", False,
              {"prompt": "o que é um hook?", "cwd": with_rite}, None),
             ("empty prompt is silent", False, {"prompt": "", "cwd": with_rite}, None),
