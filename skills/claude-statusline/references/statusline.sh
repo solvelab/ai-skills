@@ -180,9 +180,10 @@ BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD
 # branch in the footer causes real mistakes, a file counter two seconds behind does not.
 #
 # EPOCHSECONDS is a bash 5 builtin: `date +%s` would fork a process, which is part of the saving.
+# Older bash (macOS ships 3.2) falls back to date: a constant 0 there would never expire the cache.
 STAGED=0; MODIFIED=0; CACHED=""
 git_cache="${HOME}/.claude/statusline-usage/${SESSION_ID:-nosession}.git"
-NOW=${EPOCHSECONDS:-0}
+NOW=${EPOCHSECONDS:-$(date +%s)}
 if [ -r "$git_cache" ]; then
   IFS=$'\x1f' read -r C_AT C_DIR C_STAGED C_MODIFIED < "$git_cache" 2>/dev/null || true
   case "${C_AT:-}${C_STAGED:-}${C_MODIFIED:-}" in

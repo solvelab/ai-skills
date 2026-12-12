@@ -107,8 +107,10 @@ Verify both branches deliberately, and know what passing looks like in each:
 | `emulateMedia({ reducedMotion: 'no-preference' })` | sampling `background-position-x` over a cycle returns several **distinct** values, every one an integer multiple of the frame width |
 | `emulateMedia({ reducedMotion: 'reduce' })` | `background-position-x` stays at `0px` across every sample, and the pose on screen is frame 0 |
 
-The trap this catches: headless Chromium reports `reduce` by default, so a measurement taken
-without setting the media explicitly is measuring the reduced path while appearing to measure the
+The trap this catches: the headless default is not dependable. Headless Chromium was observed
+reporting `reduce` on 2026-09-19 and 2026-09-20, and reported `no-preference` on 2026-12-12 (Chrome
+for Testing 151 and 159, over raw CDP and through `playwright-core` 1.66). A measurement taken
+without setting the media explicitly may be measuring the reduced path while appearing to measure the
 normal one — and the normal path's check above would return a single repeated value, which is
 exactly what the reduced branch is supposed to return. Without the two rows, one observation
 satisfies both.

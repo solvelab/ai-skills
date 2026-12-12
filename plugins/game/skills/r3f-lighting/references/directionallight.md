@@ -11,7 +11,7 @@ import { Canvas } from '@react-three/fiber'
 
 function Scene() {
   return (
-    <Canvas shadows>
+    <Canvas shadows="percentage">
       {/* Ambient fill */}
       <ambientLight intensity={0.5} />
 

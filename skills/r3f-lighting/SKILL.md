@@ -7,7 +7,7 @@ description: >-
   environment-lighting task. Loading HDR/texture files is covered in r3f-assets.
 metadata:
   author: solvelab
-  version: 1.2.1
+  version: 1.2.2
   category: game
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.

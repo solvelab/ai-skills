@@ -11,7 +11,7 @@ Part of the `r3f-lighting` skill. Conventions, version pin and topic index: [../
 ```tsx
 // excerpt — not a complete module; see the surrounding section for context
 <Canvas
-  shadows  // or shadows="basic" | "percentage" | "variance"
+  shadows="percentage"  // or "basic" | "variance"
 >
 ```
 
@@ -22,11 +22,8 @@ Part of the `r3f-lighting` skill. Conventions, version pin and topic index: [../
 // Basic shadows (fastest, hard edges)
 <Canvas shadows="basic">
 
-// PCF shadows (default, filtered)
-<Canvas shadows>
-
-// "soft" maps to PCFSoftShadowMap, deprecated in three r182: it logs a warning and renders PCF.
-// <Canvas shadows> logs it too; "percentage" gives the same result without the warning
+// PCF shadows (filtered). A bare `shadows` and "soft" ask for PCFSoftShadowMap, deprecated in three
+// r182: both render the same as this one and log a warning
 <Canvas shadows="percentage">
 
 // VSM shadows (variance shadow map)
@@ -255,7 +252,7 @@ Enable PCF soft shadows globally.
 ```tsx
 import { SoftShadows } from '@react-three/drei'
 
-<Canvas shadows>
+<Canvas shadows="percentage">
   <SoftShadows
     size={25}
     samples={10}
@@ -271,7 +268,7 @@ Bake shadows for static scenes.
 ```tsx
 import { BakeShadows } from '@react-three/drei'
 
-<Canvas shadows>
+<Canvas shadows="percentage">
   <BakeShadows />  {/* Bakes shadows once on mount */}
 </Canvas>
 ```
