@@ -123,7 +123,7 @@ it can discover there (tests/lint/build/typecheck).
    exercised end to end**, through the path its user takes, because that is what the sweep will ask
    for later. In a repo with a spec rite, also the change id, the capabilities its delta touches and
    the strict-validation output line. Where a binding from tier to model exists, also the slice
-   table, which the user may change (`references/execution-flow.md`, *Dispatch by tier*). **Wait for
+   table — tier, model, effort and reason on every row — which the user may change (`references/execution-flow.md`, *Dispatch by tier*). **Wait for
    approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
