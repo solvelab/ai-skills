@@ -506,7 +506,7 @@ def uncommitted_diff(root: str, max_lines: int, deadline: float, env=None,
 def gating_findings(check, root: str, lines: list) -> list:
     """The findings the check is sure of, minus vendored paths (diff mode does not filter them)."""
     allow = check.load_allowlist(Path(root))
-    findings = check.scan_diff(iter(line + "\n" for line in lines), allow, None)
+    findings = check.scan_diff(iter(line + "\n" for line in lines), allow, None, root=Path(root))
     return [f for f in findings
             if not getattr(f, "advisory", False) and not check.is_vendored(Path(f.path))]
 
