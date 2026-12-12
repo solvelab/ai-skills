@@ -46,7 +46,8 @@
 - [x] 2.1 `r3f-animation`, `r3f-assets`, `r3f-fundamentals`, `r3f-geometry` e `r3f-interaction`: exemplos e afirmação
 - [x] 2.2 `r3f-lighting`, `r3f-materials`, `r3f-physics`, `r3f-postprocessing` e `r3f-shaders`: exemplos e afirmação
 - [x] 2.3 `state-management-performance.md`: hook chamado fora de componente, achado ao montar
-- [x] 2.4 Wrappers regenerados com `generate.sh`
+- [x] 2.4 `README.md`: a mesma afirmação de typecheck na seção das skills de R3F
+- [x] 2.5 Wrappers regenerados com `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -122,6 +123,6 @@
 
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
-      README não descreve esses exemplos; nada a mudar.
+      `README.md`: a seção das skills de R3F repetia a afirmação de typecheck e as versões antigas; corrigida.
 
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
