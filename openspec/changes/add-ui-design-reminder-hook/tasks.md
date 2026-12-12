@@ -12,20 +12,38 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `83a9b90`: `claude/global/hooks/verify-rite.py`, `claude/global/hooks/board-rite.py`,
+      `README.md` (seção dos hooks), `.github/workflows/ci.yml` e `skills/agent-delegation/SKILL.md`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Payload real de uma sessão `claude -p` (Claude Code 2.1.318), gravado por um hook de teste:
+      ```
+      PreToolUse tool_name=Skill tool_input={"skill": "ai-skills-frontend:ui-design"} session_id=3e56dc06-...
+      PreToolUse tool_name=Write tool_input.file_path=/.../proj/src/Hello.tsx session_id=3e56dc06-...
+      ```
+      Nenhum evento da sessão trouxe a lista de skills disponíveis; daí a leitura de `enabledPlugins`.
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      - A amostra é pequena: 6 sessões, num só projeto e num só modelo.
+      - O campo `agent_id` no evento de um subagente não foi observado em sessão real; sem ele, o subagente conta junto da sessão.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Nenhum acompanhamento necessário.
 
 ## 2. Hook
 
-- [ ] 2.1 `claude/global/hooks/ui-design-reminder.py`, com `--selftest`
-- [ ] 2.2 README: ligação, comportamento e limites
-- [ ] 2.3 CI: passo do selftest
+- [x] 2.1 `claude/global/hooks/ui-design-reminder.py`, com `--selftest`
+- [x] 2.2 README: ligação, comportamento e limites
+- [x] 2.3 CI: passo do selftest
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -47,27 +65,43 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Sessões novas no Opus 5.5, cada uma numa cópia limpa do painel, com o plugin ligado pelo `.claude/settings.json` do
+      projeto e o hook ligado como o README descreve:
+      ```
+      "Coloca no panel/ um filtro por data na lista de treinos"  com hook: 2/2 carregaram   sem hook: 0/1
+      "dá pra apagar várias chaves de uma vez? Implementa isso"  com hook: 1/1              sem hook: 0/1
+      "Let people invite a teammate by email ..."                com hook: nenhuma tela escrita, nenhum lembrete
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Sessões que escreveram tela: 3/3 carregaram a skill com o hook, 0/2 sem ele.
+      - Depois de carregar, 2 das 3 voltaram a editar a tela; a outra já a tinha escrito e seguiu para os testes.
+      - Selftest: 48 decisões. Sete defeitos plantados no hook, sete acusados.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      Nenhum defeito escapou. O pedido do convite não gerou tela, porque o painel não tem usuários; não mede o hook.
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -77,8 +111,14 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Nenhuma skill mudou; o catálogo segue com 41.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `README.md` descreve o hook, a ligação e os limites.
+
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
