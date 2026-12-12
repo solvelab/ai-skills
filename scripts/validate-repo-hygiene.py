@@ -301,7 +301,7 @@ def selftest() -> int:
     for label, inject in DEFECTS:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td) / "repo"
-            shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "node_modules"))
             subprocess.run(["git", "-C", str(tmp), "init", "-q"], check=True, capture_output=True)
             subprocess.run(["git", "-C", str(tmp), "add", "-A"], check=True, capture_output=True)
             inject(tmp)

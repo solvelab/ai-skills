@@ -1,0 +1,27 @@
+{
+  "name": "tsx-check",
+  "private": true,
+  "description": "Pinned dependencies scripts/check-tsx-blocks.py type-checks the skills' tsx blocks against.",
+  "dependencies": {
+    "@react-spring/three": "10.1.2",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "3.2.2",
+    "@react-three/rapier": "2.2.0",
+    "@react-three/rapier-addons": "5.0.0",
+    "@types/lodash": "4.17.28",
+    "@types/react": "19.3.3",
+    "@types/three": "0.187.0",
+    "@use-gesture/react": "10.3.1",
+    "leva": "0.10.1",
+    "lodash": "4.18.1",
+    "postprocessing": "6.39.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-error-boundary": "6.1.7",
+    "three": "0.187.0",
+    "three-stdlib": "2.36.1",
+    "typescript": "7.0.2",
+    "zustand": "5.1.0"
+  }
+}
