@@ -116,6 +116,11 @@ def get_json(relative_key: str, fallback: Optional[Any] = None) -> Any:
         logger.warning("consul_unreachable", key=full_key, err=str(exc))
         _fail_cache[full_key] = (time.monotonic(), fallback)
         return fallback
+    except (ValueError, LookupError, TypeError, AttributeError) as exc:
+        # 200 with a body that is not a KV answer (a proxy's HTML page, a non-UTF-8 value). Also a
+        # FAST answer, so no negative cache — but it must not break the "never raises" contract.
+        logger.warning("consul_bad_payload", key=full_key, err_type=type(exc).__name__)
+        return fallback
 
 
 def put_json(relative_key: str, value: Any) -> bool:

@@ -100,12 +100,14 @@ Content-Type: application/json
 
 [[[[[[[[[[ … ]]]]]]]]]]     # 1000 levels — about 2 KB on the wire
 ```
-Measured on the same stock service, re-run 2026-09-05 on `fastapi 0.141.1` / `pydantic 2.13.4`:
-**400** `{"detail":"There was an error parsing the body"}` from 990 levels up to 10 000, closed or
-unclosed — FastAPI's body parser catches the `RecursionError`, and the **500** this catalog published
-earlier did not reproduce. The request still costs a full recursion stack per call, so the depth
-guard from `python-rest-api` ("Request limits") stays worth registering. Test at 1k and 10k levels —
-200 levels still returns 422, so a shallow probe misses it entirely.
+Measured on the same stock service, 2026-12-12, `fastapi 0.141.1` and `0.168.0` — the result depends
+on the **Python** version, not on the FastAPI one. On 3.12 and 3.14, 1000 closed levels against a
+model or `dict` body return **500**: the parser accepts them and the stock 422 handler overflows
+echoing the input back. On 3.11 the parser gives up first and FastAPI answers **400**
+`{"detail":"There was an error parsing the body"}`; 3.12 does the same from 10 000 levels, 3.14 only
+from 100 000. Register the depth guard from `python-rest-api` ("Request limits"). Close the brackets
+(unclosed ones are a plain 422) and test at 1k and 10k levels — 200 levels still returns 422, so a
+shallow probe misses it entirely.
 
 ## 8. Malformed / truncated JSON
 
@@ -135,8 +137,8 @@ Content-Type: text/plain
 
 { "email": "a@b.com", "age": 30 }
 ```
-Expect: **415 Unsupported Media Type** (or 400). Missing Content-Type on a body
-request → also 400/415.
+Expect: a **4xx** — **422** on the FastAPI baseline, 415 (or 400) on stacks that enforce the media
+type. Missing Content-Type on a body request → same.
 
 ## 11. Wrong HTTP method
 
