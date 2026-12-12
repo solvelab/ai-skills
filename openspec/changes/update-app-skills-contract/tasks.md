@@ -80,7 +80,7 @@
 
       - Cliente contra API: 21/21.
       - Índice: 2/2 bancos. Antes, o SQLite recusava a reabertura e o Postgres aceitava duas sessões do mesmo jogador.
-      - `clamp_num`: 7/7 entradas ruins devolvem o padrão e 3/3 números válidos são limitados; antes, quatro das sete falhavam.
+      - `clamp_num`: 7/7 entradas ruins devolvem o padrão e 3/3 números válidos são limitados; antes, cinco das sete davam outro valor ou lançavam.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
