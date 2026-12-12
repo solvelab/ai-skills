@@ -10,11 +10,12 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 # FiveM fallback & resilience (Lua adaptation)
 
 > **Verified against**: `Lua 5.4.8` · `citizenfx/fivem` at commit `6fd665a3` (2026-09-02) ·
-> `citizenfx/natives` at `7263f211` (2026-08-17). Probed on 2026-09-05: all 5 fenced Lua blocks in
-> this skill and its reference parse under `luac -p`; the 6 runtime functions and natives named
-> here (`PerformHttpRequest`, `GetConvar`, `GetGameTimer`, `CreateThread`, `Wait`,
-> `RegisterNUICallback`) resolve in `ext/native-decls/`,
-> `data/shared/citizen/scripting/lua/scheduler.lua` or `natives/MISC/`. Not probed: no FXServer
+> `citizenfx/natives` at `7263f211` (2026-08-17). Probed on 2026-12-12: all 6 fenced Lua blocks in
+> this skill and its reference load on Lua 5.4; the HTTP client and the NUI round trip ran over a stub
+> of the runtime (no answer, 5xx, 4xx, lost answer). Probed on 2026-09-05: `PerformHttpRequest`,
+> `GetConvar`, `GetGameTimer`, `CreateThread`, `Wait` and `RegisterNUICallback` resolve in
+> `ext/native-decls/`, `data/shared/citizen/scripting/lua/scheduler.lua` or `natives/MISC/`. Not
+> probed: no FXServer
 > build ran this code, and no backend was called from a resource — the retry and negative-cache
 > behaviour was observed on the DriveZone servers and carries no artifact number here.
 
@@ -78,20 +79,52 @@ itself retries multiplies out to minutes of boot with no upper bound anyone wrot
 A NUI callback that triggers a backend call must tell the UI when it fails — otherwise the panel shows
 stale state with no error. Don't leave the callback hanging; send an explicit error back.
 
+`RegisterNUICallback` exists only on the client, while `PerformHttpRequest` and the bridge's server
+exports exist only on the server, and a client callback has no player `source`. The call crosses a
+net event in both directions:
+
 ```lua
+-- client
+local pending, nextId = {}, 0
+
+local function finish(id, result)
+  local cb = pending[id]
+  if not cb then return end                          -- already answered or timed out
+  pending[id] = nil
+  cb(result)
+end
+
 RegisterNUICallback("buy", function(data, cb)
-  local ok, res = SafeCall(function() return exports["rest-api"]:Buy(source, data) end, nil)
+  nextId = nextId + 1
+  local id = nextId
+  pending[id] = cb
+  TriggerServerEvent("shop:buy", id, data)
+  SetTimeout(10000, function()                       -- no answer: UI can show a retry, not freeze
+    finish(id, { ok = false, error = "unavailable" })
+  end)
+end)
+
+RegisterNetEvent("shop:buy:result", finish)
+```
+
+```lua
+-- server
+RegisterNetEvent("shop:buy", function(id, data)
+  local src = source                                 -- capture before the backend call yields
+  -- validate `data` here: it comes from the client (see fivem-lua)
+  local ok, res = SafeCall(function() return exports["rest-api"]:Buy(src, data) end, nil)
   if not ok or type(res) ~= "table" or res.code ~= "OK" then
-    cb({ ok = false, error = "unavailable" })       -- UI can show a retry, not freeze
+    TriggerClientEvent("shop:buy:result", src, id, { ok = false, error = "unavailable" })
     return
   end
-  cb({ ok = true, data = res.data })
+  TriggerClientEvent("shop:buy:result", src, id, { ok = true, data = res.data })
 end)
 ```
 
-## Shared HTTP client (retry only on 5xx)
+## Shared HTTP client (retry only on 5xx or no response)
 
-All Lua→backend traffic goes through ONE shared wrapper: bounded retry **only on 5xx** — a 4xx is an
+All Lua→backend traffic goes through ONE shared wrapper: bounded retry **only on 5xx or status
+`0`** (how FXServer reports a refused connection, a DNS failure or its 5 s timeout) — a 4xx is an
 answer, not a transport failure (same doctrine as the 404 negative-cache exception) — service-token
 header injected without overwriting the caller's, and a loud-fail placeholder hostname so misconfig
 breaks visibly instead of silently hitting localhost. Production-extracted implementation:

@@ -46,7 +46,8 @@ blocks = random rotation; one block = deterministic.
 
 ## What lives elsewhere
 
-- AI traffic, CSP requirements, plugins, log level → `extra_cfg.yml` (AssettoServer-only file).
+- AI traffic, CSP requirements, plugins → `extra_cfg.yml` (AssettoServer-only file). Log level is the
+  `--verbose` command-line flag, not a config key.
 - Per-slot car/skin/AI assignment → `entry_list.ini` (see entry-list-skeleton.md).
 - The stock `acServer` ignores `extra_cfg.yml`; AssettoServer reads all three. Keep the trio
   consistent — the validator (`validate-config.sh`) cross-checks them before boot.

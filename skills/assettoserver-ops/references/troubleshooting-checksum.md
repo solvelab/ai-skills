@@ -14,7 +14,7 @@ the player installed exactly that — most "server bugs" are content drift on th
 | AI spline error / traffic won't start | lane file from a different variant (the classic: `_ptb` spline on the stable track) | — | validate `tracks/<track>/ai/fast_lane.aip` matches the track variant; `audit-traffic-support.sh <layout>` |
 | `Car "<id>" is missing.` | car not installed or folder nested one level too deep | install `content/cars/<id>/`; check for nesting | `validate-config.sh` |
 | join fails / slot doesn't resolve | missing skin folder | install the exact `skins/<skin_id>/` dirs | `validate-config.sh`, `diagnose-server.sh` |
-| connects but visuals/traffic wrong or missing | CSP missing/incompatible on the client | install/upgrade CSP compatible with the shared content; restart Content Manager | confirm `CSP.Enabled` and required version in `extra_cfg.yml` |
+| connects but visuals/traffic wrong or missing | CSP missing/incompatible on the client | install/upgrade CSP compatible with the shared content; restart Content Manager | confirm `MinimumCSPVersion` in `extra_cfg.yml` (build number, e.g. `1937` = 0.1.77) |
 | server absent from Content Manager list | lobby disabled (`REGISTER_TO_LOBBY=0`), CM filter, firewall | connect direct via `HOST:9600`; test `curl http://HOST:8081` | confirm 9600/tcp, 9600/udp, 8081/tcp are published (WSL2: portproxy + firewall) |
 | connect timeout | network/firewall, wrong port, server down | test `:8081` over HTTP; confirm host/port | `drivezone-healthcheck.sh`, `check-runtime-logs.sh` |
 | kicked/disconnected mid-session | content divergence, network, session reset | — | `check-runtime-logs.sh`, `diagnose-server.sh` |

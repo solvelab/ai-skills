@@ -3,8 +3,9 @@
 Battle-tested wrapper for every Lua→backend call (extracted from a ~65-resource production server;
 names generalized). Design points, each earned by a real incident:
 
-- **Retry ONLY on 5xx, bounded (10×)** — a 4xx is an *answer* (validation, auth, not-found), not a
-  transport failure; retrying it just repeats the rejection. Same doctrine as the negative-cache
+- **Retry ONLY on 5xx or status 0, bounded (10×)** — FXServer reports a request that got no response
+  (refused, DNS, its hardcoded 5 s timeout) as status `0`, not as a 5xx. A 4xx is an *answer*
+  (validation, auth, not-found), not a transport failure; retrying it just repeats the rejection. Same doctrine as the negative-cache
   rule in the skill: only the path that indicates a *server/transport* fault retries.
 - **Blocking via promise + `Citizen.Await`** — callers get a plain return value; no callback
   pyramids in 30+ consumer modules.
@@ -13,6 +14,8 @@ names generalized). Design points, each earned by a real incident:
   set by the entrypoint are the only channel for env config.)
 - **Loud-fail placeholder host** — defaulting the hostname to `__BACKEND_HOSTNAME_UNSET__` makes a
   misconfigured boot fail with an obvious bad-host error instead of silently calling localhost.
+- **Error body comes from the 4th callback argument** — for any status >= 400 FXServer passes `nil` as
+  the body and puts `HTTP <code>: <body>` in `errorData`; without reading it every 4xx decodes to `nil`.
 - **`filterError`** — normalizes error payloads (anything carrying `statusCode`) to `{}` so
   consumers can do shape-checks without spreading nil-guards.
 
@@ -29,6 +32,11 @@ HttpRequest.api_prefix = GetConvar("backend_api_prefix", "/api/v1")
 -- can verify the caller is the authorized game server, not a forged client.
 HttpRequest.service_token = GetConvar("backend_service_token", "")
 
+-- 0 = no response at all; >= 500 = server fault. Everything else is an answer.
+local function isTransportFailure(code)
+  return code == 0 or code >= 500
+end
+
 function HttpRequest:call(source, headers, path, method, payload)
   headers = headers or {}
   -- Inject the service token (if configured) without overwriting a caller-set header.
@@ -42,18 +50,20 @@ function HttpRequest:call(source, headers, path, method, payload)
   while countRequest < repeatRequest do
     countRequest = countRequest + 1
     local prom = promise.new()
-    PerformHttpRequest(fullPath, function(resultCode, resultData, resultHeaders)
+    PerformHttpRequest(fullPath, function(resultCode, resultData, resultHeaders, errorData)
+      local body = resultData or (errorData and errorData:match("^HTTP %d+: (.*)$"))
       prom:resolve({
         resultCode = resultCode,
-        resultData = json.decode(resultData),
+        resultData = json.decode(body),
         resultHeaders = resultHeaders,
       })
     end, method, json.encode(payload), headers)
     local result = Citizen.Await(prom)
 
     resultRequest = HttpRequest:validateResponse(source, result, payload, fullPath, method, countRequest)
-    -- 4xx/2xx = an ANSWER → stop. Only 5xx (server fault) retries.
-    if resultRequest == nil or resultRequest.resultCode == nil or resultRequest.resultCode < 500 then
+    -- 4xx/2xx = an ANSWER → stop. Only 5xx (server fault) and 0 (no response) retry.
+    if resultRequest == nil or resultRequest.resultCode == nil
+      or not isTransportFailure(resultRequest.resultCode) then
       break
     end
   end
@@ -63,7 +73,7 @@ end
 function HttpRequest:validateResponse(sessionId, result, payload, path, method, countRequest)
   local log = ("StatusCode: %s | path: %s | method: %s | attempt %d"):format(
     tostring(result.resultCode), tostring(path), tostring(method), countRequest)
-  if result.resultCode >= 500 then
+  if isTransportFailure(result.resultCode) then
     print("[http-client][ERROR] " .. log)
     return result                       -- keep the wrapper shape → loop retries
   end

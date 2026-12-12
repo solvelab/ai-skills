@@ -39,10 +39,11 @@ deploy plus a human driving session to observe it.
   flows (login). Cosmetic overlays MUST ship `["REQUIRED"] = 0`: a client without them just doesn't
   see the overlay.
 - Server config reaches the script through `ac.configValues({ key = default, ... })`. Decimals
-  cross this boundary as strings — the C# side must format them with InvariantCulture or a pt-BR
-  host silently turns `0.7` into `"0,7"` and the script falls back to its Lua defaults with **no
-  symptom** (see `assettoserver-plugin`). Keep Lua defaults equal to the C# defaults so a missing
-  config degrades gracefully — but know that this same choice hides delivery failures.
+  cross this boundary as strings — the C# side formats them with InvariantCulture, because `"0,7"`
+  makes the script fall back to its Lua defaults with **no symptom** (the stock server runs with
+  `InvariantGlobalization`, so this bites other hosts; see `assettoserver-plugin`). Keep Lua
+  defaults equal to the C# defaults so a missing config degrades gracefully — but know that this same
+  choice hides delivery failures.
 - Each script is an **isolated Lua state**: no shared globals, no runtime negotiation between
   overlays. Anything two scripts must agree on (layout offsets, packet layouts) is agreed by
   convention and documented on both sides.
@@ -64,10 +65,10 @@ grep -nE "function ui\.drawRectFilled" ".../ac_online_script/lib.lua"
 Read the signature and its doc comment before using any `ui.*` / `ac.*` function. The doc comments
 carry the load-bearing details (default args, corner flags, URL support, one-shot audio semantics).
 
-**The `withoutIO` myth.** The SDK's `rules.json` marks `withoutIO: true` only for
-`ac_track_script`, `ac_car_cphys` and `ac_car_scriptable_display` — NOT for online scripts. A
-server-served online script measurably has `web.*` (get/post/request/socket/loadRemoteAssets) and
-`io.*`. Route identity/credential traffic through the server plugin anyway — **by decision**
+**What `withoutIO` does not mean.** The public SDK does set `ctx.flags.withoutIO = true` for online
+scripts (`ac_online_script.lua:3` at `7cf60f5a`), and the `common/secure.lua` it loads reduces
+`io.open` to reading allowed files. It is not a network ban: a server-served online script measurably
+has `web.*` (get/post/request/socket/loadRemoteAssets). Route identity/credential traffic through the server plugin anyway — **by decision**
 (server-authoritative identity from the connection, credentials never handled client-side) — and
 write that reason in the comment. A false "the API doesn't exist" claim misleads the next reader
 into bad architecture the day they discover it does.

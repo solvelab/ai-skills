@@ -8,7 +8,7 @@ the **host's instantiation path**, not just your logic.
 ## Scenarios
 
 - **Forbidden-construct inspection (Mono.Cecil on the PUBLISHED DLL)**: maintain the list of
-  constructs the host runtime cannot handle and assert their absence by reading the shipped
+  constructs the host runtime cannot handle, or that the project bans, and assert their absence by reading the shipped
   assembly, not the sources:
 
   ```csharp
@@ -19,10 +19,13 @@ the **host's instantiation path**, not just your logic.
   Assert.DoesNotContain("System.IServiceProvider Qmmands.CommandContext::get_Services()", calls);
   ```
 
-  Known examples from a production AssettoServer plugin: `CommandContext.get_Services()` (crashes
-  at command time), non-parameterless command-module constructors (host instantiates by
-  reflection, DI never runs), and — **only for a host on `net8.0`** (`AssettoServer v0.0.54`) —
-  `System.Threading.Lock` type references, checked via `GetTypeReferences()`. An assert whose
+  Keep the two kinds apart, because only one is a fact about the host. **House rules** of a
+  production AssettoServer plugin, which reported a crash without a recorded cause:
+  `CommandContext.get_Services()` and command-module constructors with parameters. The host supports
+  both — `Qmmands 5.0.2` fills constructor parameters from the context's provider
+  (`assettoserver-plugin`) — so assert them only in a project that keeps the rule. **Host limit**,
+  and **only for a host on `net8.0`** (`AssettoServer v0.0.54`): `System.Threading.Lock` type
+  references, checked via `GetTypeReferences()`. An assert whose
   reason is "the type is missing in the host runtime" carries the TFM it holds for and reads the
   detected TFM before firing: on `v0.0.55-pre25` (`net9.0`) the type exists and a plugin using it
   loaded (`assettoserver-plugin`, block and forbidden-constructs table, 2026-09-05). Every new
@@ -31,7 +34,8 @@ the **host's instantiation path**, not just your logic.
   `.runtimeconfig.json`); no host assemblies were copied into the plugin output.
 - **Host-instantiation test**: drive the plugin through the host's real reflection path (e.g. a
   real `Qmmands.CommandService` + `AddModules(assembly)` + `ExecuteAsync(...)` against a fake
-  context) — proving constructors, attributes and reply plumbing survive outside DI.
+  context) — proving constructors, attributes and reply plumbing survive the host's path. Give the
+  context the same provider the host passes: with a null one, every injected command fails.
 - **Version-contract check**: the plugin was compiled against the upstream source tag matching the
   runtime release that will load it (build fails hard when the checkout is missing/wrong).
 

@@ -14,7 +14,7 @@ description: >-
   (different Lua contexts and permissions), or for FiveM Lua (that is fivem-lua).
 metadata:
   author: solvelab
-  version: 1.2.0
+  version: 1.2.1
   category: assettoserver
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
