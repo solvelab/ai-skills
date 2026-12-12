@@ -9,12 +9,13 @@ alwaysApply: false
 
 > **Verified against**: `openspec 1.6.0` (`@fission-ai/openspec`). Probed on 2026-09-05: every
 > subcommand this skill prescribes exists (`validate`, `list`, `spec list --long`, `update`,
-> `archive`, `instructions`, `skill`, `new change`, `init`, `status`, `templates`) and `--strict`,
+> `archive`, `instructions`, `new change`, `init`, `status`, `templates`) and `--strict`,
 > `--all`, `--type`, `--no-interactive`, `--long` are in `--help`; `openspec validate <id>
 > --strict` reported a change whose `tasks.md` carries no mandatory group as valid, so the CLI
 > checks delta format only. **Disclosed**: `openspec spec list` prints a deprecation warning on
 > 1.6.0 — "Prefer verb-first commands (e.g., `openspec show`, `openspec validate --specs`)"; the
-> noun-first form still works and stays here until this pin moves.
+> noun-first form still works and stays here until this pin moves. Probed on 2026-12-12 against
+> `openspec 2.4.0` only for the section *On OpenSpec 2.x*; everything else keeps the 1.6.0 pin.
 
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) structures a change as a validated proposal before
 any code: **explore → propose → validate → apply → archive**. Specs are the source of truth; changes
@@ -32,9 +33,9 @@ are deltas against them.
   change), do not invent a new requirement to satisfy the tool — express the change as
   `## MODIFIED Requirements` on the requirement it refines, restating it in full with its scenarios.
   A near-duplicate `## ADDED` requirement is the wrong answer: it splits the doctrine.
-  - Probed on CLI **1.6.0**: the validator's own error message suggests setting `skip_specs: true` in
-    the change's `.openspec.yaml` for a change that touches no specs. **It has no effect** — neither
-    `skip_specs` nor `skipSpecs` suppresses the error. Treat the delta as mandatory.
+  - From CLI **1.7.0** on, `skip_specs: true` in the change's `.openspec.yaml` lets a change that
+    touches no specs validate with zero deltas. On **1.6.0** the key has no effect: treat the delta
+    as mandatory there.
 - Validate: `openspec validate <change-id> --strict` — fix until it passes.
 - **Do not start implementation until the proposal is approved.**
 
@@ -118,7 +119,7 @@ fork does: `openspec-drivezone`, *The hard gate*).
 
 ```
 openspec/
-  project.md                # project conventions the AI must follow
+  config.yaml               # schema + project context and rules (project.md is the pre-1.0 form)
   specs/<capability>/spec.md      # current truth (updated only at archive)
   changes/<change-id>/            # active proposal
     proposal.md  design.md  tasks.md  specs/<capability>/spec.md
@@ -132,6 +133,24 @@ openspec/
 - Never edit generated `/opsx` skills or `schema.yaml` by hand; they change via the CLI
   (`openspec update`) or a deliberate fork.
 - Current specs live in `openspec/specs/`; `archive/` is history and the base for future deltas.
+
+## On OpenSpec 2.x
+
+Probed with 2.4.0 on 2026-12-12; the lifecycle, the file formats and the forked-schema commands are
+the same. What changes:
+
+- **No `/opsx:*` commands.** Each is a skill: `/openspec-explore`, `/openspec-propose`,
+  `/openspec-apply-change`, `/openspec-archive-change`. `openspec update` deletes the old command
+  files it generated.
+- **`--strict` fails on more** — a requirement text over 500 characters (since 1.14.1), a Purpose
+  still holding the text `archive` writes for a new capability, a Scenario with no WHEN/GIVEN or no
+  THEN, a `tasks.md` with list items and no checkbox. All are warnings without `--strict`.
+- **`init` installs skills globally** in a new project; `--scope project` keeps them in the repo.
+- **It ships its own skill named `openspec`** (since 2.2.0). `init` and `update` replace a directory
+  of that name in `.claude/skills/` or in a top-level `skills/` without asking. **Never run either
+  one with 2.x in a repository that keeps its own `openspec` skill** — the `solvelab/ai-skills`
+  catalog is one, and its rite gate refuses 2.x. Anywhere else, run `openspec update --dry-run`
+  first and look for a `delete` on a skill you own.
 
 ## See also
 

@@ -231,8 +231,8 @@ jobs:
       - name: Rite evidence self-test (the gate is itself gated)
         run: python3 scripts/validate-rite-evidence.py --selftest
 
-      - name: Spec-rite self-test (the gate is itself gated)
-        run: python3 scripts/validate-spec-rite.py --selftest
+      - name: Rite gate self-test (version guard + spec-rite; the gate is itself gated)
+        run: bash scripts/validate-rite.sh --selftest
 
       - name: Skill version gate (an edited skill moves its metadata.version, or the body waives it)
         # README.md promises that a skill's metadata.version moves when the skill changes; until

@@ -1062,7 +1062,7 @@ python3 scripts/scan-secrets.py --history    # audit: what the published history
 ### Per-machine setup
 
 ```bash
-npm install -g @fission-ai/openspec   # CLI (>= 1.6.0)
+npm install -g @fission-ai/openspec@1.6.0   # the version the rite gate was measured with
 openspec init --tools claude          # generates the /opsx commands into .claude/ (not tracked; ignore it per machine)
 ```
 
@@ -1070,6 +1070,10 @@ openspec init --tools claude          # generates the /opsx commands into .claud
 > `.claude/skills/`. They are not part of the catalog; the repo `.gitignore` excludes `.claude/` so
 > `git add -A` never commits them. That is why `npx skills add ./ --list` in a maintainer checkout
 > finds 42 skills against the 36 that `git archive HEAD` ships.
+
+> **Do not install OpenSpec 2.x here.** Its `openspec init` and `openspec update` replace this
+> catalog's `skills/openspec/` with a link to the skill OpenSpec ships, without asking (measured with
+> 2.4.0). `scripts/validate-rite.sh` refuses to run with it.
 
 ### Board integration
 
