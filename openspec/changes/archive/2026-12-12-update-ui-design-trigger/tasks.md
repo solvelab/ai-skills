@@ -120,4 +120,7 @@
 
       Composição do catálogo inalterada; a linha da `ui-design` no `README.md` já fala em construir.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+
+      Depois do merge do #309 (`823b30e`): `openspec archive update-ui-design-trigger --yes` ->
+      `skills-catalog: update` / `Totals: + 0, ~ 1, - 0, → 0` / arquivada como `2026-12-12-update-ui-design-trigger`.

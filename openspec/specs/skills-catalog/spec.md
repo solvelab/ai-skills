@@ -2879,7 +2879,8 @@ each capture looked at, before the interface is called done. The measured pass c
 applied. Where the interface cannot be run, the skill SHALL
 require the visual result to be reported as unverified.
 
-Its boundary SHALL be stated in the description: pages meant to persuade, animation, the API client and FiveM
+The description SHALL open with when to load the skill, before the first write, and SHALL cover a request that
+only names the feature to build. Its boundary SHALL be stated in the description: pages meant to persuade, animation, the API client and FiveM
 interface constraints belong elsewhere. External sources SHALL be credited with repository, commit and licence,
 and no sentence SHALL be copied from a source whose licence the skill's own does not satisfy. The skill SHALL
 fetch nothing at run time.
@@ -2903,4 +2904,9 @@ fetch nothing at run time.
 
 - **WHEN** the request is a page whose job is to convince a visitor
 - **THEN** the description routes it away from this skill
+
+#### Scenario: A request to build a screen names only the feature
+
+- **WHEN** a session is asked to build a settings page and the request says nothing about how it should look
+- **THEN** the description matches the request, so the skill can load before the screen is written
 
