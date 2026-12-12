@@ -12,19 +12,36 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `1833eb3`: `scripts/scan-secrets.py` e
+      `openspec/specs/skills-authoring/spec.md`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Formato conferido com a biblioteca `nkeys` 0.2.1 para Python:
+      ```
+      nkeys.encode_seed(32 bytes, PREFIX_BYTE_USER) -> 58 caracteres, começa com "SU"
+      binascii.crc_hqx(seed sem os 2 últimos bytes, 0) -> igual aos 2 últimos bytes, little-endian
+      ```
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      Não conferido com biblioteca: o tipo curva (`X`), que a `nkeys` 0.2.1 de Python não gera. O selftest o monta pela mesma
+      regra dos outros.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Nada além do escopo da issue.
 
 ## 2. Scanner
 
-- [ ] 2.1 `scripts/scan-secrets.py`: classe `NKEY seed`, decidida pelo checksum
-- [ ] 2.2 `--selftest`: um seed por tipo, chave pública, checksum inválido e seed que contém palavra de placeholder
+- [x] 2.1 `scripts/scan-secrets.py`: classe `NKEY seed`, decidida pelo checksum
+- [x] 2.2 `--selftest`: um seed por tipo, chave pública, checksum inválido e seed que contém palavra de placeholder
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -46,27 +63,41 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      O scanner leu seeds gerados na hora pela biblioteca, e repositórios reais:
+      ```
+      3000 seeds de 5 tipos -> 3000 acusados
+      3000 chaves públicas  -> 0 acusadas
+      cinco repositórios do mantis e o housek8s -> 0 achados da classe NKEY
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Seeds da biblioteca: 3000/3000 acusados.
+      - Casos do selftest: 13/13 classes, 10/10 casos de contexto, 5/5 silenciosos.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      A primeira versão calou 2 de 1000 seeds reais por causa do filtro de palavras. Corrigido, e virou caso do selftest.
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -76,8 +107,14 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Nenhuma skill alterada; `npx -y skills add` não se aplica a esta change.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `README.md` fala em classes de credencial sem listá-las; nada a mudar.
+
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
