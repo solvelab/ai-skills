@@ -9,7 +9,7 @@ description: >-
   mutations. Not for FiveM NUIs (CEF) — that is fivem-nui-react.
 metadata:
   author: solvelab
-  version: 1.2.0
+  version: 1.2.1
   category: frontend
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -98,5 +98,6 @@ bug dies at the contract level.
 ## See also
 
 - `code-locale` — the domain model past the zod parser is English — that parser boundary is the anti-corruption layer even when the repo's prose is not; a domain term with no faithful translation is kept only when the item's glossary lists it.
+- `ui-design` — what the screen shows for the loading, empty and error states this client reports.
 - `python-rest-api` — the backend envelope/code registry these conventions consume.
 - `fivem-nui-react` — React inside the game's CEF (different transport, same discipline).
