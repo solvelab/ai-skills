@@ -68,8 +68,8 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    config (see `references/backlog-config.md`):
    - cwd inside a git repo → **repo mode**, config `.github/backlog.yml` (walk up to repo root;
      also check for a workspace `backlog.yml` one level above the repo — repo config wins).
-   - cwd not a repo but subdirectories are git repos → **workspace mode**, config `backlog.yml`
-     in cwd.
+   - cwd not a repo but visible subdirectories (name not starting with `.`) are git repos →
+     **workspace mode**, config `backlog.yml` in cwd.
    - No config → **setup wizard** (below), then continue.
 3. **Context collection** — read the target repo(s) for related modules/files, existing similar
    features, naming and test conventions, docs (README/CLAUDE.md), and the **identifier vocabulary

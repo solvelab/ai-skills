@@ -5,7 +5,7 @@ Two files, same schema. Field *names* only — IDs are resolved at runtime, neve
 | Mode | File | When |
 |---|---|---|
 | Repo | `.github/backlog.yml` (repo root) | cwd is inside a git repository |
-| Workspace | `backlog.yml` (workspace root) | cwd is a directory whose subdirectories are git repos of one org |
+| Workspace | `backlog.yml` (workspace root) | cwd is a directory whose visible subdirectories (name not starting with `.`) are git repos of one org |
 
 **Precedence**: inside a repo, the repo's own `.github/backlog.yml` wins; if absent, inherit the
 workspace `backlog.yml` from the parent directory (if any). That rule is file by file, and in repo
