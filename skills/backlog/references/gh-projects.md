@@ -63,10 +63,14 @@ gh project item-edit --project-id PROJECT_ID --id ITEM_ID --field-id FIELD_ID --
 
 ```bash
 gh issue view ISSUE_URL --json number,title,labels,url
-gh project item-list NUM --owner OWNER --format json --jq '
+gh project item-list NUM --owner OWNER --limit 1000 --format json --jq '
   .items[] | select(.content.url == "ISSUE_URL")
   | {id, status: .status, fields: .}'
 ```
+
+`--limit` is not optional: the default is 30 items, so on a larger board the item just
+added is missing from the answer (measured 2026-12-12 on a 102-item
+board: 30 returned, none of them the newest issues).
 
 ## Org issue fields (Priority/Effort mirrored into the board)
 

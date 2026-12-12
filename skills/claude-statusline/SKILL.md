@@ -4,7 +4,7 @@ description: >-
   Configure or customize the Claude Code status line — the shell-script status bar at the bottom of the CLI that shows model, effort tier, context usage, git state, cost (the session total the host reports, split into input and output shares), rate limits and prompt-cache health. Use when the user wants to set up, change, share, or debug their Claude Code status line / status bar, mentions statusLine in settings.json or a statusline.sh script, wants a context/token/cost/git/effort indicator in the CLI, or shares a status-line gist to install. Ships a ready-made 3-line script (references/statusline.sh) and the full list of available JSON fields (references/fields.md). Do NOT use for shell prompt themes (PS1, starship, powerlevel10k) or non-Claude-Code status bars.
 metadata:
   author: solvelab
-  version: 2.2.0
+  version: 2.2.1
   category: tooling
 license: MIT
 compatibility: Works in Claude Code (CLI, desktop, IDE). Requires `jq` on PATH. Bash script targets macOS/Linux (incl. WSL); Git Bash on Windows.
@@ -83,9 +83,11 @@ rate-limit meters hidden on non-subscription accounts, empty lines suppressed):
   Counts come from the transcript (`transcript_path`), deduplicated by `requestId` — one record
   per API call, no sampling. The `~$` figures are **derived**: the session total on line 1 is
   `cost.total_cost_usd` as the host reports it, and the two segments are its input/output shares,
-  so `~In + ~Out ≡ 💰` always. A per-model rate table decides only that proportion (Opus $5/$25,
-  Sonnet 5 $2/$10, Sonnet 4.6 $3/$15, Haiku $1/$5, Fable $10/$50 per MTok; cache writes 1.25× at
-  5-minute TTL and 2× at 1-hour, cache reads 0.1× and 0.025× on Fable 5.1 — these numbers are owned
+  so `~In + ~Out ≡ 💰` always. A per-model rate table decides only that proportion (Fable 5.2 $8/$40,
+  Fable 5.1 and 5 $10/$50, Opus 5.5 $4/$20, Opus 5 and 4.5–4.8 $5/$25, Sonnet 5.5 and 5 $2/$10,
+  Sonnet 4.6 $3/$15, Haiku 5.5 $0.10/$0.50, Haiku 4.5 $1/$5 per MTok; cache writes 1.25× at
+  5-minute TTL and 2× at 1-hour, cache reads 0.1× except 0.05× on Opus 5.5 and Sonnet 5.5 and 0.025×
+  on Fable 5.2 and 5.1; checked on 2026-12-12 — these numbers are owned
   by the claude-api skill bundled with Claude Code, mirrored here only because the split is computed
   locally). The `~$` is **hidden for unrecognized models**, the counts are not.
   The counts are what the transcript records, **not** what was billed: measured 2026-09-07 they ran

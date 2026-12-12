@@ -14,11 +14,11 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.11.0
+  version: 1.11.1
   category: process
 license: MIT
 compatibility: >-
-  Requires the gh CLI (>= 2.40) authenticated with project,read:project scopes, write access to
+  Requires the gh CLI (>= 2.73) authenticated with project,read:project scopes, write access to
   the affected repositories, and a local clone (repo mode) or workspace with clones (workspace
   mode). python3 (stdlib only) for the card script. Reuses the backlog skill's config files.
 ---
@@ -116,10 +116,12 @@ it can discover there (tests/lint/build/typecheck).
    python3 <this-skill>/references/move-card.py <issue> --to ready
    ```
 
-5. **Context re-analysis** — Explore subagent(s) over the affected repo(s) (issue's Affected
-   repositories section in workspace mode; verify local clones, offer `gh repo clone` for missing
-   ones). Collect: current state of cited files, conventions, test setup, related recent changes,
-   and the identifier vocabulary the repo already uses for the item's concepts (`code-locale`).
+5. **Context re-analysis** — re-read the affected repo(s) (issue's Affected repositories section in
+   workspace mode; verify local clones, offer `gh repo clone` for missing ones), starting from the
+   files the issue cites. Delegate to an Explore subagent only when the reading passes the three
+   tests of `agent-delegation`. Collect: current state of cited files, conventions, test setup,
+   related recent changes, and the identifier vocabulary the repo already uses for the item's
+   concepts (`code-locale`).
 6. **Spec rite** — repo with a spec-driven workflow only, detected for the target repository —
    from a workspace root, in each affected repository; skip when none of them runs one. Detect it
    and the schema it runs, re-check the item's verdict against the surface the re-analysis just
