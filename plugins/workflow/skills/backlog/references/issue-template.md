@@ -5,7 +5,7 @@ and fields carry type and priority.
 
 Omit any section that does not apply — an empty heading is worse than no heading. Every claim about
 the codebase must come from the context-collection step (real paths, real modules). Write the issue,
-headings included, in the language step 7 decided (`../SKILL.md`, *Language of the item*), with the
+headings included, in the language step 8 decided (`../SKILL.md`, *Language of the item*), with the
 names of *Section names* below. That governs the issue's **prose only** — the code the item produces
 is English regardless (`code-locale`), so fill the Glossary section below and leave no name to be
 improvised at implementation time.
@@ -202,7 +202,8 @@ Each value is shown in the preview with a 1-line rationale:
 - **Status**: config default (usually Backlog).
 - **Priority**: infer from user wording and blast radius; when in doubt propose the middle option.
 - **Size/Estimate**: from the number of affected files/repos and requirement count; never present
-  as certainty — it is a triage hint, not a commitment. A parent gets neither: its parts carry them,
-  and the sum would count twice.
+  as certainty — it is a triage hint, not a commitment. An L or XL that stays one item says why
+  in the preview (`split-decision.md`). A parent gets neither: its parts carry them, and the sum would
+  count twice.
 - **Labels**: only labels that already exist in the repo (`gh label list`); map via config
   `labels:` when present.
