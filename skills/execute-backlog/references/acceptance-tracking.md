@@ -16,8 +16,10 @@ Headings may be in the repo's working language (`Critérios de aceite`, `Testes 
 match by position and meaning, never by an English literal. That tolerance covers the item's prose
 only; the code the item produces is English regardless (`code-locale`).
 
-Never touch checkboxes outside the executed item: a parent issue, a sibling sub-issue, or a linked
-tracking issue is edited by whoever executes it.
+Never touch checkboxes outside the executed item: a sibling sub-issue or a linked tracking issue is
+edited by whoever executes it. The parent issue has one exception: on its last open part, or with every
+part closed, this run sweeps the parent's criteria too, with the same verdicts, evidence and editing rules
+(`references/split-sets.md`, *The last part*).
 
 ## Verdicts
 

@@ -3,9 +3,9 @@ name: execute-backlog
 description: >-
   Execute an existing GitHub backlog item end-to-end: locate the issue (number, URL or search),
   validate it is complete enough, re-analyze the repo/workspace, present an implementation plan
-  for approval BEFORE touching code, implement on a dedicated branch with tests, run the repo's
-  discoverable validations, tick the acceptance criteria proven by evidence, open pull request(s)
-  with Closes #n, and move the GitHub Project item to the review column. Use when the user invokes
+  for approval BEFORE touching code, implement on a branch with tests, run the repo's validations,
+  tick the acceptance criteria proven by evidence, open pull request(s) with Closes #n, and move the
+  GitHub Project item to the review column; on a parent issue, run its next free part. Use when the user invokes
   /execute-backlog <n>, says "implement issue #N", "execute this backlog item", "pick up this
   ticket", or wants an existing issue turned into a PR. Second half of the backlog-first rite:
   consumes the item the backlog skill produced. In a repository with a spec-driven workflow (an
@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.16.0
+  version: 1.17.0
   category: process
 license: MIT
 compatibility: >-

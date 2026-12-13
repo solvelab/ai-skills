@@ -3,9 +3,9 @@ name: execute-backlog
 description: >-
   Execute an existing GitHub backlog item end-to-end: locate the issue (number, URL or search),
   validate it is complete enough, re-analyze the repo/workspace, present an implementation plan
-  for approval BEFORE touching code, implement on a dedicated branch with tests, run the repo's
-  discoverable validations, tick the acceptance criteria proven by evidence, open pull request(s)
-  with Closes #n, and move the GitHub Project item to the review column. Use when the user invokes
+  for approval BEFORE touching code, implement on a branch with tests, run the repo's validations,
+  tick the acceptance criteria proven by evidence, open pull request(s) with Closes #n, and move the
+  GitHub Project item to the review column; on a parent issue, run its next free part. Use when the user invokes
   /execute-backlog <n>, says "implement issue #N", "execute this backlog item", "pick up this
   ticket", or wants an existing issue turned into a PR. Second half of the backlog-first rite:
   consumes the item the backlog skill produced. In a repository with a spec-driven workflow (an
@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.16.0
+  version: 1.17.0
   category: process
 license: MIT
 compatibility: >-
@@ -43,6 +43,9 @@ compatibility: >-
 > refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing. Probed
 > on 2026-12-13 with the same client: `gh issue view --json blockedBy` returned the number, title, state
 > and URL of each blocker, closed ones included, and a `totalCount`. `gh pr checks --help` states exit status 8 for pending checks.
+> Probed the same day in a private repository with a board whose built-in workflows were on: closing the only
+> part of a parent left the parent open, with its card where it was, and merging a pull request with one
+> closing reference to the last part and one to the parent closed both.
 > Read, not run, on 2026-12-12 with Claude Code 2.1.318 installed (code.claude.com/docs/en/sub-agents):
 > the `model` of an agent call takes an alias and wins over the definition's `model`, `inherit`
 > included; the `effort` of a call needs 2.1.292 or later; an agent on another model with no effort
@@ -58,12 +61,13 @@ it can discover there (tests/lint/build/typecheck).
 - **Discovering each repo's validations, and the check level that says how many run**: `references/validation-matrix.md`
 - **Ticking the item's checkboxes + evidence table + completeness gate**: `references/acceptance-tracking.md`
 - **Board transitions + PR↔issue linking + recovery**: `references/board-sync.md`
+- **Split sets: reading a parent, choosing the next part, closing the set**: `references/split-sets.md`
 
 ## CRITICAL: Safety rails
 
 1. **Plan-before-code is a hard gate** — never modify a file before the user approves the plan.
 2. **Never merge. Never close the issue directly** — only the `Closes #n` reference on the primary
-   PR closes it, and only when a human merges.
+   PR closes it, and only when a human merges. The same holds for its parent.
 3. **Never commit to the default branch** — all work on `backlog/<issue-number>-<slug>`.
 4. **Scope is law** — the issue's Scope/Out of scope/Acceptance criteria bound the work. Any
    deviation: stop, explain why, get explicit approval, record the approved deviation as an issue
@@ -111,12 +115,17 @@ it can discover there (tests/lint/build/typecheck).
    status. Existing open PR for the item → report and ask before duplicating work. Resolve linked
    PRs from the issue's own link graph, never from a text search — recipe and the measured failure
    of the search approach: `references/board-sync.md` (*Finding the item's PRs*). Read the native
-   blockers too; the link counts, whatever the body says:
+   links too; they count, whatever the body says:
 
    ```bash
-   gh issue view <n> --json blockedBy --jq '.blockedBy | {total: .totalCount, read: (.nodes | length),
-     open: [.nodes[] | select(.state == "OPEN") | {title, url}]}'
+   gh issue view <n> --json blockedBy,parent,subIssuesSummary --jq '{blockers: (.blockedBy | {total: .totalCount,
+     read: (.nodes | length), open: [.nodes[] | select(.state == "OPEN") | {title, url}]}),
+     parent: .parent.url, parts: .subIssuesSummary.total}'
    ```
+
+   **A parent, or any part → read `references/split-sets.md` before step 3 and run its query**, the only one
+   that returns the priority of the parts. An issue with parts is never planned itself: the run shows the parts with their state, proposes the next free one, waits for the
+   answer, and the chosen part starts at step 1. One part per run. With neither, sets are not mentioned.
 
 3. **Completeness gate** — the item must have enough to execute: goal, scope, acceptance
    criteria. Also re-check against the *current* codebase (drift since grooming: files renamed,
@@ -135,6 +144,8 @@ it can discover there (tests/lint/build/typecheck).
    python3 <this-skill>/references/move-card.py <issue> --to ready
    ```
 
+   A parent's card follows its first part, here and in step 8 (*The parent's card* in `references/split-sets.md`).
+
 5. **Context re-analysis** — re-read the affected repo(s) (issue's Affected repositories section in
    workspace mode; verify local clones, offer `gh repo clone` for missing ones), starting from the
    files the issue cites. Delegate to an Explore subagent only when the reading passes the three
@@ -142,6 +153,9 @@ it can discover there (tests/lint/build/typecheck).
    reading needs judgement. Collect: current state of cited files, conventions, test setup, related
    recent changes, and the identifier vocabulary the repo already uses for the item's concepts
    (`code-locale`).
+   **An item that proved too large stops here**, before the spec change and the plan: several independent
+   results, or an L or XL surface the item did not foresee. Say what was found and ask: go ahead whole, or
+   split it first (*An item that proved too large* in `references/split-sets.md`).
 6. **Spec rite** — repo with a spec-driven workflow only, detected for the target repository —
    from a workspace root, in each affected repository; skip when none of them runs one. Detect it
    and the schema it runs, re-check the item's verdict against the surface the re-analysis just
@@ -192,18 +206,21 @@ it can discover there (tests/lint/build/typecheck).
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: unmet or manual-only criteria stop the run for a decision before any PR
     is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
-    of the sweep, not a separate afterthought.
-13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, others reference
-    `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
+    of the sweep, not a separate afterthought. On the last open part of a set, the parent's criteria are
+    swept too, in the same gate (*The last part* in `references/split-sets.md`).
+13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, and a second closing line for
+    the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
     out, the simulation's measured counts when the item shipped a runtime artifact, and a **Known gaps** section when the sweep left anything unticked.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
-14. **Sync & report** — move the card to the review column (`--to review`); comment on the issue with
+14. **Sync & report** — move the card to the review column (`--to review`), and the parent's too when the PR
+    closes it; for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
     links to the PR(s); when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     what changed, validation evidence, the check level, the checklist items applied and where the complete run
     happened, the criteria table with every verdict, the column moves the script confirmed, deviations
-    (if any, pre-approved), next human step (review/merge). For dispatched slices, also the model each
+    (if any, pre-approved), next human step (review/merge). For a part, also where the set stands: the part
+    that comes next, or that the set is done. For dispatched slices, also the model each
     one used, the escalations and the tokens the harness reported, or that it reported none. A change
     left active on purpose is reported as pending, naming what closes it.

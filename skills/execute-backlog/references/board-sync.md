@@ -17,7 +17,7 @@ goes back, writes, and reads the status back. Its exit status is the answer:
 | Exit | Meaning | What to do |
 |---|---|---|
 | 0 | the card is in that column, confirmed by the board | continue |
-| 1 | refused: the message names the current column and, for a skip, the one that comes next | stop; make the missing move at its own moment, never two in a row to get past the refusal |
+| 1 | refused: the message names the current column and, for a skip, the one that comes next | stop; make the missing move at its own moment, never two in a row to get past the refusal (a parent catching up with its part is the one exception: `references/split-sets.md`) |
 | 2 | wrong usage | fix the command |
 | 3 | not determined: no config, network, card or Status field | report it and continue |
 
@@ -81,6 +81,8 @@ gh project item-edit --project-id PROJECT_ID --id ITEM_ID \
 ## PR ↔ issue linking
 
 - Primary repo PR body: `Closes #<n>` (auto-closes on merge — the skill itself never closes).
+- Last part of a split set, with the parent's criteria all proven: a second line, `Closes #<parent>`
+  (`references/split-sets.md`, *The last part*). Anywhere else the parent is only `Relates to #<parent>`.
 - Secondary repo PRs: `Relates to <issue-url>` — `Closes` across repos does not auto-close and
   misleads reviewers.
 - Final issue comment: list every PR, validation summary, the acceptance-criteria verdict table
