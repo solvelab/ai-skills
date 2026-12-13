@@ -124,3 +124,34 @@ Notes on solvelab/mydaily#82, read on 2026-12-13:
   phrases in the view, which became an issue of its own, solvelab/mydaily#87.
 - **Uncut, the script gives $20.87**, because #87 ran in the same session without a new command, and the script only
   starts an execution at a command.
+
+## What the conversation spends on
+
+Read on 2026-12-13 with `measure.py --since 2026-12-12 --by-work`: 33 executions, the conversation only, without the
+agents. The kind is guessed from the command, so the split is approximate.
+
+| Kind | API messages | Cost | Share |
+|---|---|---|---|
+| operation (git, `gh`, the board, deploys) | 1,213 | $126.33 | 49.0% |
+| validation (tests, linters, gates) | 294 | $40.76 | 15.8% |
+| read | 326 | $33.13 | 12.9% |
+| edit | 196 | $20.60 | 8.0% |
+| text, no tool | 306 | $20.44 | 7.9% |
+| other | 108 | $9.69 | 3.8% |
+| agent calls | 51 | $6.79 | 2.6% |
+
+The tiers sent the writing of code to agents and kept every command in the conversation. That moved 8% and left 65%
+where it was, which fits the verdict above without proving its cause.
+
+A command is sent by a message that reads the whole context again: $0.10 on average for an operation, against $0.13
+for a message that calls an agent. So one command is not worth a dispatch, and a sequence may be. Estimated over the
+32 executions read earlier the same day, with $0.27 for each dispatch and its return and $0.01 for each command in
+the agent:
+
+| Sent to an agent | Net share of the conversation's cost |
+|---|---|
+| Every operation or validation, however short the sequence | 7% |
+| Only sequences of three messages or more | 24% |
+
+The 24% is a ceiling, not a forecast: part of those sequences decides something between two commands. Issue #329 wrote
+the command batch from this reading. Whether a whole execution gets cheaper is not measured yet.

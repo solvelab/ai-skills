@@ -5,12 +5,14 @@ each slice of the work to a model that fits its difficulty changes that without 
 
 This directory sits outside `skills/`, so `generate.sh` does not publish it. No skill cites a saving:
 two real executions were compared, and in neither did the routed run cost less than its pair. The third was
-waived, because it could no longer change the decision: the verdict is in [`results.md`](results.md).
+waived, because it could no longer change the decision: the verdict is in [`results.md`](results.md). Issue #329
+then read what the conversation itself spends on, and added the command batch; its effect on a whole execution is
+not measured yet.
 
 | File | What it is |
 |---|---|
-| [`measure.py`](measure.py) | Reads Claude Code's local transcripts and reports cost per execution and per model. `--selftest` runs without network. |
-| [`results.md`](results.md) | The baseline, the simulation, and the table the real executions fill. |
+| [`measure.py`](measure.py) | Reads Claude Code's local transcripts and reports cost per execution and per model; `--by-work` splits the conversation by kind of work. `--selftest` runs without network. |
+| [`results.md`](results.md) | The baseline, the simulation, the table the real executions fill, and what the conversation spends on. |
 
 ```bash
 python3 research/execution-routing/measure.py --selftest

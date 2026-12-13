@@ -13,7 +13,7 @@ description: >-
   bug-hunter), or to write the prose of a documentation page (that is documentation).
 metadata:
   author: solvelab
-  version: 1.2.0
+  version: 1.3.0
   category: process
 license: MIT
 compatibility: >-
@@ -114,8 +114,41 @@ conditions. With one missing, the writing stays in the calling loop:
 - a **validation the agent can run**;
 - a **caller that reads the diff** before accepting it.
 
-Commits and every outward-facing write stay with the caller. In a shared work tree, one agent writes
-at a time.
+Commits and every outward-facing write are decided and worded by the caller; running them may go to a
+command batch. In a shared work tree, one agent writes at a time.
+
+### When commands run in a batch
+
+A command is cheap. What costs is the calling loop reading its whole context again for each one, and
+its output staying there. A **command batch** is commands the caller already decided, run by one agent
+on the `light` tier. It passes the three tests by its output: the answer is a few exit codes and one
+state to read.
+
+| The work is | It runs |
+|---|---|
+| One call, or several commands chained in one call, with a short output | in the calling loop: the dispatch and the reading of its return cost more |
+| Decided commands that need several calls, or whose output is long: a validation suite, a build, push plus pull request plus board | in a batch |
+| Commands where each answer decides the next one | in the calling loop, or as a task with its own contract |
+| A merge, a deploy, a migration, a command that destroys work, anything that waits for the user's approval | in the calling loop, never in a batch |
+
+Join what is ready before dispatching: one batch of eight commands pays, eight batches of one do not.
+
+The contract of a batch:
+
+- **The caller writes every text** — commit message, pull request body, comment — to a file, and the
+  batch passes the file. The agent writes no text that another person will read. A link that only an
+  earlier command of the batch can give is a marked placeholder, and filling it is one of the commands.
+- **The commands are exact**, in order, with the directory they run from. The contract names the
+  failures that are expected and what to do on each.
+- **The first failure nobody foresaw stops the batch.** The agent does not repair, retry another way or
+  skip. Repairing is a decision.
+- **It returns** the exit status of each command, the links or ids created, and for a failure the raw
+  lines that decide. Not the whole log, and never a summary in place of the failing line.
+- **The caller reads the resulting state once** — the pull request, the card, `git log` — before going
+  on. The agent's account is a claim, not evidence (`verify-before-claiming`).
+
+A batch that touches authentication or a public contract is still `light`: the tier of such a slice is
+about designing or writing the change, and here that is done.
 
 ## Model and effort tiering
 
@@ -134,9 +167,9 @@ stronger one holds: a cheap model that gets it wrong costs the run, the re-run a
 
 | Tier | The slice is | Runs on |
 |---|---|---|
-| `light` | Searches, bulk reads, renames, repeated or derived text | a cheap model, low effort |
+| `light` | Searches, bulk reads, renames, repeated or derived text, command batches | a cheap model, low effort |
 | `standard` | Code and tests under a clear contract | a mid-range model, medium effort |
-| `strong` | Anything on a trust boundary, authentication, money, data migration, concurrency or a public contract, however small the diff; or a design decision still open | a capable model, high effort |
+| `strong` | Any change on a trust boundary, authentication, money, data migration, concurrency or a public contract, however small the diff; or a design decision still open | a capable model, high effort |
 
 - **State model and effort in every call**, whatever the agent definition declares. An omitted model
   inherits the caller's, and an omitted effort is not inherited across models.
