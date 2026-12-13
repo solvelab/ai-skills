@@ -708,8 +708,8 @@ Daily flow:
 
 | Command | What happens |
 |---|---|
-| `/backlog <idea>` | analyzes the repo for real context → drafts a structured issue → **preview for approval** → creates the issue + adds it to the Project with fields set (card in **Backlog**) |
-| `/execute-backlog <n>` | reads the issue → completeness gate (card → **Ready**) → spec gate where the repo runs one → implementation plan for approval (card → **In progress**) → implements on `backlog/<n>-<slug>` following the repo's own rites → tests + validations → PR with `Closes #n` (card → **In review**); where the config binds tiers to models, the plan shows tier, model and effort per slice, each slice goes to an agent and the commands go in batches — never merges, never closes issues |
+| `/backlog <idea>` | analyzes the repo for real context → drafts a structured issue → **preview for approval** → creates the issue + adds it to the Project with the whole card set: type, parent, blockers and fields (card in **Backlog**) |
+| `/execute-backlog <n>` | reads the issue → an open blocker stops it and asks → completeness gate (card → **Ready**) → spec gate where the repo runs one → implementation plan for approval (card → **In progress**) → implements on `backlog/<n>-<slug>` following the repo's own rites → tests + validations → PR with `Closes #n` (card → **In review**); where the config binds tiers to models, the plan shows tier, model and effort per slice, each slice goes to an agent and the commands go in batches — never merges, never closes issues |
 | you merge the PR | issue auto-closes; the board's built-in *Item closed → Done* workflow moves the card to **Done** |
 
 **In a repo that runs a spec-driven workflow** (an `openspec/` directory), the two commands carry a

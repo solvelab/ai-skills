@@ -23,6 +23,12 @@ EXIT STATUS
 One GraphQL query from the issue answers item, project, field, options and current status, so no id is
 ever stored and `gh project item-list`, which lags right after `item-add`, is not used.
 
+BLOCKERS: after a successful move (or "already there") to ready or in_progress, a second, separate query
+reads the issue's native blockers and prints one `warning: blocked by <url> "<title>"` per OPEN one. It is
+only a warning: the exit status never changes. If the query fails, or a blocker cannot be seen or is
+beyond the first 50, the output says the blockers were not (fully) read, never that there are none. It
+stays out of the card query so a server without the field cannot break a move or the hook.
+
 `claude/global/hooks/board-rite.py` imports this file for `read_card`, so the sequence has one home.
 
 WHAT IT DOES NOT COVER
@@ -32,6 +38,8 @@ WHAT IT DOES NOT COVER
       `[a, b]`), not YAML: anchors, block scalars and tabs are not read.
     - An issue on more than 20 Projects is read only up to the twentieth.
     - A mirror (`extra_projects`) is only ever moved forward, and its failure is a warning.
+    - Blockers are not read for `--to review`, a refusal or an undetermined outcome, and they never
+      stop or undo a move: stopping is the skill's job.
 
 Persists nothing; credentials stay inside `gh`. `--selftest` runs without network.
 """
@@ -57,6 +65,10 @@ fieldValueByName(name:$field){... on ProjectV2ItemFieldSingleSelectValue{name}}}
 MUTATION = """mutation($project:ID!,$item:ID!,$field:ID!,$option:String!){
 updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$field,
 value:{singleSelectOptionId:$option}}){projectV2Item{id}}}"""
+
+BLOCKERS_QUERY = """query($owner:String!,$repo:String!,$number:Int!){
+repository(owner:$owner,name:$repo){issue(number:$number){
+blockedBy(first:50){totalCount nodes{number title state url}}}}}"""
 
 
 class BoardError(Exception):
@@ -288,6 +300,24 @@ def write(card: Card, target: str, run) -> None:
     run(MUTATION, {**card.ids, "option": option})
 
 
+def blocker_warnings(ref: "tuple[str, str, int]", run) -> "list[str]":
+    """One warning per open native blocker; a failed or partial read says so, never 'none'."""
+    owner, repo, number = ref
+    try:
+        data = run(BLOCKERS_QUERY, {"owner": owner, "repo": repo, "number": number})
+        blocked = ((data.get("repository") or {}).get("issue") or {}).get("blockedBy")
+        if not isinstance(blocked, dict):
+            raise BoardError("the answer has no blockedBy field")
+    except BoardError as error:
+        return [f"warning: blockers not read: {error}"]
+    nodes = blocked.get("nodes") or []
+    lines = [f'warning: blocked by {n.get("url")} "{n.get("title")}"'
+             for n in nodes if n and n.get("state") == "OPEN"]
+    if None in nodes or (blocked.get("totalCount") or 0) > len(nodes):
+        lines.append("warning: blockers not fully read: some are not visible or beyond the first 50")
+    return lines
+
+
 def move(issue: str, target: str, start: Path, run=graphql, say=print) -> int:
     try:
         config = load_config(start)
@@ -326,6 +356,9 @@ def move(issue: str, target: str, start: Path, run=graphql, say=print) -> int:
         say(f"{label}: {message} (read back)" if verdict == "move" else f"{label}: {message}")
         for name in moved:
             say(f"mirror {name}: synced")
+        if target in ("ready", "in_progress"):
+            for line in blocker_warnings(ref, run):
+                say(line)
         return OK
     except BoardError as error:
         say(f"not determined: {error}")
@@ -338,14 +371,22 @@ class FakeBoard:
     """Answers `graphql` from memory, so every decision is exercised without network."""
 
     def __init__(self, status="Backlog", columns=("Backlog", "Ready", "In progress", "In review", "Done"),
-                 boards=(("acme", 1),), state="OPEN", stuck=False, down=False):
+                 boards=(("acme", 1),), state="OPEN", stuck=False, down=False,
+                 blockers=(), blockers_down=False):
         self.columns, self.state, self.stuck, self.down = columns, state, stuck, down
+        self.blockers, self.blockers_down, self.blocker_queries = list(blockers), blockers_down, 0
         self.status = {board: status for board in boards}
         self.writes = []
 
     def __call__(self, query, variables):
         if self.down:
             raise BoardError("gh did not answer")
+        if query is BLOCKERS_QUERY:
+            self.blocker_queries += 1
+            if self.blockers_down:
+                raise BoardError("gh did not answer")
+            return {"repository": {"issue": {"blockedBy": {
+                "totalCount": len(self.blockers), "nodes": self.blockers}}}}
         if query is MUTATION:
             board = next(b for b in self.status if f"P{b[1]}" == variables["project"])
             self.writes.append((board, variables["option"]))
@@ -421,6 +462,51 @@ def selftest() -> int:
               attempt(FakeBoard(), "ready", start=root / "src")[0] == OK)
         check("garbage in place of an issue is not determined",
               attempt(FakeBoard(), "ready", issue="seven")[0] == UNDETERMINED)
+
+        def blocker(number, state):
+            return {"number": number, "title": f"Dep {number}", "state": state,
+                    "url": f"https://github.com/acme/app/issues/{number}"}
+
+        board = FakeBoard(blockers=[blocker(3, "OPEN")])
+        code, said = attempt(board, "ready")
+        check("an open blocker is listed and the card is moved with exit 0",
+              code == OK and len(board.writes) == 1
+              and 'warning: blocked by https://github.com/acme/app/issues/3 "Dep 3"' in said
+              and said.startswith("#7 on acme/1: 'Backlog' -> 'Ready' (read back)"))
+        code, said = attempt(FakeBoard("Ready", blockers=[blocker(3, "OPEN")]), "in_progress")
+        check("in_progress lists the open blocker too", code == OK and "blocked by" in said)
+        code, said = attempt(FakeBoard("Ready", blockers=[blocker(3, "OPEN")]), "ready")
+        check("a card already in the column still lists", code == OK and "already in 'Ready'" in said
+              and "blocked by" in said)
+        code, said = attempt(FakeBoard(blockers=[blocker(4, "CLOSED")]), "ready")
+        check("a closed blocker is not listed", code == OK and "blocked by" not in said
+              and "not read" not in said)
+        code, said = attempt(FakeBoard(blockers=[blocker(3, "OPEN"), blocker(4, "CLOSED")]), "ready")
+        check("one open and one closed list only the open one",
+              code == OK and "issues/3" in said and "issues/4" not in said)
+        code, said = attempt(FakeBoard(), "ready")
+        check("no blocker adds no output", code == OK and said.count("\n") == 0)
+        code, said = attempt(FakeBoard(blockers_down=True), "ready")
+        check("a failed blocker query keeps exit 0 and says not read",
+              code == OK and "warning: blockers not read: gh did not answer" in said)
+        code, said = attempt(FakeBoard(blockers=[None, blocker(3, "OPEN")]), "ready")
+        check("a null node is reported as not fully read, the visible one still listed",
+              code == OK and "issues/3" in said and "not fully read" in said)
+        check("more blockers than the query returns is reported as not fully read",
+              "not fully read" in "\n".join(blocker_warnings(
+                  ("acme", "app", 7), lambda q, v: {"repository": {"issue": {"blockedBy": {
+                      "totalCount": 51, "nodes": [blocker(4, "CLOSED")] * 50}}}})))
+        check("an answer without the blockedBy field says not read",
+              "blockers not read" in "\n".join(blocker_warnings(
+                  ("acme", "app", 7), lambda q, v: {"repository": {"issue": {}}})))
+        for status, target in [("In progress", "review"), ("Backlog", "in_progress"), ("Done", "ready")]:
+            board = FakeBoard(status, blockers=[blocker(3, "OPEN")])
+            code, said = attempt(board, target)
+            check(f"{status} -> {target} makes no blocker query",
+                  board.blocker_queries == 0 and "blocked by" not in said)
+        board = FakeBoard(down=True, blockers=[blocker(3, "OPEN")])
+        attempt(board, "ready")
+        check("an undetermined outcome makes no blocker query", board.blocker_queries == 0)
 
         config.write_text(base + "extra_projects:\n  - owner: Partner\n    number: 2\n"
                           "  - owner: gone\n    number: 3\n", encoding="utf-8")

@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.14.0
+  version: 1.15.0
   category: process
 license: MIT
 compatibility: >-
@@ -40,7 +40,9 @@ compatibility: >-
 > new change <id> --schema <name>)` and `(cd <repo> && openspec validate <id> --strict)` acted on
 > that child, while the same `openspec validate` run from the workspace root answered `Unknown item
 > '<id>'.` Probed on 2026-12-12 with `gh 2.106.0`: `references/move-card.py` read real cards, and
-> refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing.
+> refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing. Probed
+> on 2026-12-13 with the same client: `gh issue view --json blockedBy` returned the number, title, state
+> and URL of each blocker, closed ones included, and a `totalCount`.
 > Read, not run, on 2026-12-12 with Claude Code 2.1.318 installed (code.claude.com/docs/en/sub-agents):
 > the `model` of an agent call takes an alias and wins over the definition's `model`, `inherit`
 > included; the `effort` of a call needs 2.1.292 or later; an agent on another model with no effort
@@ -108,12 +110,23 @@ it can discover there (tests/lint/build/typecheck).
 2. **Read fully** — body, comments (later comments may amend scope), linked PRs, labels, board
    status. Existing open PR for the item → report and ask before duplicating work. Resolve linked
    PRs from the issue's own link graph, never from a text search — recipe and the measured failure
-   of the search approach: `references/board-sync.md` (*Finding the item's PRs*).
+   of the search approach: `references/board-sync.md` (*Finding the item's PRs*). Read the native
+   blockers too; the link counts, whatever the body says:
+
+   ```bash
+   gh issue view <n> --json blockedBy --jq '.blockedBy | {total: .totalCount, read: (.nodes | length),
+     open: [.nodes[] | select(.state == "OPEN") | {title, url}]}'
+   ```
+
 3. **Completeness gate** — the item must have enough to execute: goal, scope, acceptance
    criteria. Also re-check against the *current* codebase (drift since grooming: files renamed,
    feature landed meanwhile). Gaps/contradictions → report and ask: proceed as-is (user accepts
    risk), refine first (point to `/backlog`), or abort. Never guess missing scope. A code-producing
-   item with no Glossary is a soft signal, not a blocker — flag it and derive the rows in step 5.
+   item with no Glossary is a soft signal, not a gap — flag it and derive the rows in step 5.
+   **An open blocker stops the run here**, with the card where it is: name each one and ask — go ahead
+   anyway, work on the blocker instead (it starts at step 1), or stop. Blockers that could not be read,
+   or fewer read than the total, are reported as not read, never as absent; with no open one among
+   those read, the run goes on.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
