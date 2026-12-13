@@ -92,6 +92,20 @@ and the reason, by the criterion of `agent-delegation`, without naming models. T
 reference SHALL define an optional `execution` key that maps each tier to a model and an effort and
 sets a ceiling tier, and a config without the key SHALL keep working.
 
+The language of the item, title, headings and body alike, SHALL come from the first source that
+answers: the user's rules, what the repository declares in its own rules file or in `.code-locale`,
+the language of its README. When none answers the skill SHALL ask. The language of the conversation
+SHALL NOT be a source. The preview SHALL name the language and the source that decided it. When the
+conversation is in another language, the preview SHALL open with a summary in the conversation's
+language that carries everything the approval covers: title, goal, scope, what stays out, acceptance
+criteria, field values and the spec verdict, with the full body beside it.
+
+Before creating the issue the skill SHALL run the prose detector of `code-locale` on the body and
+rewrite every fragment it reports, advisory ones included, because in Markdown the detector never
+fails the run. It SHALL read the title, the headings and the tables itself, which the detector does
+not measure. A language the detector does not know, or a detector that is not installed, SHALL be
+reported in the preview and SHALL NOT block the creation.
+
 #### Scenario: Repo mode creation
 
 - **WHEN** `/backlog <idea>` runs inside a git repository containing `.github/backlog.yml`
@@ -125,6 +139,27 @@ sets a ceiling tier, and a config without the key SHALL keep working.
 - **THEN** the preview shows an *Execution profile* with a tier and a one-line reason per slice
 - **AND** no model name appears in it
 
+#### Scenario: The chat and the item are in different languages
+
+- **WHEN** the idea is given in Portuguese and the user's rules say that issues are in English
+- **THEN** the title, the headings and the body of the item are in English
+- **AND** the preview opens with a summary in Portuguese and names the language and the rule that decided it
+
+#### Scenario: A repository that works in another language keeps it
+
+- **WHEN** no rule of the user fixes the language of issues and the README of the repository is in Portuguese
+- **THEN** the item is created in Portuguese, whatever the language of the conversation
+
+#### Scenario: A fragment in the wrong language is fixed before the creation
+
+- **WHEN** the detector exits zero and reports an advisory fragment in the drafted body
+- **THEN** the fragment is rewritten and the detector runs again before the issue is created
+
+#### Scenario: The detector cannot measure the language
+
+- **WHEN** the language of the item is one the detector does not accept, or the detector is not installed
+- **THEN** the preview says that the language was not measured, and the creation goes on after the approval
+
 ### Requirement: Backlog execution skill
 
 The catalog SHALL provide an `execute-backlog` skill that takes an existing GitHub issue (number,
@@ -152,6 +187,9 @@ slice to an agent with model and effort stated in the call. Without a binding, o
 agents take no model, the work SHALL run in the calling loop. What goes into commits, the board, the
 issue and the pull request SHALL be decided and worded by the calling loop, which SHALL read the diff
 and confirm the validations before accepting a slice.
+
+A comment posted on the issue SHALL follow the language the item is written in, not the language of the
+conversation.
 
 With a binding, the validations of the final tree, and the commands that commit, push, open the pull
 request, move the card and comment on the issue, SHALL run as command batches by the criterion of
@@ -251,6 +289,11 @@ the model used, the escalations and the tokens, or that the harness did not repo
 - **WHEN** a binding exists, the slices are accepted and the pull request text is written
 - **THEN** push, pull request, card move and issue comment go to one `light` agent with model and effort stated
 - **AND** the calling loop reads the pull request and the card before it reports them
+
+#### Scenario: The comment follows the item
+
+- **WHEN** an item written in English is executed in a conversation in Portuguese
+- **THEN** every comment the skill posts on the issue is in English, and the report in the conversation stays in Portuguese
 
 ### Requirement: Observability has a canonical home
 
@@ -883,7 +926,8 @@ by humans — commit subjects and bodies, pull-request and issue text, documenta
 user-facing strings — follows the repository's working language, while anything a machine parses —
 identifiers, file and module names, REST path segments and query parameters, database tables,
 columns and indexes, enum values, event and topic names, configuration keys, structured-log field
-keys and test names — is English and ASCII.
+keys and test names — is English and ASCII. The user's rules MAY fix the language of the issue tracker
+for every repository; that language then wins over the repository's working language, for issue text only.
 
 The doctrine SHALL be stack-agnostic. Skills that state a format-level naming convention for one
 stack — a test-method naming pattern, a DTO naming triple, a config-file naming scheme — SHALL keep
@@ -1021,6 +1065,11 @@ Portuguese.
   hunk, and the working tree holds the version the diff describes
 - **THEN** the detector's diff mode reports nothing for that line, as its file mode does
 - **AND** a Portuguese identifier added after the block, in the same hunk, is still reported at its own line
+
+#### Scenario: The user's rules fix the language of the issue tracker
+
+- **WHEN** the user's rules say that issues are in English and the repository's working language is Portuguese
+- **THEN** the issue is in English, and commits, pull requests, documentation and comments stay in Portuguese
 
 ### Requirement: A shipped enforcement script declares what escapes it
 
