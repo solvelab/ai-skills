@@ -72,11 +72,47 @@ defect of the script after accepting them. The simulation sessions are not in th
 
 ## Routed executions
 
-Protocol: [`README.md`](README.md). Each row belongs to the issue that fills it, as one of its
-acceptance criteria. The third one also writes the verdict: whether routing becomes the default.
+Protocol: [`README.md`](README.md). Issue #322 fills this table, with executions of any repository, and writes
+the verdict with the third one: whether routing becomes the default.
 
 | Issue | Size, kind | Pair | Conversation | Agents | Pair's total | Validations | Corrections asked | Escalations |
 |---|---|---|---|---|---|---|---|---|
-| #314 | L, new skill with script and hook | | | | | | | |
-| #315 | M, hook; conversation on Fable | | | | | | | |
-| #316, or the third routed issue of any project if it comes first | | | | | | | | |
+| solvelab/ai-skills#314 | L, new skill with script and hook | solvelab/ai-skills#270: M, script and hook in a skill | $7.05 | $5.38 | $5.25 | all pass | 2, then a change of design | none |
+| solvelab/mydaily#82 | L, dashboard view with endpoints | solvelab/mydaily#28: L, dashboard screen with endpoints | $4.02 | $2.80 | $5.39 | all pass | none before it closed; see the notes | none |
+| pending: any repository, conversation on Fable | | | | | | | | |
+
+**Where the rule stands.** The routed run cost more than its pair in both rows: $12.43 against $5.25, and $6.82
+against $5.39. The protocol asks for a lower cost in at least two of three, so the third execution can no longer
+make routing the default. It would still show whether a conversation on Fable leaves every slice to an agent.
+
+Notes on solvelab/ai-skills#314, read on 2026-12-13:
+
+- **The pair was changed, before the cost of either was used.** The plan named #269, whose execution does not
+  appear under its number in this repository's transcripts. `measure.py` without `--root` answered with another
+  repository's issue 269. #270 was named next, without its cost having been read.
+- **The pair's cost stops at its merge.** Its session went on with an audit, so the transcripts were cut at
+  2026-12-12T06:31:03Z, when the pull request merged. Uncut, the script gives $38.77.
+- **The pair is smaller** (M against L) and used no agent. These two totals alone do not show a saving or a loss.
+- **The cost goes up to the two corrections**, cut at 2026-12-13T01:56:30Z. It was $10.14 just before the pull
+  request was opened.
+- **The pull request never merged.** The exercise moved from the reply to a card, and the plugin to a repository of
+  its own. That work is a new design, so it is not counted here; uncut, the script gives $20.60.
+- **Not in the cost:** the simulation, $1.53 on Sonnet.
+- **The calling loop corrected two slices after reading them:** answers that could be taken for an approval of work,
+  and right answers the deck would call wrong. Neither went back to the agent, so no slice was rejected.
+- **Corrections asked**, on the first real use: the placement test raised a level the learner had stated, and some
+  questions asked for the answer in Portuguese.
+
+Notes on solvelab/mydaily#82, read on 2026-12-13:
+
+- **The pair was named after the execution, by an agent that had read no cost.** The calling loop had already seen
+  the cost of the runs since 2026-12-12, so it did not choose. The cost of #28 was read only after it was named.
+- **Both costs stop at the merge** of the pull request: 2026-12-13T02:39:59Z, and 2026-12-10T13:13:03Z for the pair.
+- **The sizes are close:** 22 files, 1,757 lines added and 96 removed, against 17 files, 1,435 and 105.
+- **The pair ran on Opus alone**, with no agent, in a session that had executed other issues before.
+- **Three slices:** server on Opus, view on Sonnet, documentation on Haiku, each with model and effort stated. The
+  calling loop fixed two layout defects of the view itself, so no slice was rejected.
+- **Corrections asked:** the maintainer approved the delivery as it was. Minutes later they asked for shorter
+  phrases in the view, which became an issue of its own, solvelab/mydaily#87.
+- **Uncut, the script gives $20.87**, because #87 ran in the same session without a new command, and the script only
+  starts an execution at a command.
