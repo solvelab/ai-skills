@@ -721,6 +721,10 @@ The policy is the repo's, in the `spec_rite` key of the backlog config; a repo t
 workflow and states no policy is treated as requiring the change. Protocol:
 [`spec-rite.md`](skills/execute-backlog/references/spec-rite.md).
 
+The item is written in the language your own rules fix for issues; without such a rule, in the one the
+repository declares, and then in the language of its README. The language you chat in never decides it.
+When the two differ, the preview opens with a summary in yours.
+
 The optional [`execution` key](skills/backlog/references/backlog-config.md) of the same config maps the
 difficulty tiers `light`, `standard` and `strong` to a model and an effort. With no such key, and no
 tier binding in the user's own rules file, the implementation runs in the conversation as before. What

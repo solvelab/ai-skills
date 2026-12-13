@@ -14,7 +14,7 @@ description: >-
   non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.7.0
+  version: 1.8.0
   category: process
 license: MIT
 compatibility: >-
@@ -38,6 +38,9 @@ compatibility: >-
 > answers `No active changes found.`, `(cd <repo> && openspec list)` listed that child's workflow.
 > Read, not run, on 2026-12-12 with Claude Code 2.1.318 installed (code.claude.com/docs/en/sub-agents):
 > the `model` of an agent call takes an alias, which is what the `execution` config key holds.
+> Probed on 2026-12-13 with `Python 3.14.5`: `check-prose-locale.py --prose en --report` over nine real issue
+> bodies exited 0 on all of them, the three written in Portuguese included, and listed 11 to 13
+> `[advisory]` fragments on each of those three; `--prose fr` exited 2 naming the accepted values.
 
 Enrich a raw idea with real repository context and publish it as a GitHub issue inside the
 configured GitHub Project v2 — never a copy of the user's sentence, always grounded in the actual
@@ -76,6 +79,34 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    this silently — the verdict is a section of the item and appears in the preview. The workflow's
    own lifecycle is not restated here: it is `openspec`, or the project's fork
    (`openspec-drivezone` is one).
+
+## Language of the item
+
+Title, headings and body are written in one language, and the first source that answers decides it:
+
+1. the user's rules, loaded in context, when they say which language issues are written in;
+2. what the repository declares: its own rules file, or `.code-locale` at its root;
+3. the language of its README.
+
+None answers → ask in step 5. **The language of the conversation is never a source**: an idea given
+in Portuguese says nothing about the language of the tracker. In workspace mode the repository is the
+one that will hold the issue. This is the item's prose only; names the code will carry are
+`code-locale`.
+
+**Check before the preview, and again after any adjustment** — the body in a `.md` file, through the
+prose detector of the `code-locale` skill (`skills/code-locale/references/check-prose-locale.py`):
+
+```bash
+python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report <body>.md
+```
+
+- Read the `[advisory]` lines, never the exit code or `findings: 0`: in Markdown every fragment in
+  the wrong language is advisory, so a body written entirely in the wrong language still exits 0.
+- Rewrite each reported fragment and run it again until none is left. A deliberate quotation goes in
+  quotes or backticks, which the detector skips; never put a `locale-ok` marker in an issue.
+- Read the title, the headings and the tables yourself: it skips tables and short headings.
+- It knows Portuguese and English. For another language, or with `code-locale` not installed, say in
+  the preview that the language was not measured, and go on.
 
 ## Workflow
 
@@ -128,8 +159,9 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    and the reason it is legitimate. An existing open change that already covers the idea is named
    instead of a new one. Protocol, which this step does not restate: the file
    `skills/execute-backlog/references/spec-rite.md` in the `execute-backlog` skill.
-7. **Draft** — fill the template from `references/issue-template.md`; omit sections that do not
-   apply. When the item produces code, fill the **Glossary** from the vocabulary harvested in step 3
+7. **Draft** — decide the language first (*Language of the item*), then fill the template from
+   `references/issue-template.md`, headings included; omit sections that do not apply. When the item
+   produces code, fill the **Glossary** from the vocabulary harvested in step 3
    before deciding any new name; a term neither the codebase nor the user resolves becomes a gap
    question in step 5, never a translation invented here (`code-locale`). Fill the **Execution
    profile** of such an item too, while the context is fresh: slices, tier and reason. Workspace
@@ -137,7 +169,11 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    home, unless `issues_repo` is configured). Propose field values (Status default from config;
    Priority/Size/Estimate heuristics) each with a 1-line rationale.
 8. **Preview + approval** — show the complete issue markdown, target repo, labels, assignees,
-   proposed field values and the spec verdict. Only proceed on explicit approval.
+   proposed field values and the spec verdict. Name the language of the item and the source that
+   decided it. When the conversation is in another language, open with a summary in the
+   conversation's language carrying everything the approval covers: title, goal, scope, what stays
+   out, acceptance criteria, field values and the spec verdict; the full body comes beside it, in
+   the item's language. Only proceed on explicit approval.
 9. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
    `gh issue create` → `gh project item-add` → `gh project item-edit` per configured field. Repeat
    the add (and the Status default) for every board in `extra_projects`, when configured — an issue

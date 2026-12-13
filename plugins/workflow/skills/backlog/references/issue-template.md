@@ -4,8 +4,9 @@ Title: short, imperative, outcome-focused (max ~70 chars). Prefix nothing — la
 type and priority.
 
 Omit any section that does not apply — an empty heading is worse than no heading. Every claim about
-the codebase must come from the context-collection step (real paths, real modules). Write the issue
-in the repository's working language (default: the language of its README). That governs the
+the codebase must come from the context-collection step (real paths, real modules). Write the issue,
+headings included, in the language step 7 decided (`../SKILL.md`, *Language of the item*): the
+headings below are the English ones, translated when the item is in another language. That governs the
 issue's **prose only** — the code the item produces is English regardless (`code-locale`), so fill
 the Glossary section below and leave no name to be improvised at implementation time.
 
@@ -38,7 +39,7 @@ The outcome once done — observable, one paragraph.
 
 ## Glossary (domain term → identifier)   <!-- required when the item produces code -->
 
-| Termo (PT) | Identifier (EN) | Origin |
+| Term | Identifier (EN) | Origin |
 |---|---|---|
 | pedido | `order` | already used in `app/models/order.py` |
 | entrega | `delivery` | new — decided here |
