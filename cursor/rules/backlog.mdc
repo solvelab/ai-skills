@@ -30,6 +30,10 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > `gh issue create --type --parent --blocked-by` and its failure that leaves the issue created, the
 > repairs with `gh issue edit`, the read back with `gh issue view --json`, and `gh project item-add` on a
 > sub-issue the board had already added; `orgs/<login>/issue-types` answered 404 for a personal account.
+> Probed on 2026-12-13 with `gh 2.106.0` and `Python 3.14.5`: `check-board.py` on three boards of an
+> organization answered exit 0 on the reference board, exit 1 on one with GitHub's default views and on
+> one with no Priority field and five automations off, and exit 3 on a number that does not exist; a board
+> of a personal account was not read.
 
 Enrich a raw idea with real repository context and publish it as a GitHub issue inside the
 configured GitHub Project v2 — never a copy of the user's sentence, always grounded in the actual
@@ -40,6 +44,7 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
 - **Issue section template + writing guidance**: `references/issue-template.md`
 - **One item or several: criteria, order, worked examples**: `references/split-decision.md`
 - **Config schema (both modes, precedence, wizard, `spec_rite`, `execution`)**: `references/backlog-config.md`
+- **Board standard and its check**: `references/board-standard.json`, `references/check-board.py`
 - **gh recipes (type, parent, blockers, Projects v2 IDs, item-edit, reading back, recovery)**: `references/gh-projects.md`
 
 ## CRITICAL: Ground rules
@@ -112,6 +117,11 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    - cwd not a repo but visible subdirectories (name not starting with `.`) are git repos →
      **workspace mode**, config `backlog.yml` in cwd.
    - No config → **setup wizard** (below), then continue.
+   - With the config loaded, run `python3 <this-skill>/references/check-board.py` from the repository or
+     workspace root and read only its first lines. Exit 0: nothing to say. Exit 1: one line in the
+     preview (step 9). Exit 3: one line in the preview saying the board was not checked, and why; except
+     when the output says the check is turned off in the configuration, then nothing. Whatever the
+     answer, `python3` missing included (that is "not checked"), it never stops the run.
 3. **Context collection** — read the target repo(s) for related modules/files, existing similar
    features, naming and test conventions, docs (README/CLAUDE.md), and the **identifier vocabulary
    already in use** for the concepts the idea names. Read it yourself when a handful of searches
@@ -196,7 +206,11 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    conversation's language carrying everything the approval covers: title, goal, scope, what stays
    out, acceptance criteria, the card and the spec verdict; the full body comes beside it, in
    the item's language. "See the criteria in the body" is not a summary: whoever approves may not
-   read that language. Only proceed on explicit approval.
+   read that language. When the check of step 2 found deviations, add one line, in the conversation's
+   language, with how many are broken and how many are different, and the command that shows the report:
+   "Board my-org/1 is out of the standard: 6 broken, 6 different. Full list:
+   `python3 <this-skill>/references/check-board.py`". The check changes nothing on the board. Only
+   proceed on explicit approval.
 10. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
    `gh issue create` with type, parent and blockers → `gh project item-add` → `gh project item-edit`
    per configured field. A split goes parent first, then the parts in dependency order, so every link
@@ -217,6 +231,7 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    (Status, Priority, Size, Estimate — case-insensitive; report unmapped names).
 4. Pick the default Status for new items (suggest "Backlog" if present).
 5. Write the config file, show it, suggest committing it so the whole team inherits the setup.
+6. Run the board check once and show its report (step 2).
 
 ## Failure rules
 
@@ -226,6 +241,7 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 | Config invalid / Project not found | Report the exact `gh` error; create nothing. |
 | Owner has no issue types, or `gh` older than 2.94.0 | Warn in the preview, leave out what is not available, go on with the labels. |
 | `gh issue create` exits non-zero | The issue may exist, with no type, parent or link. Look for it and repair it; create again only if it is not there. In a split, finish it before the parts that depend on it. |
+| Board out of the standard, or not checked | One line in the preview with the counts, or saying it was not checked and why. Never stops the run; the issue is still created after the approval. |
 | Configured field absent in Project | Warn + skip that field; still create the issue. |
 | `item-add`/`item-edit` fails after issue creation | Keep the issue; report it + the exact manual recovery command. |
 | `extra_projects` board unreachable / field missing there | Warn + skip that board; the primary Project and the issue stand. A mirror is never a reason to fail the run. |

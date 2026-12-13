@@ -1,0 +1,63 @@
+{
+  "columns": [
+    {"key": "default", "name": "Backlog", "causes": "a new card has no column to start in"},
+    {"key": "ready", "name": "Ready", "causes": "the skills cannot move a card there"},
+    {"key": "in_progress", "name": "In progress", "causes": "the skills cannot move a card there"},
+    {"key": "review", "name": "In review", "causes": "the skills cannot move a card there"},
+    {"key": "done", "name": "Done", "causes": "what has shipped has no column to rest in"}
+  ],
+  "column_rules": {
+    "extra": "the skills do not know how to move a card that is in it",
+    "order": "a card that moves forward looks like it goes back on the screen"
+  },
+  "fields": [
+    {"key": "status", "name": "Status", "type": "SINGLE_SELECT", "causes": "no card can move between columns"},
+    {"key": "priority", "name": "Priority", "type": "SINGLE_SELECT", "causes": "the backlog skill cannot record what comes first"},
+    {"key": "size", "name": "Size", "type": "SINGLE_SELECT", "options": ["XS", "S", "M", "L", "XL"],
+     "causes": "the backlog skill cannot record how big an item is",
+     "options_causes": "the backlog skill sets a size the board does not offer"},
+    {"key": "estimate", "name": "Estimate", "type": "NUMBER", "causes": "the backlog skill cannot record the effort of an item"}
+  ],
+  "visible": ["Title", "status", "Linked pull requests", "Parent issue", "Sub-issues progress", "priority", "size", "estimate"],
+  "views": [
+    {"name": "Backlog", "layout": "BOARD_LAYOUT", "filter": "-status:{done}",
+     "sort": [{"field": "priority", "direction": "ASC"}], "group": [], "columns": ["status"],
+     "causes": "the open work has no board to read",
+     "filter_causes": "the view does not show exactly what is left to do"},
+    {"name": "Priority board", "layout": "BOARD_LAYOUT", "filter": "-status:{done}",
+     "sort": [], "group": ["priority"], "columns": ["status"],
+     "causes": "what matters most cannot be seen at a glance",
+     "filter_causes": "the view does not show exactly what is left to do"},
+    {"name": "Up next", "layout": "TABLE_LAYOUT", "filter": "status:{default},{ready}",
+     "sort": [{"field": "priority", "direction": "ASC"}], "group": [],
+     "causes": "what can be picked up now cannot be read",
+     "filter_causes": "the view does not show exactly what can be picked up"},
+    {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done}", "visible_extra": ["Closed"],
+     "causes": "what has shipped has no place to be read",
+     "filter_causes": "the view does not show exactly what has shipped"}
+  ],
+  "view_rules": {
+    "layout": "the cards are laid out in a way that does not answer the question of the view",
+    "sort": "the card that comes first is not at the top",
+    "grouping": "the cards are not separated the way the view promises",
+    "columns by": "the cards are not separated the way the view promises",
+    "visible fields": "the card hides part of what helps to choose the next one"
+  },
+  "automations": [
+    {"name": "Auto-add sub-issues to project", "causes": "the sub-issues of a card do not join the board"},
+    {"name": "Auto-close issue", "causes": "a card moved to Done leaves its issue open"},
+    {"name": "Item added to project", "causes": "a new card gets no starting column"},
+    {"name": "Item closed", "causes": "a closed issue stays in its column"},
+    {"name": "Pull request linked to issue", "causes": "an issue with a pull request stays in its column"},
+    {"name": "Pull request merged", "causes": "a merged pull request does not move the card"}
+  ],
+  "description": {"causes": "a visitor cannot tell what the board is for"},
+  "readme": {"causes": "nobody can learn how to read the board"},
+  "eye": [
+    "Type is shown in the four views",
+    "Delivered is sorted by closing date, newest first, and is not grouped (the API still shows the old grouping)",
+    "the limit of the {in_progress} column",
+    "the sum of {estimate} on the columns",
+    "{priority} options are Urgent, High, Medium and Low, in this order (the API returns none when the field belongs to the organization)"
+  ]
+}

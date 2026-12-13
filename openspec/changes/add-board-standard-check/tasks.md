@@ -44,9 +44,9 @@
 - [x] 2.1 `references/board-standard.json`: colunas, campos, views, automações, descrição e README, e a lista "conferir no olho"
 - [x] 2.2 `references/check-board.py`: leitura, comparação em dois níveis, relatório e códigos de saída
 - [x] 2.3 Autoteste sem rede: no padrão, views originais, sem Priority e com automações desligadas, ilegível, colunas renomeadas, chave desligada
-- [ ] 2.4 `SKILL.md`: verificação inicial, linha na prévia e fim do assistente de configuração
-- [ ] 2.5 `backlog-config.md`: chave `board_standard`
-- [ ] 2.6 Passo no CI, versão da skill, README e saídas geradas por `generate.sh`
+- [x] 2.4 `SKILL.md`: verificação inicial, linha na prévia e fim do assistente de configuração
+- [x] 2.5 `backlog-config.md`: chave `board_standard`
+- [x] 2.6 Passo no CI, versão da skill, README e saídas geradas por `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 

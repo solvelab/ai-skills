@@ -61,6 +61,9 @@ spec_rite:
 # Optional — maps difficulty tiers to models; its presence turns dispatched implementation on.
 # See "Execution" below.
 # execution: {ceiling: ..., tiers: {...}}
+
+# Optional — `off` turns the board standard check off. See "Board standard" below.
+# board_standard: off
 ```
 
 ## Workspace mode example
@@ -131,6 +134,18 @@ execution:
   tier is unbound. Never guess a replacement.
 - **Which file answers** follows *Precedence* above, file by file. In workspace mode it is always the
   workspace `backlog.yml`, for every affected repo: one run has one calling loop and one binding.
+
+## Board standard (`board_standard`)
+
+The skill compares the configured board with the standard in
+[`board-standard.json`](board-standard.json), using [`check-board.py`](check-board.py).
+
+- **Key absent** ⇒ the check runs and only warns.
+- **`board_standard: off`** ⇒ no warning, for a project that chose another board.
+- Names changed in `columns`, `defaults.status` and `fields` are respected.
+- **Which file answers** follows *Precedence* above, file by file.
+- Without the `execute-backlog` skill beside this one the check answers "not checked": it reuses that
+  skill's config reader, `skills/execute-backlog/references/move-card.py` (in the `execute-backlog` skill).
 
 ## Mirroring an item onto a second board (`extra_projects`)
 

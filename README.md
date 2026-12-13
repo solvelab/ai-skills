@@ -735,6 +735,10 @@ lower cost yet: in the two real executions compared with an earlier one, before 
 routed run cost more, so it stays off by default:
 [`research/execution-routing/`](research/execution-routing/README.md).
 
+The `backlog` skill also warns, in the preview, when the board is out of the standard it ships
+([`check-board.py`](skills/backlog/references/check-board.py) shows the full report). The
+[`board_standard: off` key](skills/backlog/references/backlog-config.md) turns the warning off.
+
 Requirements: `gh` ≥ 2.73 with the scopes above, write access to the target repos, and a GitHub
 Project v2 in the org/user. Full details live in the skills themselves:
 [`skills/backlog/`](skills/backlog/SKILL.md) · [`skills/execute-backlog/`](skills/execute-backlog/SKILL.md).
