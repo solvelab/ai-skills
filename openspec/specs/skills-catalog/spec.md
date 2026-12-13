@@ -103,7 +103,8 @@ criteria, field values and the spec verdict, with the full body beside it.
 Before creating the issue the skill SHALL run the prose detector of `code-locale` on the body and
 rewrite every fragment it reports, advisory ones included, because in Markdown the detector never
 fails the run. It SHALL read the title, the headings and the tables itself, which the detector does
-not measure. A language the detector does not know, or a detector that is not installed, SHALL be
+not measure. A run that measured no fragment SHALL be read as not measured, never as clean. A language
+the detector does not know, a detector that is not installed, or a run that measured nothing SHALL be
 reported in the preview and SHALL NOT block the creation.
 
 #### Scenario: Repo mode creation
@@ -159,6 +160,11 @@ reported in the preview and SHALL NOT block the creation.
 
 - **WHEN** the language of the item is one the detector does not accept, or the detector is not installed
 - **THEN** the preview says that the language was not measured, and the creation goes on after the approval
+
+#### Scenario: A run that measured nothing is not a clean run
+
+- **WHEN** the detector reports zero findings, no advisory and zero measured fragments for the drafted body
+- **THEN** the preview says that the language was not measured, instead of saying that nothing was found
 
 ### Requirement: Backlog execution skill
 
@@ -962,7 +968,9 @@ declaration the prose direction SHALL be silent at every layer — detector, ses
 pre-commit hook, CI step — and SHALL say so when asked; a declaration with a value the detector
 does not know SHALL be an error naming the file and the accepted values, never a silent pass. The
 prose detector SHALL count what it skips (short, code-like, quoted, unknown) and report those
-counts, so that zero findings is never read as full compliance; it SHALL gate only a comment or
+counts, so that zero findings is never read as full compliance; it SHALL measure a Markdown file
+whatever the length of its lines, because prose is often written without line breaks inside a paragraph,
+and SHALL apply the minified-file exclusion to source files only; it SHALL gate only a comment or
 docstring with strong evidence of the wrong language, keep Markdown and weak evidence advisory,
 honour the same inline waiver and the same allowlist file the identifier detector honours, and
 declare in its own header what it does not measure — user-facing strings and log messages, languages
@@ -1070,6 +1078,12 @@ Portuguese.
 
 - **WHEN** the user's rules say that issues are in English and the repository's working language is Portuguese
 - **THEN** the issue is in English, and commits, pull requests, documentation and comments stay in Portuguese
+
+#### Scenario: An unwrapped Markdown paragraph is measured
+
+- **WHEN** a Markdown file holds a paragraph on one line longer than the minified-file threshold
+- **THEN** the prose detector measures every paragraph of the file, and reports the ones in the other language
+- **AND** a source file with a line that long is still skipped and counted
 
 ### Requirement: A shipped enforcement script declares what escapes it
 
