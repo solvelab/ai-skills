@@ -14,7 +14,7 @@ description: >-
   non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.8.0
+  version: 1.8.1
   category: process
 license: MIT
 compatibility: >-
@@ -102,6 +102,9 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 
 - Read the `[advisory]` lines, never the exit code or `findings: 0`: in Markdown every fragment in
   the wrong language is advisory, so a body written entirely in the wrong language still exits 0.
+- Read `measured fragments` too. Zero there means the file was skipped, not that it is clean: the
+  `skipped files` line says why. Fix the cause, such as a `build` or `out` folder in the path, or say
+  in the preview that the language was not measured.
 - Rewrite each reported fragment and run it again until none is left. A deliberate quotation goes in
   quotes or backticks, which the detector skips; never put a `locale-ok` marker in an issue.
 - Read the title, the headings and the tables yourself: it skips tables and short headings.
@@ -173,7 +176,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    decided it. When the conversation is in another language, open with a summary in the
    conversation's language carrying everything the approval covers: title, goal, scope, what stays
    out, acceptance criteria, field values and the spec verdict; the full body comes beside it, in
-   the item's language. Only proceed on explicit approval.
+   the item's language. "See the criteria in the body" is not a summary: whoever approves may not
+   read that language. Only proceed on explicit approval.
 9. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
    `gh issue create` → `gh project item-add` → `gh project item-edit` per configured field. Repeat
    the add (and the Status default) for every board in `extra_projects`, when configured — an issue
