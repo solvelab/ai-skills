@@ -87,7 +87,7 @@ CONTRACTIONS = [(re.compile(pattern), full) for pattern, full in (
     (r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should)n'?t\b", r"\1 not"),
     (r"\bi'?m\b", "i am"),
     (r"\b(what|that)'?s\b", r"\1 is"),
-    (r"\b(it|he|she|there|here|where|who|how)'s\b", r"\1 is"),
+    (r"\b(it|he|she|there|here|where|who|how|name)'s\b", r"\1 is"),
     (r"'re\b", " are"), (r"'ve\b", " have"), (r"'ll\b", " will"), (r"'d\b", " would"))]
 
 # English words the deck may teach and a person may also send alone, or first, to ask for work. They never make a
@@ -107,6 +107,11 @@ def plain(text: str) -> str:
     for pattern, full in CONTRACTIONS:
         text = pattern.sub(full, text)
     return " ".join(re.sub(r"[^\w\s]|_", " ", text.replace("'", "")).split())
+
+
+def option_forms(option: str) -> set:
+    """"obrigado(a)" is answered as it is written, as "obrigado" or as "obrigada"."""
+    return {plain(option), plain(option.replace("(a)", "")), plain(option.replace("o(a)", "a"))}
 
 
 def load_deck(path: Path) -> dict:
@@ -294,9 +299,9 @@ def grade(line: str, item: dict, step: str, deck: dict) -> "bool | None":
     if not said:
         return None
     if step == "recognize":
-        if text not in [plain(option) for option in item["recognize"]["options"]]:
+        if not any(text in option_forms(option) for option in item["recognize"]["options"]):
             return None
-        return text == plain(item["recognize"]["answer"])
+        return text in option_forms(item["recognize"]["answer"])
     if step == "swap":
         for answer in item["swap"]["answers"]:   # the word alone, or with the words around it
             whole = plain(item["swap"]["prompt"].replace("___", answer))
@@ -487,7 +492,7 @@ def evaluate(payload: dict, env: dict, now: datetime, deck_path: Path = DECK) ->
 # so a deck whose answer, option or sentence is one of them (or close to it) fails.
 WORK_PROMPTS = """\
 ok|okay|sim|não|s|n|yes|no|y|a|b|1|2|3|opção 2|a primeira|as duas|continua|continue|segue|pode|pode fazer
-pode sim|pode seguir|faz|faz isso|faz aí|manda ver|vai|bora|isso|isso mesmo|certo|beleza|perfeito|ficou bom
+pode sim|sim, por favor|não, obrigado|não, obrigada|pode seguir|faz|faz isso|faz aí|manda ver|vai|bora|isso|isso mesmo|certo|beleza|perfeito|ficou bom
 commit|commita|commit e push|push|merge|faz o merge|deploy|build|roda|roda os testes|roda de novo|roda o teste
 testa aí|tenta de novo|para|próximo|por quê?|como assim?|e agora?|explica melhor|deu erro|não funcionou
 corrige|corrige o erro|arruma isso|abre o arquivo|abre o pr|abre a issue|cria uma branch
@@ -536,7 +541,7 @@ def deck_problems(deck: dict) -> dict:
              and all(grade(answer, item, "swap", deck) for answer in swap["answers"]))
         need("the build answers grade as right", sentence in map(plain, item["build"]["answers"])
              and all(grade(answer, item, "build", deck) for answer in item["build"]["answers"]))
-        english = [item["sentence"], swap["prompt"], *swap["answers"], *item["build"]["answers"]]
+        english = [item["sentence"], swap["prompt"], swap["answers"][0]]   # the other accepted answers are never shown
         if plain(recognize["answer"]) in plain(item["chunk"]).split():   # otherwise the options are in Portuguese
             english += recognize["options"]
         if "use" in item:
@@ -657,13 +662,18 @@ def selftest() -> int:
                 ("the swap answer rebuilds the sentence", "swap", {"prompt": "I see ___.", "hint": "", "answers": ["cat"]}),
                 ("the build answers grade as right", "build", {"answers": ["I see cat"]}),
                 ("the use pattern matches the sentence", "use", {"ask": "", "pattern": "I am {slot}"}),
-                ("a block never shows an untaught word", "build", {"answers": ["I see a cat", "I see one cat"]}),
+                ("a block never shows an untaught word", "recognize",
+                 {"ask": "", "options": ["cat", "one"], "answer": "cat"}),
                 ("no work prompt reads as an answer", "recognize", {"ask": "", "options": ["sim", "a"], "answer": "a"})):
             broken = json.loads(toy_path.read_text(encoding="utf-8"))
             broken["items"][1][key] = value
             (tmp / "broken.json").write_text(json.dumps(broken), encoding="utf-8")
             check(f"the check finds a broken deck: {name} ({key} {value!r})",
                   deck_problems(load_deck(tmp / "broken.json"))[name])
+
+        thanks = {"recognize": {"options": ["obrigado(a)", "tchau"], "answer": "obrigado(a)"}}
+        check("both forms of a word that changes with the speaker are right", all(
+            grade(said, {**toy["items"][0], **thanks}, "recognize", toy) for said in ("obrigado", "Obrigada!", "obrigado(a)")))
 
         learner, met, most = Learner("zero", DECK), set(), 0
         for _ in range(len(shipped["items"]) * 12):
