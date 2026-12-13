@@ -117,6 +117,22 @@ A related issue and one already delivered SHALL NOT be linked as blockers. The *
 SHALL keep only what is not an issue. An idea split into three or more issues SHALL get a parent issue
 with the parts as sub-issues, and an idea split into two SHALL only use the dependency link.
 
+Before drafting, the skill SHALL list the results the idea asks for, each in a sentence a person could check,
+and decide how many items the idea becomes. One item SHALL be one result that fits in one pull request per
+affected repository and can be merged and checked without waiting for a later part. The idea SHALL be split when
+two results are useful separately, when one part must be ready or decided before another can start, or when the
+whole would be estimated L or XL. It SHALL NOT be split by layer or by kind of work: tests, docs, the spec change
+and the two ends of one feature stay in the item they serve. A part nobody could check on its own SHALL be joined
+to its neighbour, and more than six parts SHALL be reviewed for regrouping before the preview. A division the
+person asked for SHALL be kept, and the preview SHALL say where it goes against these criteria.
+
+Every preview SHALL say how many items the idea became and why, in one line when it is a single one, and an item
+estimated L or XL that stays whole SHALL carry the reason. The preview of a split SHALL open with the sequence, in
+the language of the conversation: order, title, what each item delivers, what it waits for, its size and what can
+run in parallel. The order SHALL come from real dependency first, then from value and risk. An order without
+dependency SHALL be expressed by priority, never by a blocker link. The person MAY merge, split, reorder or drop
+parts, and the preview SHALL be shown again.
+
 After creating, the skill SHALL read the card back and list what was left empty, each with the command
 that fills it.
 
@@ -206,6 +222,28 @@ Each section SHALL have one name per language, taken from a table in the templat
 
 - **WHEN** the owner of the repository returns no issue types
 - **THEN** the preview warns that the type is left out, and the item is created with its labels only
+
+#### Scenario: A large idea is split without being asked
+
+- **WHEN** the idea asks for several results that are useful separately, and the person did not ask for a division
+- **THEN** the preview opens with the sequence of items, each with what it delivers, what it waits for and its size
+- **AND** no issue is created before the approval
+
+#### Scenario: A small idea stays whole
+
+- **WHEN** one result needs code, tests, docs and a spec change
+- **THEN** the preview has one item and one line saying why it was not split
+
+#### Scenario: A large item that stays whole says why
+
+- **WHEN** an item is estimated L or XL and is not split
+- **THEN** the preview carries the reason
+
+#### Scenario: Parts that do not depend on each other
+
+- **WHEN** two parts of a split can run at the same time
+- **THEN** the sequence shows them as parallel, with no blocker link between them
+- **AND** a preferred order is expressed by their priority
 
 ### Requirement: Backlog execution skill
 
