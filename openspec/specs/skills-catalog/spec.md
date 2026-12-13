@@ -149,14 +149,18 @@ Where a binding from tier to model exists — the `execution` key of the config,
 rules — the plan SHALL show every slice with its tier, model, effort and a one-line reason, which the
 user may change at approval, and the implementation, test and validation steps SHALL dispatch each
 slice to an agent with model and effort stated in the call. Without a binding, or in a harness whose
-agents take no model, the work SHALL run in the calling loop. Commits, the board, the issue and the
-pull request SHALL stay with the calling loop, which SHALL read the diff and confirm the validations
-before accepting a slice.
+agents take no model, the work SHALL run in the calling loop. What goes into commits, the board, the
+issue and the pull request SHALL be decided and worded by the calling loop, which SHALL read the diff
+and confirm the validations before accepting a slice.
+
+With a binding, the validations of the final tree, and the commands that commit, push, open the pull
+request, move the card and comment on the issue, SHALL run as command batches by the criterion of
+`agent-delegation`. After each batch the calling loop SHALL read the resulting state before it reports it.
 
 An item for which dispatching costs more than doing SHALL be done in the calling loop, and the plan
 SHALL say so, unless the calling loop's model is one no tier maps to, or the item is `strong` and that
-model is not the one `strong` maps to. After the last slice the calling loop SHALL run the whole
-validation set on the final tree. A failure the slice did not cause SHALL NOT count as a rejection. An item without an *Execution
+model is not the one `strong` maps to. After the last slice the whole validation set SHALL
+run on the final tree. A failure the slice did not cause SHALL NOT count as a rejection. An item without an *Execution
 profile* SHALL NOT block: the tiers are decided in the plan. The final report SHALL state, per slice,
 the model used, the escalations and the tokens, or that the harness did not report them.
 
@@ -241,6 +245,12 @@ the model used, the escalations and the tokens, or that the harness did not repo
 
 - **WHEN** neither the config nor the user's rules map tiers to models
 - **THEN** the skill implements in the calling loop and the plan carries no model column
+
+#### Scenario: The closing commands run as a batch
+
+- **WHEN** a binding exists, the slices are accepted and the pull request text is written
+- **THEN** push, pull request, card move and issue comment go to one `light` agent with model and effort stated
+- **AND** the calling loop reads the pull request and the card before it reports them
 
 ### Requirement: Observability has a canonical home
 
@@ -2142,7 +2152,15 @@ one tier carrying what was already tried, and a slice rejected at the ceiling SH
 
 Implementation SHALL be admitted as work an agent writes only when the slice has a written contract,
 a validation the agent can execute, and a caller that reads the diff before accepting it. Commits
-and every outward-facing write SHALL stay with the calling loop.
+and every outward-facing write SHALL be decided and worded by the calling loop, which MAY hand their
+execution to a command batch.
+
+A command batch SHALL be defined as commands the calling loop already decided, run by a `light` agent
+that writes no text of its own, stops at the first failure nobody foresaw, and returns the exit status
+and the output that decides. The doctrine SHALL keep in the calling loop any work that one call with a
+short output finishes, and SHALL keep out of every batch merges, deploys, migrations, destructive
+commands and anything that waits for the user's approval. The calling loop SHALL read the resulting
+state before it goes on.
 
 The doctrine SHALL be about which artifact exists and what privilege it holds, and SHALL link to
 `lean-code` for how much code a change leaves behind rather than restating that ladder.
@@ -2191,6 +2209,26 @@ The doctrine SHALL be about which artifact exists and what privilege it holds, a
 - **WHEN** the calling loop rejects the same slice for the second time
 - **THEN** the slice is dispatched one tier up with what was tried and why it failed
 - **AND** at the ceiling the run stops and reports instead of trying again
+
+#### Scenario: Decided commands leave the calling loop
+
+- **WHEN** several commands are already decided and need more than one call, or return a long output
+- **THEN** they run as one batch on the `light` tier, with every text written by the calling loop
+
+#### Scenario: A single call is not dispatched
+
+- **WHEN** one call with a short output finishes the work
+- **THEN** the calling loop makes the call, because the dispatch costs more
+
+#### Scenario: A batch never repairs
+
+- **WHEN** a command in a batch fails in a way its contract did not foresee
+- **THEN** the agent stops and returns the failure, and the calling loop decides
+
+#### Scenario: A merge is never in a batch
+
+- **WHEN** the next command is a merge, a deploy, a migration or destroys work
+- **THEN** it stays in the calling loop, under the approval it already needs
 
 ### Requirement: Plugin groups are project domains, not skill subjects
 
