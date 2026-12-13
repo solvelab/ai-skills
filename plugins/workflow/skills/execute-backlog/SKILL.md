@@ -123,8 +123,8 @@ it can discover there (tests/lint/build/typecheck).
      parent: .parent.url, parts: .subIssues.totalCount}'
    ```
 
-   **A parent, or any part → read `references/split-sets.md` before step 3.** An issue with parts is never
-   planned itself: the run shows the parts with their state, proposes the next free one, waits for the
+   **A parent, or any part → read `references/split-sets.md` before step 3 and run its query**, the only one
+   that returns the priority of the parts. An issue with parts is never planned itself: the run shows the parts with their state, proposes the next free one, waits for the
    answer, and the chosen part starts at step 1. One part per run. With neither, sets are not mentioned.
 
 3. **Completeness gate** — the item must have enough to execute: goal, scope, acceptance

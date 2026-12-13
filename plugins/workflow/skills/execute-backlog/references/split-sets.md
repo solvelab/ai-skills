@@ -6,7 +6,9 @@ how the set is executed. Read it when step 2 finds a parent or parts.
 
 ## Read the set
 
-Run it on the **parent**, whether the request named the parent or one of its parts. It only reads:
+Run **this query**, on the **parent**, whether the request named the parent or one of its parts. Reading each
+part with `gh issue view` does not replace it: that command returns no priority and says nothing about it, and
+the set would look as if no part had one. The query only reads:
 
 ```bash
 gh api graphql -f o=OWNER -f r=REPO -F n=PARENT_NUMBER -f query='
@@ -17,17 +19,19 @@ query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { is
     blockedBy(first: 50) { totalCount nodes { title url state } }
     closedByPullRequestsReferences(first: 10) { nodes { url state } }
     issueFieldValues(first: 20) { nodes { ... on IssueFieldSingleSelectValue {
-      name field { ... on IssueFieldSingleSelect { name } } } } }
+      name field { ... on IssueFieldSingleSelect { name options { name } } } } } }
     projectItems(first: 20) { nodes { ...card } } } } } } }
 fragment card on ProjectV2Item { project { number url }
   status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-  priority: fieldValueByName(name: "Priority") { ... on ProjectV2ItemFieldSingleSelectValue { name } } }' \
+  priority: fieldValueByName(name: "Priority") { ... on ProjectV2ItemFieldSingleSelectValue {
+    name field { ... on ProjectV2SingleSelectField { options { name } } } } } }' \
   --jq 'def cards: [.projectItems.nodes[] | {board: .project.url, column: .status.name}];
+  def ranked: .name as $name | {name: $name, rank: ([.field.options[].name] | index($name))};
   .data.repository.issue | {title, state, cards: cards, total: .subIssues.totalCount,
     read: (.subIssues.nodes | length), parts: [.subIssues.nodes[] | {title, url, state, reason: .stateReason,
       cards: cards, parts: .subIssuesSummary.total,
-      priority: ([.issueFieldValues.nodes[] | select(.field.name == "Priority") | .name]
-        + [.projectItems.nodes[].priority.name | values] | first),
+      priority: ([.issueFieldValues.nodes[] | select(.field.name == "Priority") | ranked]
+        + [.projectItems.nodes[].priority | select(.name) | ranked] | first),
       waits_for: [.blockedBy.nodes[] | select(.state == "OPEN") | {title, url}],
       blockers_not_read: (.blockedBy.totalCount - (.blockedBy.nodes | length)),
       open_prs: [.closedByPullRequestsReferences.nodes[] | select(.state == "OPEN") | .url]}]}'
@@ -47,8 +51,9 @@ Each open part is in one of three states, checked in this order:
 | waiting | an open blocker, or blockers that were not all read |
 | free | none of the above |
 
-The next part is the **first free one**: highest priority first, in the order of the board's own options, then
-the order in the parent. A part with no priority comes after those that have one.
+The next part is the **first free one**: lowest `priority.rank` first, then the order in the parent. The rank is
+the position in the field's own options; the REST list of an organization's fields comes in alphabetical order
+and would put Low before Medium. A part with no priority comes after those that have one.
 
 Show every part in the conversation's language: title, state, what it waits for, priority. Then:
 
@@ -83,6 +88,7 @@ not count as closed. Then, in the acceptance sweep (step 12):
    about the whole set, so exercise the parts together: "part 3 is done" proves none of them.
 2. A part closed as not planned delivered nothing: name it, and look for what it leaves unproven.
 3. Tick the proven ones in the parent's body, and put the others in the same question as the part's own gaps.
+4. A parent with no criteria has nothing that can be proven: it stays open, and the report asks the person.
 
 Right before writing the pull request body, **read the set again**: a part may have been added or reopened.
 
