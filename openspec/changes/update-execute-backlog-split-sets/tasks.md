@@ -29,9 +29,10 @@
 
 ## 2. Conjunto dividido na skill
 
-- [ ] 2.1 `execute-backlog/references/board-sync.md`: consulta das partes, escolha da próxima, card do pai, fechamento do conjunto
-- [ ] 2.2 `execute-backlog/SKILL.md`: leitura no passo 2, desvio para o pai, card nos passos 4 e 8, item grande demais, última parte, relatório
-- [ ] 2.3 `execute-backlog/references/acceptance-tracking.md`: exceção para os critérios do pai na última parte
+- [x] 2.1 `execute-backlog/references/split-sets.md`: consulta das partes, escolha da próxima, card do pai, fechamento do conjunto, item
+      grande demais; linha de fechamento em `references/board-sync.md`
+- [x] 2.2 `execute-backlog/SKILL.md`: leitura no passo 2, desvio para o pai, card nos passos 4 e 8, item grande demais, última parte, relatório
+- [x] 2.3 `execute-backlog/references/acceptance-tracking.md`: exceção para os critérios do pai na última parte
 - [ ] 2.4 Versão da skill e cópias geradas
 
 ## 3. Simulation & Field Proof (MANDATORY)

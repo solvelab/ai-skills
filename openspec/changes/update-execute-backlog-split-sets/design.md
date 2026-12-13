@@ -29,12 +29,14 @@ card de uma issue qualquer, recusa pular coluna e voltar, e responde 0 quando o 
 
 | Rule / doctrine touched | Canonical skill | Action (link / move / already canonical) |
 |---|---|---|
-| Escolher a próxima parte, card do pai, fechamento do conjunto | `execute-backlog` (`references/board-sync.md`) | regra nova |
+| Escolher a próxima parte, card do pai, fechamento do conjunto | `execute-backlog` (`references/split-sets.md`) | regra nova, num arquivo próprio: só é lido quando há pai ou partes |
 | Quem marca os critérios do pai | `execute-backlog` (`references/acceptance-tracking.md`) | exceção à regra que já mora ali |
 | Quando um item vira vários | `backlog` (`references/split-decision.md`) | já é a casa; só link |
 
 ## Risks / Trade-offs
 
 - [Fechar o pai por engano esconde trabalho] → todas as outras partes fechadas e cada critério provado.
-- [O GitHub reage sozinho ao fechamento da última parte] → a documentação não diz; medir na simulação antes de escrever a regra.
+- [O GitHub reage sozinho ao fechamento da última parte] → medido em 2026-12-13: não reage. O pai continuou aberto e o card dele não saiu do
+  lugar. A documentação não diz nada sobre isso.
+- [Uma parte nova aparece durante a última execução] → o conjunto é lido de novo logo antes do texto do pull request.
 - [O pai tem partes em outro repositório] → `Closes` entre repositórios não é usado pela skill; o comando de fechar vai no relatório.

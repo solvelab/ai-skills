@@ -81,6 +81,8 @@ gh project item-edit --project-id PROJECT_ID --id ITEM_ID \
 ## PR ↔ issue linking
 
 - Primary repo PR body: `Closes #<n>` (auto-closes on merge — the skill itself never closes).
+- Last part of a split set, with the parent's criteria all proven: a second line, `Closes #<parent>`
+  (`references/split-sets.md`, *The last part*).
 - Secondary repo PRs: `Relates to <issue-url>` — `Closes` across repos does not auto-close and
   misleads reviewers.
 - Final issue comment: list every PR, validation summary, the acceptance-criteria verdict table

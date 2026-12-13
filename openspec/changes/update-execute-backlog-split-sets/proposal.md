@@ -26,5 +26,6 @@ Nenhuma.
 
 ## Impact
 
-- Skill: `execute-backlog` (`SKILL.md`, `references/board-sync.md`, `references/acceptance-tracking.md`) e as cópias geradas.
+- Skill: `execute-backlog` (`SKILL.md`, `references/split-sets.md`, que é nova, `references/board-sync.md` e
+  `references/acceptance-tracking.md`), README e as cópias geradas.
 - Nenhuma skill entra, sai ou muda de nome. Nenhum script e nenhuma chave de configuração novos.
