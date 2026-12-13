@@ -39,7 +39,7 @@ The outcome once done — observable, one paragraph.
 
 ## Glossary (domain term → identifier)   <!-- required when the item produces code -->
 
-| Termo (PT) | Identifier (EN) | Origin |
+| Term | Identifier (EN) | Origin |
 |---|---|---|
 | pedido | `order` | already used in `app/models/order.py` |
 | entrega | `delivery` | new — decided here |

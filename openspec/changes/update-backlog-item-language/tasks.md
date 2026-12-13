@@ -53,7 +53,7 @@
 
 - [x] 2.1 `claude/global/personal-rules.md`: texto de issue em inglês em todo repositório
 - [x] 2.2 `backlog`: fontes do idioma, resumo na prévia e conferência antes de criar
-- [x] 2.3 `backlog/references/issue-template.md`: aponta para a seção nova, e os cabeçalhos seguem o corpo
+- [x] 2.3 `backlog/references/issue-template.md`: aponta para a seção nova, e os cabeçalhos, os da tabela do glossário incluídos, seguem o corpo
 - [x] 2.4 `execute-backlog`: o comentário segue o idioma do item
 - [x] 2.5 `code-locale` e `glossary-protocol.md`: a exceção para texto de issue
 

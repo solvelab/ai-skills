@@ -6,7 +6,8 @@ catching it.
 ## Why the glossary exists
 
 The backlog item is written in the repository's working language, or in the one the user's rules fix
-for issues, and either is correct — humans read it, sometimes non-engineers. The failure is not the language of the item. It is that **nobody
+for issues, and either is correct — humans read it, sometimes non-engineers. The failure is not the
+language of the item. It is that **nobody
 decides the English name at a point where the decision is cheap**, so the implementing agent mirrors
 the item's nouns straight into identifiers while writing code.
 
@@ -21,7 +22,7 @@ Produced by `backlog` into every item that will produce code, immediately before
 ```markdown
 ## Glossary (domain term → identifier)
 
-| Termo (PT) | Identifier (EN) | Origin |
+| Term | Identifier (EN) | Origin |
 |---|---|---|
 | pedido | `order` | already used in `app/models/order.py` |
 | entrega | `delivery` | new — decided here |

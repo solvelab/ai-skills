@@ -160,7 +160,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    instead of a new one. Protocol, which this step does not restate: the file
    `skills/execute-backlog/references/spec-rite.md` in the `execute-backlog` skill.
 7. **Draft** — decide the language first (*Language of the item*), then fill the template from
-   `references/issue-template.md`, headings included; omit sections that do not apply. When the item produces code, fill the **Glossary** from the vocabulary harvested in step 3
+   `references/issue-template.md`, headings included; omit sections that do not apply. When the item
+   produces code, fill the **Glossary** from the vocabulary harvested in step 3
    before deciding any new name; a term neither the codebase nor the user resolves becomes a gap
    question in step 5, never a translation invented here (`code-locale`). Fill the **Execution
    profile** of such an item too, while the context is fresh: slices, tier and reason. Workspace
