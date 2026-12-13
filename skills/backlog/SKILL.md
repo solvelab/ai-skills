@@ -14,7 +14,7 @@ description: >-
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.9.0
+  version: 1.10.0
   category: process
 license: MIT
 compatibility: >-
@@ -32,7 +32,7 @@ compatibility: >-
 > --single-select-option-id` moved a real card the same day; every other flag this skill and its
 > references prescribe (58 flags across 18 subcommands, `gh issue create --title --body-file
 > --label` and `gh project item-add --url` among them) is present in that client's `--help`.
-> Nothing was created, closed or merged by the probe. Probed on 2026-10-04: the step 6 detection ran
+> Nothing was created, closed or merged by the probe. Probed on 2026-10-04: the step 7 detection ran
 > in throwaway repositories — from a repository root, a subdirectory, a path through a symlink, a
 > linked work tree and a monorepo package it named the nearest `openspec/` up to `git rev-parse
 > --show-toplevel`; at a workspace root, where `git rev-parse` exits 128 and a bare `openspec list`
@@ -54,6 +54,7 @@ codebase. The first run per repo/workspace launches a config wizard that writes
 declares is what `execute-backlog` inherits, instead of making a new decision.
 
 - **Issue section template + writing guidance**: `references/issue-template.md`
+- **One item or several: criteria, order, worked examples**: `references/split-decision.md`
 - **Config schema (both modes, precedence, wizard, `spec_rite`, `execution`)**: `references/backlog-config.md`
 - **gh recipes (type, parent, blockers, Projects v2 IDs, item-edit, reading back, recovery)**: `references/gh-projects.md`
 
@@ -138,7 +139,20 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    candidate → show it and ask whether to continue, enrich the existing issue instead, or cancel.
 5. **Gap questions** — only for essentials the repo cannot answer (e.g. which provider, which of
    two plausible scopes). Batch them in one round.
-6. **Spec-rite triage** — for each target repo that runs a spec-driven workflow; skip only when none
+6. **Split decision** — before any draft, in every run. List the results the idea asks for, each in one
+   sentence a person could check, and decide how many items it becomes. One item is one result that fits
+   in one pull request (one per affected repository) and can be merged and checked without waiting for a
+   later part.
+   - **Split** when two results are useful separately, when one part must be ready or decided before
+     another can start, or when the whole would be L or XL.
+   - **Keep whole** the tests, docs, spec change and the two ends of the same result: never split by
+     layer or by kind of work. A part nobody could check on its own joins its neighbour.
+   - **Order** by real dependency, then by value and risk; only the first becomes a blocker link, the
+     second is Priority.
+
+   More than one result, or a whole that looks L or XL → read `references/split-decision.md` before
+   deciding. Steps 7 and 8 then run once per item; the preview and the approval stay one.
+7. **Spec-rite triage** — for each target repo that runs a spec-driven workflow; skip only when none
    does. Detect the workflow where it lives for that repo, never in the cwd alone: in repo mode the
    nearest `openspec/` from the cwd up to the git root, inclusive; in workspace mode
    `<repo>/openspec` of each affected repo. The CLI takes no path, so it runs from that directory:
@@ -167,7 +181,7 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    and the reason it is legitimate. An existing open change that already covers the idea is named
    instead of a new one. Protocol, which this step does not restate: the file
    `skills/execute-backlog/references/spec-rite.md` in the `execute-backlog` skill.
-7. **Draft** — decide the language first (*Language of the item*). Then **read
+8. **Draft** — decide the language first (*Language of the item*). Then **read
    `references/issue-template.md` whole, in every run, before writing a line**: the order, the section
    names and the collapsed block come from it, never from memory or from another issue. Fill it,
    headings included; omit sections that do not apply. When the item
@@ -183,26 +197,29 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
      owner of the board: `gh api orgs/REPO_OWNER/issue-types`. A 404 is an owner without types.
    - **Blocker** — only an open issue that prevents this work from starting. A related issue, or one
      already closed or merged, is not a blocker.
-   - **Split** — three or more issues get a parent issue, with the parts as its sub-issues (*Parent
-     item* in the template); two use only the blocker link, when one waits for the other.
-8. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
-   back to step 7. Show the complete issue markdown, target repo, assignees, the spec verdict
+   - **Links of a split** — three or more issues get a parent issue, with the parts as its sub-issues
+     (*Parent item* in the template); two use only the blocker link, when one waits for the other.
+9. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
+   back to step 8. Show the complete issue markdown, target repo, assignees, the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
    empty. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
-   left out; the creation goes on with the labels. A split shows every issue in creation order, and a
-   part without a number yet is named by its title. Name the language of the item and the source that
-   decided it. When the conversation is in another language, open with a summary in the
+   left out; the creation goes on with the labels. Say **how many items and why**, always: one line for a
+   single item, plus the reason when it is L or XL and stays whole. A split opens with the sequence, in
+   the conversation's language, before any body: order, title, what it delivers, what it waits for, size
+   and what can run in parallel (*Show it* in `references/split-decision.md`). Then every issue in
+   creation order; a part without a number yet is named by its title. The person may merge, split,
+   reorder or drop parts. Name the language of the item and the source that decided it. When the conversation is in another language, open with a summary in the
    conversation's language carrying everything the approval covers: title, goal, scope, what stays
    out, acceptance criteria, the card and the spec verdict; the full body comes beside it, in
    the item's language. "See the criteria in the body" is not a summary: whoever approves may not
    read that language. Only proceed on explicit approval.
-9. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
+10. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
    `gh issue create` with type, parent and blockers → `gh project item-add` → `gh project item-edit`
    per configured field. A split goes parent first, then the parts in dependency order, so every link
    points at an issue that exists. Never repeat a failed create before looking for the issue. Repeat
    the add (and the Status default) for every board in `extra_projects`, when configured — an issue
    can live on several Projects at once (see `references/backlog-config.md`).
-10. **Read back and report** — read each card from GitHub and compare it with the approved one. Report
+11. **Read back and report** — read each card from GitHub and compare it with the approved one. Report
    the issue URL, what GitHub confirmed, the spec verdict recorded, any warnings, and every value left
    empty with the command that fills it. A parent without Size and Estimate, or an item that has no
    parent or blocker, is complete.
