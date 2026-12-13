@@ -102,7 +102,8 @@
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      - Faltaram 3 respostas para as 15 do critério da issue, e o commit e as frases de controle não rodaram com o modelo.
+      - Faltaram 3 respostas para as 15 do critério da issue, e o commit, as frases de controle e o modo terso não rodaram
+        com o modelo. O arquivo de regras da sessão simulada saiu sem as regras do modo terso.
       - A leitura do baralho achou respostas como "sim, por favor", que se confundiam com a aprovação de um trabalho, e respostas
         certas, como "Thanks", contadas como erro. Corrigidas, com casos no selftest.
       - No teste de nível, quem diz "zero" e acerta as quatro perguntas vai para B1.
