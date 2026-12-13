@@ -118,9 +118,9 @@ it can discover there (tests/lint/build/typecheck).
    links too; they count, whatever the body says:
 
    ```bash
-   gh issue view <n> --json blockedBy,parent,subIssues --jq '{blockers: (.blockedBy | {total: .totalCount,
+   gh issue view <n> --json blockedBy,parent,subIssuesSummary --jq '{blockers: (.blockedBy | {total: .totalCount,
      read: (.nodes | length), open: [.nodes[] | select(.state == "OPEN") | {title, url}]}),
-     parent: .parent.url, parts: .subIssues.totalCount}'
+     parent: .parent.url, parts: .subIssuesSummary.total}'
    ```
 
    **A parent, or any part → read `references/split-sets.md` before step 3 and run its query**, the only one
@@ -214,7 +214,8 @@ it can discover there (tests/lint/build/typecheck).
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
-14. **Sync & report** — move the card to the review column (`--to review`); comment on the issue with
+14. **Sync & report** — move the card to the review column (`--to review`), and the parent's too when the PR
+    closes it; for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
     links to the PR(s); when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     what changed, validation evidence, the check level, the checklist items applied and where the complete run
