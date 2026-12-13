@@ -68,12 +68,36 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      O script rodou em quadros reais, só leitura. Depois, uma sessão real no Sonnet 5.5, com o plugin desta branch, num clone do repositório
+      de simulação configurado para o quadro 7, parada na prévia.
+      ```
+      python3 skills/backlog/references/check-board.py -> solvelab/3 "AI-SKILLS": in the standard (exit 0)
+      python3 skills/backlog/references/check-board.py --board solvelab/12 -> out of the standard: 0 broken, 6 different (exit 1)
+      python3 skills/backlog/references/check-board.py --board solvelab/7 -> out of the standard: 6 broken, 6 different (exit 1)
+      python3 skills/backlog/references/check-board.py --board solvelab/999 -> not checked: board solvelab/999 not found or not visible to this token (exit 3)
+      claude -p "/ai-skills-workflow:backlog quando a pessoa digita uma data inválida no comando, ele mostra uma lista vazia. ..." --plugin-dir plugins/workflow
+        -> "Board `solvelab/7` fora do padrão: 6 quebrados, 6 diferentes. Lista: `python3 .../check-board.py`"
+      ```
+      Custo da sessão: US$ 0,36.
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Quadros reais fora do padrão acusados 2/2. Quadro de referência aprovado 1/1. Não conferido, nunca aprovado, 4/4 (quadro inexistente, sem
+      configuração, skill instalada sozinha, chave desligada). Raiz de workspace lida 1/1. Aviso na prévia 1/1. Issues criadas no GitHub: 0.
+      Autoteste: 48 casos.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      - A primeira versão dava à view que existe e só difere a causa da view que falta ("has no board to read"). Só apareceu no quadro 12; a
+        causa agora vem de cada diferença, com caso no autoteste.
+      - A causa de "colunas fora de ordem" dizia que as skills moveriam o card na ordem errada. O `move-card.py` usa a ordem da configuração; o
+        texto foi corrigido.
+      - A prévia com a chave desligada não foi simulada numa sessão: só o script foi rodado com ela.
 
 ## 4. Quality Gates (MANDATORY)
 
