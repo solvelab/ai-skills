@@ -4,7 +4,8 @@ Backing evidence for issue #317: what an `/execute-backlog` run costs, by model,
 each slice of the work to a model that fits its difficulty changes that without lowering quality.
 
 This directory sits outside `skills/`, so `generate.sh` does not publish it. No skill cites a saving:
-two of the three comparisons below are in, and in neither did the routed run cost less than its pair.
+two real executions were compared, and in neither did the routed run cost less than its pair. The third was
+waived, because it could no longer change the decision: the verdict is in [`results.md`](results.md).
 
 | File | What it is |
 |---|---|

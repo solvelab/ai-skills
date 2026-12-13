@@ -72,18 +72,26 @@ defect of the script after accepting them. The simulation sessions are not in th
 
 ## Routed executions
 
-Protocol: [`README.md`](README.md). Issue #322 fills this table, with executions of any repository, and writes
-the verdict with the third one: whether routing becomes the default.
+Protocol: [`README.md`](README.md). Issue #322 filled this table, with executions of any repository.
 
 | Issue | Size, kind | Pair | Conversation | Agents | Pair's total | Validations | Corrections asked | Escalations |
 |---|---|---|---|---|---|---|---|---|
 | solvelab/ai-skills#314 | L, new skill with script and hook | solvelab/ai-skills#270: M, script and hook in a skill | $7.05 | $5.38 | $5.25 | all pass | 2, then a change of design | none |
 | solvelab/mydaily#82 | L, dashboard view with endpoints | solvelab/mydaily#28: L, dashboard screen with endpoints | $4.02 | $2.80 | $5.39 | all pass | none before it closed; see the notes | none |
-| pending: any repository, conversation on Fable | | | | | | | | |
 
-**Where the rule stands.** The routed run cost more than its pair in both rows: $12.43 against $5.25, and $6.82
-against $5.39. The protocol asks for a lower cost in at least two of three, so the third execution can no longer
-make routing the default. It would still show whether a conversation on Fable leaves every slice to an agent.
+### Verdict, 2026-12-13
+
+**Routing does not become the default.** It stays as it was: off, until a backlog config or the user's own rules
+bind the tiers to models.
+
+- **Why:** the routed run cost more than its pair in both rows, $12.43 against $5.25 and $6.82 against $5.39. The
+  protocol asks for a lower cost in at least two of three, which a third execution could no longer reach.
+- **Two executions, not three.** The third, with the conversation on Fable, was waived by the maintainer on
+  2026-12-13 because it could not change the decision. Whether a conversation on Fable leaves every slice to an
+  agent stays unproven.
+- **What held:** validations passed in both, and no slice was rejected or moved up a tier.
+- **What this does not show:** that routing always costs more. These are two cases, one of them against a smaller
+  pair, at API list prices.
 
 Notes on solvelab/ai-skills#314, read on 2026-12-13:
 
