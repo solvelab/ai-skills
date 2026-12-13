@@ -298,10 +298,30 @@ request, move the card and comment on the issue, SHALL run as command batches by
 
 An item for which dispatching costs more than doing SHALL be done in the calling loop, and the plan
 SHALL say so, unless the calling loop's model is one no tier maps to, or the item is `strong` and that
-model is not the one `strong` maps to. After the last slice the whole validation set SHALL
+model is not the one `strong` maps to. After the last slice the checks of the item's check level SHALL
 run on the final tree. A failure the slice did not cause SHALL NOT count as a rejection. An item without an *Execution
 profile* SHALL NOT block: the tiers are decided in the plan. The final report SHALL state, per slice,
 the model used, the escalations and the tokens, or that the harness did not report them.
+
+Every executed item SHALL carry a check level, chosen by what the change can reach and never by the number
+of lines: `local` for an isolated change, `area` for behaviour changed inside one module, `full` for a
+shared or sensitive piece. The skill SHALL list what is always `full`: a public contract, access and
+permissions, money, stored data and migrations, concurrency, code shared by several modules,
+dependencies, and build or pipeline settings. In doubt the higher level SHALL hold. Raising a level needs
+no permission; lowering one SHALL need the person. The level SHALL be confirmed against the real diff
+before the validations run.
+
+The plan and the pull request SHALL state the level, its reason, the checks that run and the checks left
+out, each by name and with its reason, and a check left out SHALL NOT be reported as passed. In `local` no
+adversarial review agent SHALL be dispatched. In `full` every discovered validation SHALL run. Checks that
+are fast and read the whole project SHALL run in every level, and so SHALL a check the project's own
+process makes mandatory. Where a level's tests cannot be told apart, the complete suite SHALL run.
+
+Every level SHALL include one complete run of the suite on the final version before merge: the pipeline of
+the pull request when it runs the suite and its result was read, otherwise a local run. The report SHALL
+say where it ran, and a pipeline result that was not read SHALL be reported as not read. After a fix, only
+what the fix touched SHALL be checked again before that run, and a second adversarial review SHALL happen
+only when the fix changed behaviour.
 
 Before moving the card to the ready column, the skill SHALL read the native blockers of the issue. With an
 open blocker it SHALL stop, name each one and ask, before any plan is presented. The transition script
@@ -417,6 +437,28 @@ reported as not read, never as absent.
 
 - **WHEN** the board answers and the query for the blockers fails
 - **THEN** the card is moved with the same exit status, and the output says the blockers were not read
+
+#### Scenario: A small isolated change gets a short check
+
+- **WHEN** an approved item changes a piece that no shared or sensitive part uses
+- **THEN** the plan states `local`, the tests that run and the checks left out with their reason
+- **AND** no adversarial review agent is dispatched, and the checklist items applied are named
+
+#### Scenario: A one-line change to a public contract is checked in full
+
+- **WHEN** a change of a few lines alters a public contract
+- **THEN** the plan states `full`, and every discovered validation and the complete adversarial review run
+
+#### Scenario: The diff reached more than the plan
+
+- **WHEN** the real diff touches something that is always `full`, or a failure or confirmed finding lands outside the area
+- **THEN** the level is raised before the remaining checks run, without asking, and the report says so
+
+#### Scenario: The complete run is never assumed
+
+- **WHEN** the pull request pipeline does not run the suite
+- **THEN** the complete suite runs locally, once, on the final version
+- **AND** when the pipeline runs it and its result was not read, the report says that it was not read
 
 ### Requirement: Observability has a canonical home
 
@@ -2588,6 +2630,13 @@ always applies; each of the other two SHALL carry the condition under which it p
 naming the trigger that would raise it, so a small change is not made to carry a technique sized for
 a large one.
 
+The depth of enumeration SHALL follow the check level of the change, whose definition lives in
+`execute-backlog`: in `local`, only the items that fit, applied in the conversation; in `area`, one review
+limited to the diff and to the lines of attack that fit; in `full`, the whole checklist. The checklist
+SHALL NOT be prescribed whole to any change, and the items applied and left out SHALL be named. The review
+agent SHALL accept the level and the lines of attack from its caller, and SHALL report a change that
+reaches beyond them.
+
 A technique SHALL NOT be prescribed on a number taken from outside this catalog. Its yield SHALL be
 measured against code in this repository before publication, with the conditions of the measurement
 stated, and a measurement that came out unfavourable SHALL be published as measured rather than
@@ -2663,6 +2712,12 @@ done nothing is a stronger false signal than no script at all.
 
 - **WHEN** the tooling a check needs is absent from the environment
 - **THEN** the check reports a skip and a non-success result, never a pass
+
+#### Scenario: The caller limits the review
+
+- **WHEN** the review agent receives a diff, the level `area` and three lines of attack
+- **THEN** it attacks along those three and reports the others as not examined, never as tried
+- **AND** a piece that is always `full` found in the diff is reported first, so the caller raises the level
 
 ### Requirement: Terse response has a canonical home
 
