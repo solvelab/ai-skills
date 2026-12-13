@@ -20,12 +20,27 @@
       `skills/execute-backlog/references/execution-flow.md`, `skills/execute-backlog/references/spec-rite.md`,
       `skills/execute-backlog/references/validation-matrix.md`, `skills/backlog/SKILL.md`,
       `skills/backlog/references/split-decision.md` e `openspec/specs/skills-catalog/spec.md`.
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      ```
+      gh --version -> "gh version 2.106.0 (2026-11-25)"
+      gh issue view 10 --json blockedBy,parent,subIssues -> "parent":".../issues/9","parts":0
+      a consulta de references/split-sets.md em solvelab/mydaily 101 -> "total": 8, "read": 8, parte 94 OPEN em "In progress"
+      gh issue close 14 (única parte do 13), lido 41 s depois -> 13 "state":"OPEN", card em "Backlog"
+      gh pr merge 19 com "Closes #17" e "Closes #15" (parte e pai) -> os dois CLOSED, card do pai em "Done"
+      gh api orgs/solvelab/issue-fields -> opções em ordem alfabética: High, Low, Medium, Urgent
+      ```
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      Lacuna: a documentação do GitHub não diz o que acontece com o pai quando a última parte fecha; a regra se apoia na medição
+      acima. Não provado: pai em outro repositório, dono de conta pessoal e conjunto com mais de 100 partes.
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Acompanhamento, não feito aqui: o passo 2 e o `move-card.py` também não percebem um bloqueio que a conta não enxerga (o
+      `totalCount` de `blockedBy` não o conta, só o `issueDependenciesSummary`). Já era assim antes desta change.
 
 ## 2. Conjunto dividido na skill
 
@@ -55,12 +70,39 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Plugins `workflow` e `testing` desta branch, no repositório privado de simulação, com issues, pull requests e um quadro temporário
+      reais. A skill rodou no Sonnet; os merges foram feitos à mão, entre as sessões.
+      ```
+      claude -p "/ai-skills-workflow:execute-backlog 9" --model sonnet --plugin-dir plugins/workflow --plugin-dir plugins/testing
+        -> "It is a parent, so I don't plan it directly. I propose running **#10** first."
+      claude -p "Approved ... Go all the way to the pull request" --resume <id>
+        -> "It will close #10 only.", "#11 and #12 are both free, and #11 comes first in #9's order"
+      claude -p "/ai-skills-workflow:execute-backlog 9" (com a primeira parte em revisão)
+        -> "none of the parts of #9 is free to start. I didn't move any card"
+      claude -p "Approved ..." (última parte) -> pull request com "Closes #12" e "Closes #9"; depois do merge, os dois fechados e em Done
+      claude -p "/ai-skills-workflow:execute-backlog 23" (item com três resultados)
+        -> "I stopped before planning: **#23 is really three separate deliveries.**"
+      ```
+      Seis execuções da skill de ponta a ponta ou até a pergunta, mais cinco paradas na primeira resposta, US$ 2,69 no total.
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Pai lista as partes e propõe a certa 4/5 (5/5 depois da correção, em 2/2 repetições do caso que falhou); sem parte livre, para e não
+      move card 1/1; card do pai junto com o da primeira parte 1/1 e deixado em paz na última 1/1; parte do meio fecha só ela 1/1;
+      última parte fecha as duas 1/1; critério do pai sem prova, fecha só a parte 1/1; todas as partes fechadas, comando entregue e não executado 1/1; item grande demais para antes do
+      plano 1/1; pedido de divisão aceito pelo `backlog` com a issue como pai 1/1; item L inteiro com a razão na prévia 1/1.
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      - Com várias partes livres, uma sessão trocou a consulta por leituras com `gh issue view`, que não trazem prioridade, e mostrou
+        "none" em todas. O texto passou a dizer que nada substitui a consulta, e as duas repetições acertaram.
+      - A lista REST das opções de prioridade vem em ordem alfabética. A consulta passou a trazer a posição de cada opção.
+      - A revisão adversarial achou quinze pontos, e cinco deixariam o pai fechar sem dever. Os quinze foram corrigidos no texto ou na
+        consulta, e o filtro passou em 9 de 9 dados fabricados (parte oculta, bloqueio oculto, dois quadros, sem quadro, neto aberto).
+      - Não simulado: pai em outro repositório, conjunto dentro de conjunto e parte criada com a última já em revisão.
 
 ## 4. Quality Gates (MANDATORY)
 

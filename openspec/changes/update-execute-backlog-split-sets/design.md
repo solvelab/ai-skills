@@ -25,6 +25,11 @@ card de uma issue qualquer, recusa pular coluna e voltar, e responde 0 quando o 
 - **D6 — Item grande demais para depois da análise e antes do plano.** Dividir devolve ao `backlog`, com a issue atual como pai das partes. O
   card não volta de coluna sozinho.
 
+- **D7 — O que a conta não enxerga conta contra o fechamento.** O GitHub tira das listas a parte e o bloqueio que a conta não pode ver, e só o
+  resumo os conta. Conferido num conjunto público: 9 partes na lista, 46 no resumo. Com parte oculta, nenhuma é a última.
+- **D8 — O que o pull request fecha é lido do GitHub, em toda parte.** O GitHub ignora a negação: um pull request que dizia "does not close #62"
+  fechou a 62. A intenção escrita no texto não basta.
+
 ## Canonical Home & Cross-Links (MANDATORY)
 
 | Rule / doctrine touched | Canonical skill | Action (link / move / already canonical) |
