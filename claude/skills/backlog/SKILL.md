@@ -2,7 +2,7 @@
 name: backlog
 description: >-
   Turn a natural-language idea into a structured GitHub backlog item: analyze the repository (or
-  multi-repo workspace) for real context, draft a rich issue (context, problem, scope, acceptance
+  multi-repo workspace) for real context, draft a rich issue (summary, problem, scope, acceptance
   criteria, risks, affected files/repos), preview it for approval, then create the issue and add
   it to the configured GitHub Project v2 with the card set (type, parent, blockers,
   Status/Priority/Size/Estimate) via the gh CLI. Use when the user invokes /backlog <idea>, says

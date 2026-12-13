@@ -1,6 +1,6 @@
 ---
 description: >-
-  Turn a natural-language idea into a structured GitHub backlog item: analyze the repository (or multi-repo workspace) for real context, draft a rich issue (context, problem, scope, acceptance criteria, risks, affected files/repos), preview it for approval, then create the issue and add it to the configured GitHub Project v2 with the card set (type, parent, blockers, Status/Priority/Size/Estimate) via the gh CLI. Use when the user invokes /backlog <idea>, says "create a backlog item", "add this to the backlog", "turn this idea into an issue", "groom this idea", or wants an idea registered in a GitHub Project. Entry point of the backlog-first rite: execute-backlog turns the item created here into a branch and a pull request. In a repository with a spec-driven workflow (an openspec/ directory) the item declares its spec verdict: a change id or a written waiver. Do NOT use for implementing an existing issue (that is execute-backlog), for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
+  Turn a natural-language idea into a structured GitHub backlog item: analyze the repository (or multi-repo workspace) for real context, draft a rich issue (summary, problem, scope, acceptance criteria, risks, affected files/repos), preview it for approval, then create the issue and add it to the configured GitHub Project v2 with the card set (type, parent, blockers, Status/Priority/Size/Estimate) via the gh CLI. Use when the user invokes /backlog <idea>, says "create a backlog item", "add this to the backlog", "turn this idea into an issue", "groom this idea", or wants an idea registered in a GitHub Project. Entry point of the backlog-first rite: execute-backlog turns the item created here into a branch and a pull request. In a repository with a spec-driven workflow (an openspec/ directory) the item declares its spec verdict: a change id or a written waiver. Do NOT use for implementing an existing issue (that is execute-backlog), for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 alwaysApply: false
 ---
 
@@ -151,21 +151,26 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    and the reason it is legitimate. An existing open change that already covers the idea is named
    instead of a new one. Protocol, which this step does not restate: the file
    `skills/execute-backlog/references/spec-rite.md` in the `execute-backlog` skill.
-7. **Draft** — decide the language first (*Language of the item*), then fill the template from
-   `references/issue-template.md`, headings included; omit sections that do not apply. When the item
+7. **Draft** — decide the language first (*Language of the item*). Then **read
+   `references/issue-template.md` whole, in every run, before writing a line**: the order, the section
+   names and the collapsed block come from it, never from memory or from another issue. Fill it,
+   headings included; omit sections that do not apply. When the item
    produces code, fill the **Glossary** from the vocabulary harvested in step 3
    before deciding any new name; a term neither the codebase nor the user resolves becomes a gap
    question in step 5, never a translation invented here (`code-locale`). Fill the **Execution
    profile** of such an item too, while the context is fresh: slices, tier and reason. Workspace
    mode adds *Affected repositories* (role per repo) and elects the **primary affected repo** (issue
    home, unless `issues_repo` is configured). Then propose the card, each value with a 1-line
-   rationale (*Field guidance* in the template; the commands that read the types and a blocker's state
-   are in `references/gh-projects.md`): type, labels, field values and the links:
+   rationale (*Field guidance* in the template; the commands are in `references/gh-projects.md`): type,
+   labels, field values and the links:
+   - **Type** — read from the owner of the repository that will hold the issue, which may not be the
+     owner of the board: `gh api orgs/REPO_OWNER/issue-types`. A 404 is an owner without types.
    - **Blocker** — only an open issue that prevents this work from starting. A related issue, or one
      already closed or merged, is not a blocker.
    - **Split** — three or more issues get a parent issue, with the parts as its sub-issues (*Parent
      item* in the template); two use only the blocker link, when one waits for the other.
-8. **Preview + approval** — show the complete issue markdown, target repo, assignees, the spec verdict
+8. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
+   back to step 7. Show the complete issue markdown, target repo, assignees, the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
    empty. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
    left out; the creation goes on with the labels. A split shows every issue in creation order, and a
