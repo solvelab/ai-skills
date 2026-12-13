@@ -2,9 +2,9 @@
 
 ## Why
 
-Com a distribuição ligada, a escrita sai da conversa, mas commits, push, PR, quadro, issue e a validação final ficam nela. Nas 32
-execuções iniciadas desde 2026-12-12, comandos de operação são 49% do gasto da conversa e validações são 16%; escrever código é 8%
-(issue #329). A #325 desligou a distribuição por custo, e o mantenedor pediu que ela volte com os comandos no modelo mais barato.
+Com a distribuição ligada, a escrita sai da conversa, mas commits, push, PR, quadro, issue e a validação final ficam nela. Nas 34
+execuções iniciadas desde 2026-12-12, operações e validações são 45% do gasto da conversa, e outros 20% são chamadas que operam e
+gravam arquivo juntas; só escrever código é 8% (issue #329). A #325 desligou a distribuição por custo, e o mantenedor pediu que ela volte com os comandos no modelo mais barato.
 
 ## What Changes
 

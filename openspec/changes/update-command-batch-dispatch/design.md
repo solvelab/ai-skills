@@ -37,7 +37,8 @@ média, e uma de despacho US$ 0,13.
 ## Risks / Trade-offs
 
 - Modelo barato relata sucesso que não houve → a conversa lê o estado final.
-- Lote pequeno demais custa mais que os comandos → D2.
+- Lote pequeno demais custa mais que os comandos → D2. Mandar cada sequência, por menor que fosse, sairia 18% mais caro na
+  estimativa; só as de três mensagens ou mais, 6% mais barato.
 - A classificação por tipo de trabalho usa expressão regular sobre o comando → os números são aproximados e isso fica escrito.
 
 ## Open Questions

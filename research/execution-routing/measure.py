@@ -10,9 +10,10 @@ Output 1 is one row per execution (date, opaque run id, issue, cost in the conve
 subagents, total, agent calls, how many had no model stated, median prompt size of the conversation).
 Output 2 aggregates by where (main / subagent) and model: API messages, tokens by kind, cost, share.
 With --by-work, output 3 splits what the conversation (never the subagents) spent by kind of work:
-operation, validation, edit, agent, read, text (a message with no tool call), other; columns are
+operation, mixed (an operation that also writes a file in the same call), validation, edit, agent,
+read, text (a message with no tool call), other; columns are
 messages, cost, share and the cache read, cache write and output parts of the cost. A message with
-several tool calls takes the first kind in that precedence: edit, agent, validation, operation, read, other.
+several tool calls takes the first kind in this order: edit, agent, mixed, validation, operation, read, other.
 
 An execution starts at a main-conversation line that is the `/execute-backlog` command or a `Skill`
 tool call for it (the command followed at once by the call for the same issue is one execution) and
@@ -31,7 +32,7 @@ WHAT IT DOES NOT COVER
     - Transcripts rotated away, or a session cleared mid-run, are invisible: cost is only what is on disk.
     - `--issue` matches the number only. Point --root at one project's directory to keep repositories apart.
     - --by-work guesses the kind of a Bash command with a regular expression over it, so the split is
-      approximate; a command that edits and commits in one call counts as one kind. A message of an
+      approximate; `mixed` does not say how much of the call was writing. A message of an
       unpriced model is left out of that table, which is then flagged partial, never counted as free.
     - It never prints or stores conversation text, project names, paths, session ids, branch names or
       agent descriptions. A run is named only by an opaque id.
@@ -73,8 +74,10 @@ OPS = re.compile(r"\b(git (push|commit|add|switch|checkout|pull|fetch|status|log
 CHK = re.compile(r"(pytest|npm (test|run|ci)|npx|tsc|ruff|mypy|validate|selftest|openspec|cargo|go test|make "
                  r"|playwright|vitest)")
 EDT = re.compile(r"(cat >|<<'?EOF|sed -i|tee |\.write\()")
+#: An operation that also writes a file in the same call (code, or the text of a commit) is told apart: "mixed".
+WRT = re.compile(r"(sed -i|\.write\(|write_text|cat >|tee )")
 #: Kind of a message with several tool calls: the first of these that any call has.
-WORK_ORDER = ("edit", "agent", "validation", "operation", "read", "other")
+WORK_ORDER = ("edit", "agent", "mixed", "validation", "operation", "read", "other")
 
 
 def kind_of(name: str, inp) -> str:
@@ -85,6 +88,8 @@ def kind_of(name: str, inp) -> str:
         return "agent"
     if name == "Bash":
         cmd = str(inp.get("command", "")) if isinstance(inp, dict) else ""
+        if OPS.search(cmd) and WRT.search(cmd):
+            return "mixed"
         return ("operation" if OPS.search(cmd) else "validation" if CHK.search(cmd)
                 else "edit" if EDT.search(cmd) else "read")
     return "read" if name in ("Read", "Grep", "Glob", "Skill", "ToolSearch") else "other"
@@ -491,6 +496,7 @@ def selftest() -> int:
             *asst(T("12-05", "10:00:03"), "k3", "claude-opus-5-5", [tool("pytest -q")], **priced),
             *asst(T("12-05", "10:00:04"), "k4", "claude-opus-5-5", [tool("cat file")], **priced),
             *asst(T("12-05", "10:00:05"), "k5", "claude-opus-5-5", **priced),
+            *asst(T("12-05", "10:00:05"), "k7", "claude-opus-5-5", [tool("cat > f && git push")], **priced),
             *asst(T("12-05", "10:00:06"), "k6", "claude-mystery-9", [tool("git push")], **priced),
         ])
         sub(P, "w1-" + M, "z", asst(T("12-05", "10:00:07"), "sz", "claude-opus-5-5",
@@ -499,11 +505,11 @@ def selftest() -> int:
         got = {a["kind"]: a for a in wk["work"]["kinds"]}
         check("by work: kind from the union of the lines of a message (tool call only in the second line)",
               got.get("operation", {}).get("messages") == 1)
-        check("by work: edit wins over operation, pytest is validation, cat is read, no tool is text",
-              {k: got.get(k, {}).get("messages") for k in ("edit", "validation", "read", "text")}
-              == dict(edit=1, validation=1, read=1, text=1) and set(got) == {"operation", "edit", "validation", "read", "text"})
+        check("by work: edit wins over operation, write plus push is mixed, pytest is validation, cat is read, no tool is text",
+              {k: a["messages"] for k, a in got.items()}
+              == dict(operation=1, edit=1, mixed=1, validation=1, read=1, text=1))
         check("by work: subagent messages excluded, unpriced model left out and flagged, shares add up",
-              sum(a["messages"] for a in got.values()) == 5 and near(sum(a["cost"] for a in got.values()), 20.0)
+              sum(a["messages"] for a in got.values()) == 6 and near(sum(a["cost"] for a in got.values()), 24.0)
               and wk["work"]["partial"] and near(sum(a["share"] for a in got.values()), 100.0)
               and near(got["text"]["cost"], 4.0))
         check("by work: without the flag the output is the same as before, with it only a table is added",
