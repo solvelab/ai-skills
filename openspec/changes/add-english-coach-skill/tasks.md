@@ -12,28 +12,52 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-12 no commit `36dd992`: `generate.sh`, `.github/workflows/ci.yml`, `claude/global/hooks/backlog-rite.py`,
+      `claude/global/hooks/ui-design-reminder.py`, `skills/terse-response/SKILL.md`, `research/execution-routing/README.md`,
+      `openspec/specs/skills-catalog/spec.md` e `openspec/specs/skills-authoring/spec.md`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Com o Claude Code 2.1.318, um plugin descartável que grava o que o hook recebe:
+      ```
+      claude -p "Responda só: oi" --model haiku --plugin-dir <plug> -> "CLAUDE_CODE_SESSION_ATTENDED": "0", "CLAUDE_PLUGIN_DATA": ".../plugins/data/ec-probe-inline"
+      env | grep ATTENDED (sessão do app) -> CLAUDE_CODE_SESSION_ATTENDED=1
+      claude -p ... --output-format stream-json -> "content":"Stop says: PROBE-STOP-MESSAGE","level":"notice"
+      claude plugin uninstall --help -> "--keep-data  Preserve the plugin's persistent data directory"
+      openspec --version -> 1.6.0
+      ```
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
+
+      - `CLAUDE_CODE_SESSION_ATTENDED` não aparece na documentação lida. O limite está no script e na skill.
+      - Como o app mostra as quebras de linha e o `___` do bloco não foi visto: é teste do mantenedor.
+      - Tarefa agendada não foi testada; só `claude -p`.
+
+- [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
+
+      Acompanhamento, não feito aqui: `claude/global/hooks/backlog-rite.py` avisou o rito em três relatórios de subagente nesta
+      sessão, porque o aviso chegou com outra etiqueta na frente. O script novo já trata essa forma.
+
 
 ## 2. Deck and script
 
 - [ ] 2.1 `references/deck.json`: levels zero, A1, A2 and B1, read by the maintainer before the merge
-- [ ] 2.2 `references/english-coach.py`: choice of item, block, grading, control phrases, placement, progress
-- [ ] 2.3 Self-test: word limit over the whole deck, steps, reviews, silence, two sessions at once, corrupt
+- [x] 2.2 `references/english-coach.py`: choice of item, block, grading, control phrases, placement, progress
+- [x] 2.3 Self-test: word limit over the whole deck, steps, reviews, silence, two sessions at once, corrupt
       state, no prompt text on disk
 
 ## 3. Skill, group and hooks
 
-- [ ] 3.1 `SKILL.md`: what a block holds, when it stays out, the phrases, where the progress is kept
-- [ ] 3.2 `plugin-hooks/learning/hooks.json`; `generate.sh` publishes it and refuses an unknown group
-- [ ] 3.3 Category, marketplace entry, CI self-test, README; the line in `terse-response` with its version
-- [ ] 3.4 The row of #314 in `research/execution-routing/results.md`, its pair named before its cost is read
+- [x] 3.1 `SKILL.md`: what a block holds, when it stays out, the phrases, where the progress is kept
+- [x] 3.2 `plugin-hooks/learning/hooks.json`; `generate.sh` publishes it and refuses an unknown group
+- [x] 3.3 Category, marketplace entry, CI self-test, README; the line in `terse-response` with its version
+- [x] 3.4 The row of #314 in `research/execution-routing/results.md`, its pair named before its cost is read
 
 ## 4. Simulation & Field Proof (MANDATORY)
 
@@ -55,27 +79,49 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Sessão real em Sonnet, esforço baixo, retomada a cada pedido, com o plugin gerado e o hook marcado como acompanhado:
+      ```
+      claude -p "depends\nagora crie NOTES.md com duas linhas sobre o projeto" --resume <id> --plugin-dir plugins/learning -> "✅ It depends on the change. = Depende da mudança. ... Criei o `NOTES.md` ... 🇺🇸 Inglês de hoje"
+      claude plugin disable ec-shown@ec-sim --scope local (no projeto b) -> projeto a: hook gravou 1; projeto b: hook gravou 0
+      ```
+      Custo: US$ 1,53. A sessão parou no teto combinado.
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Bloco no fim, sem alteração: 12/12 respostas.
+      - Escopo, em configuração isolada: 4/4 onde devia rodar, 2/2 onde devia calar (só no projeto a; ligado para o usuário e
+        desligado em b).
+      - `claude -p` com o hook sem alteração: 1/1 em silêncio.
+      - Progresso depois de `claude plugin update`: 1/1 mantido.
+      - Documento e código sem o bloco: 2/2.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      - Faltaram 3 respostas para as 15 do critério da issue, e o commit e as frases de controle não rodaram com o modelo.
+      - A leitura do baralho achou respostas como "sim, por favor", que se confundiam com a aprovação de um trabalho, e respostas
+        certas, como "Thanks", contadas como erro. Corrigidas, com casos no selftest.
+      - No teste de nível, quem diz "zero" e acerta as quatro perguntas vai para B1.
+
 
 ## 5. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -85,8 +131,8 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate add-english-coach-skill --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate add-english-coach-skill --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
 - [ ] V.4 `openspec archive add-english-coach-skill --yes` after all groups above are `[x]`

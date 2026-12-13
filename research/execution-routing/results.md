@@ -77,6 +77,19 @@ acceptance criteria. The third one also writes the verdict: whether routing beco
 
 | Issue | Size, kind | Pair | Conversation | Agents | Pair's total | Validations | Corrections asked | Escalations |
 |---|---|---|---|---|---|---|---|---|
-| #314 | L, new skill with script and hook | | | | | | | |
+| #314 | L, new skill with script and hook | #270: M, script and hook in a skill | $4.76 | $5.38 | $5.25 | all pass | pending, see below | none |
 | #315 | M, hook; conversation on Fable | | | | | | | |
 | #316, or the third routed issue of any project if it comes first | | | | | | | | |
+
+Notes on #314, read on 2026-12-13 at 00:55 UTC, before the pull request was opened:
+
+- **The pair was changed, before the cost of either was used.** The plan named #269, whose execution does not
+  appear under its number in this repository's transcripts. `measure.py` without `--root` answered with another
+  repository's issue 269. #270 was named next, without its cost having been read.
+- **The pair's cost stops at its merge.** Its session went on with an audit, so the transcripts were cut at
+  2026-12-12T06:31:03Z, when the pull request merged. Uncut, the script gives $38.77.
+- **The pair is smaller** (M against L) and used no agent. The two totals do not show a saving or a loss.
+- **Not in the cost:** the simulation, $1.53 on Sonnet.
+- **The calling loop corrected two slices after reading them:** answers that could be taken for an approval of work,
+  and right answers the deck would call wrong. Neither went back to the agent, so no slice was rejected.
+- **Corrections asked** after the pull request are filled when the review ends.

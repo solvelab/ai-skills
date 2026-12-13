@@ -26,9 +26,10 @@ compatibility: >-
 > **Verified against**: `Claude Code 2.1.318`. Probed on 2026-12-12: a plugin's `UserPromptSubmit`
 > hook ran in a `claude -p` session with `CLAUDE_PLUGIN_DATA` set; `CLAUDE_CODE_SESSION_ATTENDED`
 > was `0` there and `1` in an attended session, and no documentation read describes it; the
-> script's `--selftest` passed. Whether the model copies the block was not measured by this
-> block's probe.
-> <!-- SIMULATION -->
+> script's `--selftest` passed. Probed the same day on Sonnet at low effort, one session resumed
+> over 12 prompts with the terse rules on and the hook told the session was attended: 12 of 12
+> replies ended with the block unchanged, and the Python file and the document written in it did not
+> carry it. Not probed: a longer session, another model, a commit, how a chat client renders it.
 
 ## What it does
 
