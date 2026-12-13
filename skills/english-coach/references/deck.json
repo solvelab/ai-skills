@@ -1,0 +1,69 @@
+{
+  "levels": ["zero", "A1", "A2", "B1"],
+  "names": ["São Paulo", "Ana"],
+  "items": [
+    {
+      "id": "hello", "level": "zero", "chunk": "hello", "meaning": "olá",
+      "sentence": "Hello, Ana.", "translation": "Olá, Ana.",
+      "recognize": {"ask": "o que quer dizer \"hello\"?", "options": ["obrigado", "olá", "tchau"], "answer": "olá"},
+      "swap": {"prompt": "___, Ana.", "hint": "olá", "answers": ["hello"]},
+      "build": {"answers": ["Hello, Ana"]},
+      "use": {"ask": "Agora com o nome de um amigo.", "pattern": "Hello, {slot}"}
+    },
+    {
+      "id": "i-live-in", "level": "zero", "chunk": "I live in", "meaning": "eu moro em",
+      "sentence": "I live in São Paulo.", "translation": "Eu moro em São Paulo.",
+      "recognize": {"ask": "qual palavra é o \"em\"?", "options": ["live", "in", "I"], "answer": "in"},
+      "swap": {"prompt": "I live ___ São Paulo.", "hint": "em", "answers": ["in"]},
+      "build": {"answers": ["I live in São Paulo"]},
+      "use": {"ask": "Agora com a sua cidade.", "pattern": "I live in {slot}"}
+    },
+    {
+      "id": "i-work-in", "level": "zero", "chunk": "I work in", "meaning": "eu trabalho em",
+      "sentence": "I work in São Paulo.", "translation": "Eu trabalho em São Paulo.",
+      "recognize": {"ask": "qual palavra é o \"trabalho\"?", "options": ["in", "I", "work"], "answer": "work"},
+      "swap": {"prompt": "I ___ in São Paulo.", "hint": "trabalho", "answers": ["work"]},
+      "build": {"answers": ["I work in São Paulo"]},
+      "use": {"ask": "Agora com a cidade onde você trabalha.", "pattern": "I work in {slot}"}
+    },
+    {
+      "id": "my-name-is", "level": "A1", "chunk": "my name is", "meaning": "meu nome é",
+      "sentence": "My name is Ana.", "translation": "Meu nome é Ana.",
+      "recognize": {"ask": "qual palavra é o \"meu\"?", "options": ["my", "is", "name"], "answer": "my"},
+      "swap": {"prompt": "My name ___ Ana.", "hint": "é", "answers": ["is"]},
+      "build": {"answers": ["My name is Ana"]},
+      "use": {"ask": "Agora com o seu nome.", "pattern": "My name is {slot}"}
+    },
+    {
+      "id": "this-is-my", "level": "A1", "chunk": "this is my", "meaning": "este é o meu",
+      "sentence": "This is my name.", "translation": "Este é o meu nome.",
+      "recognize": {"ask": "qual palavra é o \"este\"?", "options": ["is", "my", "this"], "answer": "this"},
+      "swap": {"prompt": "___ is my name.", "hint": "este", "answers": ["this"]},
+      "build": {"answers": ["This is my name"]}
+    },
+    {
+      "id": "i-need-to", "level": "A2", "chunk": "I need to", "meaning": "eu preciso",
+      "sentence": "I need to work.", "translation": "Eu preciso trabalhar.",
+      "recognize": {"ask": "qual palavra é o \"preciso\"?", "options": ["to", "need", "I"], "answer": "need"},
+      "swap": {"prompt": "I ___ to work.", "hint": "preciso", "answers": ["need"]},
+      "build": {"answers": ["I need to work"]},
+      "use": {"ask": "Agora com uma coisa que você precisa fazer.", "pattern": "I need to {slot}"}
+    },
+    {
+      "id": "file", "level": "A2", "chunk": "file", "meaning": "arquivo",
+      "sentence": "I need this file.", "translation": "Eu preciso deste arquivo.",
+      "recognize": {"ask": "o que quer dizer \"file\"?", "options": ["arquivo", "pasta", "erro"], "answer": "arquivo"},
+      "swap": {"prompt": "I need this ___.", "hint": "arquivo", "answers": ["file"]},
+      "build": {"answers": ["I need this file"]}
+    },
+    {
+      "id": "i-have-been-working-in", "level": "B1", "chunk": "I have been working in",
+      "meaning": "eu venho trabalhando em",
+      "sentence": "I have been working in São Paulo.", "translation": "Eu venho trabalhando em São Paulo.",
+      "recognize": {"ask": "qual palavra é o \"trabalhando\"?", "options": ["been", "working", "have"], "answer": "working"},
+      "swap": {"prompt": "I have been ___ in São Paulo.", "hint": "trabalhando", "answers": ["working"]},
+      "build": {"answers": ["I have been working in São Paulo"]},
+      "use": {"ask": "Agora com a cidade onde você vem trabalhando.", "pattern": "I have been working in {slot}"}
+    }
+  ]
+}
