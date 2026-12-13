@@ -149,6 +149,24 @@ gh api /repos/OWNER/REPO/issues/NUM/issue-field-values \
 Only use option names returned by `/orgs/OWNER/issue-fields`. The board mirror may lag behind
 `gh project item-list`; the issue-field-values endpoint is the source of truth.
 
+## What the API cannot do on a board
+
+Measured on 2026-12-13 with `gh 2.106.0`, on temporary boards. `check-board.py --apply` works around what it
+can and lists the rest for the screen.
+
+| Wanted | What GitHub answers |
+|---|---|
+| Show Type in a view that exists | `updateProjectV2View`: "Visible fields must be available in the view" |
+| Change the sort or the grouping of a view that exists | No input for it in `updateProjectV2View`; only a new view created by REST takes them |
+| Create a view that shows or sorts by Closed | REST: `400`, `unsupported_ids`. The mutation then adds Closed as a visible field; the sort is a click |
+| Turn an automation on | No mutation. Only reading and `deleteProjectV2Workflow` |
+| Column limit, sum of a field | Neither read nor written |
+
+- REST creates views at `orgs/OWNER/projectsV2/NUM/views` and `users/LOGIN/projectsV2/NUM/views`. GitHub's
+  docs name `user_id` in the second one, but the numeric id answered 404 and the login worked.
+- `createProjectV2IssueField` links an issue field of the organization (such as Priority) to a board that lacks it.
+- GitHub accepts two views with the same name on one board.
+
 ## Duplicate check
 
 Search **key terms**, never the candidate title verbatim. GitHub's search drops punctuation-bearing

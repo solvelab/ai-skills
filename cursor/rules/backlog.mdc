@@ -32,8 +32,11 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > sub-issue the board had already added; `orgs/<login>/issue-types` answered 404 for a personal account.
 > Probed on 2026-12-13 with `gh 2.106.0` and `Python 3.14.5`: `check-board.py` on three boards of an
 > organization answered exit 0 on the reference board, exit 1 on one with GitHub's default views and on
-> one with no Priority field and five automations off, and exit 3 on a number that does not exist; a board
-> of a personal account was not read.
+> one with no Priority field and five automations off, and exit 3 on a number that does not exist.
+> Probed on 2026-12-13 with the same versions, on temporary boards with fake cards: `check-board.py --apply`
+> corrected one with GitHub's default views, an empty one of an organization and an empty one of a personal
+> account, kept a view with a changed filter, refused a wrong code, and had nothing to do on the second run.
+> Its card reading ran on a board in use with 694 cards, without writing to it.
 
 Enrich a raw idea with real repository context and publish it as a GitHub issue inside the
 configured GitHub Project v2 — never a copy of the user's sentence, always grounded in the actual
@@ -44,7 +47,8 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
 - **Issue section template + writing guidance**: `references/issue-template.md`
 - **One item or several: criteria, order, worked examples**: `references/split-decision.md`
 - **Config schema (both modes, precedence, wizard, `spec_rite`, `execution`)**: `references/backlog-config.md`
-- **Board standard and its check**: `references/board-standard.json`, `references/check-board.py`
+- **Board standard, its check and how to bring a board to it**: `references/board-standard.json`,
+  `references/check-board.py`, `references/board-readme.md`; what the API cannot do: `references/gh-projects.md`
 - **gh recipes (type, parent, blockers, Projects v2 IDs, item-edit, reading back, recovery)**: `references/gh-projects.md`
 
 ## CRITICAL: Ground rules
@@ -209,7 +213,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    read that language. When the check of step 2 found deviations, add one line, in the conversation's
    language, with how many are broken and how many are different, and the command that shows the report:
    "Board my-org/1 is out of the standard: 6 broken, 6 different. Full list:
-   `python3 <this-skill>/references/check-board.py`". The check changes nothing on the board. Only
+   `python3 <this-skill>/references/check-board.py`". The check changes nothing on the board; correcting
+   it is a separate offer, made after the item is created (*Bring the board to the standard*). Only
    proceed on explicit approval.
 10. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
    `gh issue create` with type, parent and blockers → `gh project item-add` → `gh project item-edit`
@@ -231,7 +236,24 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    (Status, Priority, Size, Estimate — case-insensitive; report unmapped names).
 4. Pick the default Status for new items (suggest "Backlog" if present).
 5. Write the config file, show it, suggest committing it so the whole team inherits the setup.
-6. Run the board check once and show its report (step 2).
+6. Run the board check once and show its report (step 2). Out of the standard → offer to correct it.
+
+## Bring the board to the standard
+
+Offer it when the check reports deviations and the person is not in the middle of creating an item, or
+when they ask for it. One board per run, and the person approves, never you:
+
+1. Run `python3 <this-skill>/references/check-board.py --apply`. It writes nothing: it shows the changes,
+   what is left for the screen, the views that stay, and a code.
+2. Show the whole list in the conversation's language, the proposed description and README included, and
+   wait. The code is not an approval: pass it only after the person said yes to that list.
+3. Run it again with `--approve <code>`. A code the script refuses means the board changed: show the new list
+   and ask again.
+4. Report what was done, what GitHub refused, the path of the saved copy, the result of the comparison of
+   the cards, and the clicks that are left, each with its place.
+
+Exit 4 is a partial result: say what is missing. Running step 1 again is safe, because the list is made
+from the board as it is. The script deletes nothing; a view the person does not want is theirs to delete.
 
 ## Failure rules
 

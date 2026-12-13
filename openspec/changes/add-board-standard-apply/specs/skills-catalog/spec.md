@@ -13,14 +13,16 @@ repository, and report where. When the copy cannot be saved or the cards cannot 
 The script SHALL NOT delete a view, a field, a column or a card, and SHALL NOT change the options of a field that exists.
 A view that still has the original configuration of GitHub MAY be adjusted into a standard one; any other view SHALL be kept
 as it is, and the standard one created beside it. A view outside the standard SHALL be reported as one that can be deleted
-by hand. A view that differs only in order or grouping SHALL go to the list for the screen. A missing field SHALL be
+by hand. A view that shows the right cards and differs only in order, grouping or visible fields SHALL go to the list for
+the screen. Running it again SHALL NOT add another copy of a view it already created. A missing field SHALL be
 created, linking the issue field of the organization when it has one with that name; a field of another type SHALL be
 reported and not replaced. A description or a README SHALL be written only where there is none, with the text shown before
 the approval.
 
 Each write SHALL be read back. A change the API refuses SHALL go to the list for the screen without stopping the others.
 When GitHub stops answering, the run SHALL stop and say what was done, what is not known and what was not done. After the
-writes the cards SHALL be read again, and a card or a value that is not as before SHALL be reported.
+writes the cards SHALL be read again, and a card or a value that is not as before SHALL be reported. The last line SHALL say
+whether the board is in the standard or what still keeps it out.
 
 The list for the screen SHALL say where to click for each item: the automations that are off, the Type field in the views,
 the order of Delivered, the column limit and the sum of Estimate among them.

@@ -142,6 +142,8 @@ The skill compares the configured board with the standard in
 
 - **Key absent** ⇒ the check runs and only warns.
 - **`board_standard: off`** ⇒ no warning, for a project that chose another board.
+- `check-board.py --apply` corrects the board after an approval; the flow is in SKILL.md, *Bring the board to the
+  standard*.
 - Names changed in `columns`, `defaults.status` and `fields` are respected.
 - **Which file answers** follows *Precedence* above, file by file.
 - Without the `execute-backlog` skill beside this one the check answers "not checked": it reuses that

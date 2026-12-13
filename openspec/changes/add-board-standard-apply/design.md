@@ -21,10 +21,13 @@ ligar automações, que a API não permite.
   Qualquer diferença quer dizer que alguém mexeu, e então a view nova nasce ao lado.
 - **D4 — Views com o mesmo nome.** Uma view nova ao lado de uma "Backlog" alterada repete o nome. A conferência passa a julgar a mais próxima
   do padrão; sem isso, a segunda execução criaria outra.
-- **D5 — Diferença só de ordem ou agrupamento vai para a tela.** A API não altera nenhum dos dois numa view que existe e pode mostrá-los
-  atrasados (#328). Criar outra view por causa disso duplicaria uma que já está certa.
-- **D6 — Criar usa REST, alterar usa GraphQL.** `POST /orgs/{org}/projectsV2/{n}/views` e `/users/{user_id}/projectsV2/{n}/views` aceitam
-  ordenação e agrupamento; `createProjectV2View` não tem essas entradas.
+- **D5 — Diferença só de ordem, agrupamento ou campo visível vai para a tela.** A API não altera os dois primeiros numa view que existe e
+  pode mostrá-los atrasados (#328). O campo visível ela altera, mas a view já é de alguém. Criar outra por causa disso duplicaria uma que
+  mostra os cards certos. O script também nunca cria uma terceira view com o mesmo nome, seja qual for a resposta do GitHub.
+- **D6 — Criar usa REST, alterar usa GraphQL.** `POST /orgs/{org}/projectsV2/{n}/views` e `/users/{login}/projectsV2/{n}/views` aceitam
+  ordenação e agrupamento; `createProjectV2View` não tem essas entradas. O REST recusa Closed, então Delivered nasce como
+  "Delivered (unfinished)" e é terminada pela mutation. Se a execução cair no meio, a próxima termina a view, reconhecida pela
+  configuração inteira e não pelo nome.
 - **D7 — Priority da organização primeiro.** Se a organização tem um campo de issue com o nome esperado, ele é ligado ao quadro; senão é
   criado um campo com as opções do padrão. Um quadro com um Priority próprio numa organização que já tem o dela guardaria o valor em dois lugares.
 - **D8 — Cópia e comparação são do script.** A cópia traz a configuração e os valores dos cards e vai para
@@ -51,9 +54,9 @@ ligar automações, que a API não permite.
 
 ## Open Questions
 
-A medir no quadro de teste, antes de escrever a regra correspondente:
+Nenhuma. As quatro que existiam foram respondidas em quadros de teste em 2026-12-13:
 
-- O GitHub aceita duas views com o mesmo nome?
-- A criação por REST aceita Closed entre os campos visíveis? Na #328 ela recusou Closed na ordenação.
-- `createProjectV2IssueField` liga o campo Priority da organização a um quadro que não tem um?
-- A criação de view por REST funciona numa conta pessoal? Só a leitura foi conferida; escrever num quadro pessoal pede outro quadro de teste.
+- O GitHub aceita duas views com o mesmo nome.
+- A criação por REST recusa Closed também como campo visível (`unsupported_ids`).
+- `createProjectV2IssueField` liga o Priority da organização a um quadro que não o tem.
+- Numa conta pessoal, a criação por REST funciona com o login. O id numérico, que a documentação do GitHub pede, respondeu 404.
