@@ -96,11 +96,12 @@ use the plain one. Answer in my language, every line.
 
 ## Model & Effort Tiering (token economy + quality)
 Match model and effort to the **difficulty** of the work, and move cheap parallel work into a subagent instead of downgrading the main loop — full doctrine, the three delegation tests and the artifact boundary live in the `agent-delegation` skill.
-- My local binding, today, which turns dispatch on in `execute-backlog` for any project whose
-  backlog config has no `execution` key: `light` is Haiku at low effort, `standard` is Sonnet at
-  medium, `strong` is Opus at high. The ceiling is `strong`.
+- No tier is bound to a model: unless I ask, `execute-backlog` implements in the conversation and the
+  plan names no model per slice. Measured on 2026-12-13, routing cost more than its pair in both
+  executions: [`research/execution-routing/results.md`](../../research/execution-routing/results.md).
 - Opus 5.5 plans and checks, Fable 5.2 only for the hardest. Fable never implements: with the
-  conversation on Fable, even a small item goes to an agent.
+  conversation on Fable, the whole implementation, even a small item, goes to one agent on Opus.
+  That is not a tier binding.
 - Conversational work runs on the session model at `low`/`medium`.
 
 ---
