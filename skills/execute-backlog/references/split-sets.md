@@ -27,7 +27,8 @@ fragment card on ProjectV2Item { project { url }
   priority: fieldValueByName(name: "Priority") { ... on ProjectV2ItemFieldSingleSelectValue {
     name field { ... on ProjectV2SingleSelectField { options { name } } } } } }' \
   --jq 'def card: [.projectItems.nodes[]
-    | select(.project.url // "" | endswith("/BOARD_OWNER/projects/BOARD_NUMBER"))] | first;
+    | select(.project.url // "" | ascii_downcase
+      | endswith("/BOARD_OWNER/projects/BOARD_NUMBER" | ascii_downcase))] | first;
   def ranked: .name as $name | {name: $name, rank: ([.field.options[].name] | index($name))};
   def waits: [.blockedBy.nodes[] | select(.state == "OPEN") | {title, url}];
   def links: {waits_for: waits, hidden_blockers: (.issueDependenciesSummary.blockedBy - (waits | length)),
@@ -57,8 +58,9 @@ Each open part is in one of three states, checked in this order:
 | waiting | something in `waits_for`, or `hidden_blockers` above zero |
 | free | none of the above |
 
-An open part that has parts of its own is not judged by its card: read its set in the same way. It is free when one
-of its parts is, and proposing it means proposing that part.
+An open part that has parts of its own is not judged by its card. Its own blockers still count. With none, read its
+set in the same way: it is free when one of its parts is, and proposing it means proposing that part. With all its
+parts closed, it only needs closing: go to *Every part closed* for it.
 
 The next part is the **first free one**: lowest `priority.rank` first, then the order in the parent. The rank is
 the position in the field's own options; the REST list of an organization's fields comes in alphabetical order
@@ -69,11 +71,13 @@ Show every part in the conversation's language: title, state, what it waits for,
 - **One or more free** → propose the next, name the other free ones, and wait. The person may pick another,
   a part under way included: resuming it goes by its own card and pull request, in step 2.
 - **None free** → stop. Name what each waiting part waits for and which parts are under way. No card moves.
-- **Every part closed** → there is nothing to implement: go to *Every part closed*.
+- **Every part closed**, none with `own_parts_open` above zero → there is nothing to implement: go to *Every part
+  closed*. One with it above zero → name it and its open parts, and stop.
 - **The parent is already closed** → say so and stop, naming any part still open.
 
 The chosen part starts at step 1 as an issue of its own. A request that named a part directly is already the
-choice: run that part, with no proposal, and say it when the parent is already closed.
+choice: run that part, with no proposal. Say it when the parent is already closed, and name the part's
+`hidden_blockers`, and the parent's own open blockers, in the question of step 3.
 
 ## The parent's card
 
@@ -81,7 +85,7 @@ The parent's card follows the part that starts, at the same two moments: step 4 
 first, then the parent, with the same script:
 
 - Parent's card **before** the part's column → move it there through each column in between, one call after the
-  other. The parent has no moments of its own, so this is not a skipped column. It also applies when a resumed
+  other, and never beyond in progress here. The parent has no moments of its own, so this is not a skipped column. It also applies when a resumed
   part was already ahead of its parent.
 - Parent's card **already there or past it** → leave it. Do not call the script: it would refuse to go back, and
   a refusal stops the run.
@@ -104,7 +108,7 @@ acceptance sweep (step 12):
 
 Right before writing the pull request body, **read the set again**: a part may have been added or reopened.
 
-- **This is still the last part and every criterion of the parent is proven** → the body carries two lines,
+- **This is still the last part, every criterion of the parent is proven and the parent is in this repository** → the body carries two lines,
   `Closes #<part>` and `Closes #<parent>`. Each issue needs its own keyword.
 - **The same, with the parent in another repository** → `Relates to <parent-url>`, and the report gives the command
   of the next section, to be run after the merge.
@@ -135,7 +139,7 @@ as above, tick the proven ones, report the others, and hand the closing over wit
 gh issue close PARENT_NUMBER -R OWNER/REPO
 ```
 
-The skill never runs it. With a criterion unproven, or hidden parts, say which and do not offer the command. Missing
+The skill never runs it. With a criterion unproven, hidden parts or a part with `own_parts_open` above zero, say which and do not offer the command. Missing
 work is a new part, created with the `backlog` skill.
 
 ## Where the set stands, in the report

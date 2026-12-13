@@ -8,7 +8,7 @@ For an issue with neither, the skill SHALL show nothing about sets.
 On an issue that has sub-issues, the skill SHALL list every part with its state, propose the next one and wait
 for the answer. The next part SHALL be the first open one with no open blocker that nobody started, by priority
 and then by the order in the parent; the other free parts SHALL be named. A part already under way SHALL be
-shown as such and not proposed as the next. An open part with parts of its own SHALL be judged by them, not by its card.
+shown as such and not proposed as the next. An open part with parts of its own SHALL be judged by them and by its own blockers, not by its card.
 With no free part, the run SHALL stop and name what each open part waits for. Parts or blockers the account
 cannot see SHALL be reported: a part with a hidden open blocker is not free, and with hidden parts no part is the last.
 One run SHALL execute one part, and its report SHALL name the part that comes next, or say that the set is done.
@@ -18,7 +18,7 @@ whether the run began on the parent or on the part, and SHALL never be ahead of 
 
 On the last open part, the skill SHALL check the parent's acceptance criteria and tick the proven ones. The pull
 request SHALL close the parent only when every other part is closed, with no open part of its own, and every criterion
-of the parent is proven; otherwise the parent stays open and the report says what is missing. With every part closed and the
+of the parent is proven; otherwise the parent stays open and the report says what is missing. With every part closed, none with an open part of its own, and the
 parent still open, the skill SHALL check the criteria and hand the closing to the person. The skill SHALL NOT
 close a parent by command. After opening the pull request of any part, the skill SHALL read the issues it closes and
 correct the body when they are not the intended ones. An open pull request that closes the parent while another

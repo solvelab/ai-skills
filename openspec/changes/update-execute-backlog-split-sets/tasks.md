@@ -40,7 +40,8 @@
       along the way are listed here as follow-ups, not performed
 
       Acompanhamento, não feito aqui: o passo 2 e o `move-card.py` também não percebem um bloqueio que a conta não enxerga (o
-      `totalCount` de `blockedBy` não o conta, só o `issueDependenciesSummary`). Já era assim antes desta change.
+      `totalCount` de `blockedBy` não o conta, só o `issueDependenciesSummary`). Já era assim antes desta change. E o `backlog` diz que
+      duas partes usam só a ligação de bloqueio, sem a exceção da issue que já existe e vira o pai.
 
 ## 2. Conjunto dividido na skill
 
@@ -100,8 +101,8 @@
       - Com várias partes livres, uma sessão trocou a consulta por leituras com `gh issue view`, que não trazem prioridade, e mostrou
         "none" em todas. O texto passou a dizer que nada substitui a consulta, e as duas repetições acertaram.
       - A lista REST das opções de prioridade vem em ordem alfabética. A consulta passou a trazer a posição de cada opção.
-      - A revisão adversarial achou quinze pontos, e cinco deixariam o pai fechar sem dever. Os quinze foram corrigidos no texto ou na
-        consulta, e o filtro passou em 9 de 9 dados fabricados (parte oculta, bloqueio oculto, dois quadros, sem quadro, neto aberto).
+      - A revisão adversarial achou quinze pontos, e cinco deixariam o pai fechar sem dever. Uma segunda passada, só no diff da
+        correção, achou mais seis. Todos foram corrigidos no texto ou na consulta, e o filtro passou em 10 de 10 dados fabricados (parte oculta, bloqueio oculto, dois quadros, sem quadro, neto aberto, dono em minúsculas).
       - Não simulado: pai em outro repositório, conjunto dentro de conjunto e parte criada com a última já em revisão.
 
 ## 4. Quality Gates (MANDATORY)
