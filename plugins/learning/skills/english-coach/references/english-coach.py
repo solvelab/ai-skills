@@ -5,7 +5,8 @@ On every prompt it grades the learner's answer to the previous exercise, records
 chunk from `deck.json` (beside this file) and writes the whole block. The model only copies the block, so the
 words stay inside what was taught, whatever the model is.
 
-    first contact                         the level is asked, then four placement questions confirm or correct it
+    first contact                         the level is asked; four placement questions can lower what the learner
+                                          said, never raise it, and "zero" is taken as it is. Only "não sei" climbs
     an answer to the pending exercise     graded; right moves the item one step, wrong shows the model sentence
     a control phrase, alone in a prompt   easier, harder, pause, resume or status, in the same turn
     any other prompt                      nothing is recorded, and another open item gets its turn
@@ -109,11 +110,6 @@ def plain(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s]|_", " ", text.replace("'", "")).split())
 
 
-def option_forms(option: str) -> set:
-    """"obrigado(a)" is answered as it is written, as "obrigado" or as "obrigada"."""
-    return {plain(option), plain(option.replace("(a)", "")), plain(option.replace("o(a)", "a"))}
-
-
 def load_deck(path: Path) -> dict:
     """The deck, with what the script derives from it."""
     deck = json.loads(path.read_text(encoding="utf-8"))
@@ -201,7 +197,8 @@ def read_pending(path: Path, deck: dict) -> "dict | None":
         if question["kind"] == "item":
             valid = valid and question["step"] in steps_of(deck["by_id"][question["item"]])
         elif question["kind"] == "placement":
-            valid = valid and question["claimed"] in deck["levels"] and isinstance(question["answers"], list)
+            valid = (valid and {question["claimed"], question["top"]} <= set(deck["levels"])
+                     and isinstance(question["answers"], list))
         else:
             valid = valid and question["kind"] == "level"
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -263,14 +260,14 @@ def pick(state: dict, deck: dict, seen: dict, previous: "str | None", today: dat
         item["id"] == previous, max(seen.get(item["id"], 0.0), progress_of(state, item)["seen"]))))
 
 
-def placement(deck: dict, claimed: str, answers: list) -> "tuple[dict, str]":
+def placement(deck: dict, claimed: str, top: str, answers: list) -> "tuple[dict, str]":
     """The item to ask now, and the level the answers point to. A right answer goes one level up, a wrong one goes
-    one down; the result is the highest level with at least as many right answers as wrong ones."""
+    one down, never above `top`; the result is the highest level with at least as many right answers as wrong ones."""
     levels, at, score, asked = deck["levels"], deck["levels"].index(claimed), Counter(), Counter()
     for right in answers:
         score[at] += 1 if right else -1
         asked[at] += 1
-        at = min(max(at + (1 if right else -1), 0), len(levels) - 1)
+        at = min(max(at + (1 if right else -1), 0), levels.index(top))
     pool = [item for item in deck["items"] if item["level"] == levels[at]]
     reached = max((level for level in score if score[level] >= 0), default=0) if answers else at
     return pool[asked[at] % len(pool)], levels[reached]
@@ -299,9 +296,9 @@ def grade(line: str, item: dict, step: str, deck: dict) -> "bool | None":
     if not said:
         return None
     if step == "recognize":
-        if not any(text in option_forms(option) for option in item["recognize"]["options"]):
+        if text not in [plain(option) for option in item["recognize"]["options"]]:
             return None
-        return text in option_forms(item["recognize"]["answer"])
+        return text == plain(item["recognize"]["answer"])
     if step == "swap":
         for answer in item["swap"]["answers"]:   # the word alone, or with the words around it
             whole = plain(item["swap"]["prompt"].replace("___", answer))
@@ -332,8 +329,11 @@ def render(question: dict, deck: dict) -> str:
         return (f"{TITLE}\nQual é o seu nível de inglês?\n{' · '.join(deck['levels'] + [UNSURE])}\n\n"
                 "Responder é opcional. Para parar: pausar inglês.")
     if question["kind"] == "placement":
-        item, _ = placement(deck, question["claimed"], question["answers"])
-        return (f"{TITLE}\nTeste de nível, {len(question['answers']) + 1} de {PLACEMENT_LENGTH}\n\n{item['sentence']}\n\n"
+        item, _ = placement(deck, question["claimed"], question["top"], question["answers"])
+        # A question about one word needs the sentence; one that asks for the whole chunk would have it answered there.
+        whole = plain(item["recognize"]["answer"]) == plain(item["chunk"])
+        shown = "" if whole else f"{item['sentence']}\n\n"
+        return (f"{TITLE}\nTeste de nível, {len(question['answers']) + 1} de {PLACEMENT_LENGTH}\n\n{shown}"
                 f"Sua vez: {item['recognize']['ask']} {' · '.join(item['recognize']['options'] + [UNSURE])}")
     item, step = deck["by_id"][question["item"]], question["step"]
     if step == "recognize":
@@ -436,10 +436,14 @@ def evaluate(payload: dict, env: dict, now: datetime, deck_path: Path = DECK) ->
         claims = {**{plain(level): level for level in deck["levels"]}, plain(UNSURE): deck["levels"][0]}
         if said in claims:
             record(level=claims[said])
-            lead = f"Nível {state['level']} anotado. Agora {PLACEMENT_LENGTH} perguntas curtas para conferir."
-            upcoming = {"kind": "placement", "ignored": 0, "claimed": state["level"], "answers": []}
+            if said == plain(deck["levels"][0]):   # nothing below it to correct to
+                lead = f"Nível {state['level']} anotado. Vamos do começo."
+            else:
+                lead = f"Nível {state['level']} anotado. Agora {PLACEMENT_LENGTH} perguntas curtas para conferir."
+                top = deck["levels"][-1] if said == plain(UNSURE) else state["level"]
+                upcoming = {"kind": "placement", "ignored": 0, "claimed": state["level"], "top": top, "answers": []}
     elif kind == "placement":
-        item, _ = placement(deck, question["claimed"], question["answers"])
+        item, _ = placement(deck, question["claimed"], question["top"], question["answers"])
         right = False if plain(line) == plain(UNSURE) else grade(line, item, "recognize", deck)
         if right is None:
             question = {**question, "ignored": question["ignored"] + 1}
@@ -449,7 +453,7 @@ def evaluate(payload: dict, env: dict, now: datetime, deck_path: Path = DECK) ->
         if len(question["answers"]) < PLACEMENT_LENGTH and question["ignored"] < IGNORED_LIMIT:
             upcoming = question
         else:
-            _, level = placement(deck, question["claimed"], question["answers"])
+            _, level = placement(deck, question["claimed"], question["top"], question["answers"])
             if level != state["level"]:
                 record(level=level)
             lead = f"{lead}\nSeu nível: {level}." if lead else None
@@ -511,7 +515,7 @@ def answer_to(question: dict, deck: dict, slot: str = "Curitiba") -> str:
     if question["kind"] == "level":
         return deck["levels"][0]
     if question["kind"] == "placement":
-        return placement(deck, question["claimed"], question["answers"])[0]["recognize"]["answer"]
+        return placement(deck, question["claimed"], question["top"], question["answers"])[0]["recognize"]["answer"]
     part = deck["by_id"][question["item"]][question["step"]]
     return {"recognize": part.get("answer"), "swap": part.get("answers", [""])[0], "build": part.get("answers", [""])[0],
             "use": part.get("pattern", "").replace("{slot}", slot)}[question["step"]]
@@ -523,7 +527,8 @@ def deck_problems(deck: dict) -> dict:
                                    "the swap answer rebuilds the sentence", "the build answers grade as right",
                                    "the use pattern matches the sentence", "a block never shows an untaught word",
                                    "no work prompt reads as an answer")}
-    known = set(deck["proper"])
+    known = deck["proper"] | {word for item in deck["items"][:OPEN_LIMIT] for word in plain(item["chunk"]).split()}
+    # the first items open together, so their questions offer each other's words
     ranks = [deck["levels"].index(item["level"]) if item["level"] in deck["levels"] else -1 for item in deck["items"]]
     for position, item in enumerate(deck["items"]):
         def need(name, ok, detail=""):
@@ -542,8 +547,7 @@ def deck_problems(deck: dict) -> dict:
         need("the build answers grade as right", sentence in map(plain, item["build"]["answers"])
              and all(grade(answer, item, "build", deck) for answer in item["build"]["answers"]))
         english = [item["sentence"], swap["prompt"], swap["answers"][0]]   # the other accepted answers are never shown
-        if plain(recognize["answer"]) in plain(item["chunk"]).split():   # otherwise the options are in Portuguese
-            english += recognize["options"]
+        english += recognize["options"]
         if "use" in item:
             single = item["use"]["pattern"].count("{slot}") == 1
             need("the use pattern matches the sentence", single and grade(item["sentence"], item, "use", deck))
@@ -579,7 +583,7 @@ def selftest() -> int:
     def named(level, chunk, meaning, start):
         return {"id": start, "level": level, "chunk": chunk, "meaning": meaning, "sentence": f"{chunk} Rex.",
                 "translation": f"{meaning} Rex.", "build": {"answers": [f"{chunk} Rex"]},
-                "recognize": {"ask": f"o que quer dizer \"{chunk}\"?", "options": [meaning, "o gato"], "answer": meaning},
+                "recognize": {"ask": f"como se diz \"{meaning}\" em inglês?", "options": [chunk, "a cat"], "answer": chunk},
                 "swap": {"prompt": "___ Rex.", "hint": meaning, "answers": [chunk]},
                 "use": {"ask": "Agora com outro nome.", "pattern": chunk + " {slot}"}}
 
@@ -661,6 +665,7 @@ def selftest() -> int:
                 ("the recognize answer is one option", "recognize", {"ask": "", "options": ["cat", "see"], "answer": "a"}),
                 ("the swap answer rebuilds the sentence", "swap", {"prompt": "I see ___.", "hint": "", "answers": ["cat"]}),
                 ("the build answers grade as right", "build", {"answers": ["I see cat"]}),
+                ("a block never shows an untaught word", "recognize", {"ask": "", "options": ["um gato", "see"], "answer": "um gato"}),
                 ("the use pattern matches the sentence", "use", {"ask": "", "pattern": "I am {slot}"}),
                 ("a block never shows an untaught word", "recognize",
                  {"ask": "", "options": ["cat", "one"], "answer": "cat"}),
@@ -670,10 +675,6 @@ def selftest() -> int:
             (tmp / "broken.json").write_text(json.dumps(broken), encoding="utf-8")
             check(f"the check finds a broken deck: {name} ({key} {value!r})",
                   deck_problems(load_deck(tmp / "broken.json"))[name])
-
-        thanks = {"recognize": {"options": ["obrigado(a)", "tchau"], "answer": "obrigado(a)"}}
-        check("both forms of a word that changes with the speaker are right", all(
-            grade(said, {**toy["items"][0], **thanks}, "recognize", toy) for said in ("obrigado", "Obrigada!", "obrigado(a)")))
 
         learner, met, most = Learner("zero", DECK), set(), 0
         for _ in range(len(shipped["items"]) * 12):
@@ -810,7 +811,7 @@ def selftest() -> int:
         check("ignored once in each of two sessions, it starts at zero in the third",
               learner.say("oi", "c") and learner.state()["level"] == "zero")
         for claim, answers, expected in (
-                ("A1", "RWRW", "A1"), ("zero", "RRRR", "B1"), ("zero", "WWWW", "zero"), ("B1", "WWWW", "zero"),
+                ("A1", "RWRW", "zero"), ("A1", "RRRR", "A1"), ("não sei", "RRRR", "B1"), ("B1", "WWWW", "zero"),
                 ("B1", "RRRR", "B1"), ("não sei", "RWRW", "zero"), ("Nível A2", "WRWR", "A1"), ("b1", "WRWR", "A2")):
             learner = Learner()
             learner.say("oi")
@@ -821,6 +822,11 @@ def selftest() -> int:
             check(f"placement: says {claim}, answers {answers}, gets {expected}",
                   asked and f"Seu nível: {expected}." in got and learner.state()["level"] == expected
                   and learner.pending()["kind"] == "item")
+        learner = Learner()
+        learner.say("oi")
+        got = learner.say("zero")
+        check("who says zero starts at zero, with no test", "Teste de nível" not in got and learner.state()["level"] == "zero"
+              and learner.pending()["kind"] == "item")
         learner = Learner()
         learner.say("oi"), learner.say("A2"), learner.say("oi"), learner.say("oi")
         check("placement ignored twice keeps the level the learner said",
@@ -938,7 +944,7 @@ def selftest() -> int:
 
         check("the real entry point asks, places and teaches with the shipped deck",
               "não sei" in ask(tmp / "real", "r", "oi", entry=__file__)
-              and "Teste de nível" in ask(tmp / "real", "r", "zero", entry=__file__))
+              and "Teste de nível" in ask(tmp / "real", "r", "A1", entry=__file__))
         check("the real entry point obeys the environment",
               ask(tmp / "real", "r", "oi", CLAUDE_CODE_SESSION_ATTENDED="0") == "" and ask(None, "r", "oi") == "")
         learner = Learner("zero")

@@ -39,7 +39,12 @@ no numbers or letters, because `2` would collide with a numbered choice about th
 
 **D4. The level is asked in the chat, not in the plugin's `userConfig`.** The documented storage of
 `userConfig` is the user's settings, so it gives nothing per project, and the level changes by itself with
-the results. One source is simpler than two. Ignoring the question starts the learner at zero.
+the results. One source is simpler than two. Ignoring the question starts the learner at zero. The test never raises the
+level the learner stated: the first real use took a learner who said zero to A2, because recognising a
+meaning is much easier than writing. Only "não sei" climbs.
+
+**D4b. Every answer is in English.** The first version asked for the Portuguese meaning of a chunk, which
+trained the wrong direction. Recognition now chooses among English options.
 
 **D5. Progress is one append-only file of events**, item, step, result and date, replayed on each run. Two
 sessions append without overwriting each other. The exercise waiting for an answer is one small file per

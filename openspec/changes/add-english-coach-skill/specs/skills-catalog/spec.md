@@ -5,7 +5,9 @@
 The catalog SHALL contain one skill, `english-coach`, that governs short English practice at the end of the
 assistant's final reply, for a learner who works in another language. Each block SHALL teach one chunk tied
 to its meaning, start a new item by recognition before production, and use only words already taught plus
-the new one. Answering SHALL be optional, and ignoring a block SHALL never count against the learner.
+the new one; the items that open together at the start MAY offer each other's words as options. Every answer
+asked of the learner SHALL be in English. The level the learner states SHALL be a ceiling: a placement test
+may confirm or lower it, never raise it. Answering SHALL be optional, and ignoring a block SHALL never count against the learner.
 
 A deterministic script SHALL pick the item, write the block and grade the answer; the model SHALL NOT create
 items or judge answers. What is persisted SHALL be limited to the item, the step, the result, the level and
@@ -18,8 +20,13 @@ much it teaches.
 #### Scenario: A new item starts by recognition
 
 - **WHEN** a learner at level zero meets an item for the first time
-- **THEN** the block shows the chunk with its meaning and asks to recognise one part of it, with no word that
-  was not taught before
+- **THEN** the block shows the chunk with its meaning and asks for the English of it, or of one part of it, among
+  English options, with no word that was not taught before or that does not open with it
+
+#### Scenario: The learner says zero
+
+- **WHEN** the learner answers the level question with zero
+- **THEN** the practice starts at the first items, with no test
 
 #### Scenario: An answer moves the item
 

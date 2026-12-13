@@ -106,7 +106,8 @@
         com o modelo. O arquivo de regras da sessão simulada saiu sem as regras do modo terso.
       - A leitura do baralho achou respostas como "sim, por favor", que se confundiam com a aprovação de um trabalho, e respostas
         certas, como "Thanks", contadas como erro. Corrigidas, com casos no selftest.
-      - No teste de nível, quem diz "zero" e acerta as quatro perguntas vai para B1.
+      - No primeiro uso real, quem disse "zero" foi levado para A2, e as perguntas pediam a resposta em português. Corrigido:
+        o nível dito é o teto, e toda resposta é em inglês.
 
 
 ## 5. Quality Gates (MANDATORY)

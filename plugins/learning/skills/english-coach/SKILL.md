@@ -66,10 +66,11 @@ hello = olá
 Olá, Ana.
 Hello, Ana.
 
-Sua vez: o que quer dizer "hello"? olá · de nada · tchau
+Sua vez: como se diz "olá" em inglês? thank you · hello · excuse me
 ```
 
-The answer is the first line of the next prompt. A request about the work is ignored by the grading;
+The learner always answers in English, from the first step on. The answer is the first line of the
+next prompt. A request about the work is ignored by the grading;
 an English sentence very close to the model one can still be taken as an attempt.
 
 ## Control phrases
@@ -87,7 +88,8 @@ Alone in a prompt, they act in the same turn:
 ## Level and placement
 
 The first block asks the level (`zero`, `A1`, `A2`, `B1`, or "não sei"); ignoring it twice starts at zero.
-Four short placement questions then confirm or correct the answer. The level rises when every item
+Who says "zero" starts there, with no test. Otherwise four short questions confirm the level or lower
+it, never above what the learner said; only "não sei" can climb. The level rises when every item
 of it is learned and falls after four wrong answers in a row.
 
 ## Switching it on and off
