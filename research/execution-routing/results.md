@@ -124,3 +124,41 @@ Notes on solvelab/mydaily#82, read on 2026-12-13:
   phrases in the view, which became an issue of its own, solvelab/mydaily#87.
 - **Uncut, the script gives $20.87**, because #87 ran in the same session without a new command, and the script only
   starts an execution at a command.
+
+## What the conversation spends on
+
+Read on 2026-12-13 with `measure.py --since 2026-12-12 --by-work`: 34 executions, the conversation only, without the
+agents. The kind is guessed from the command, so the split is approximate.
+
+| Kind | API messages | Cost | Share |
+|---|---|---|---|
+| operation (git, `gh`, the board, deploys) | 791 | $76.24 | 29.3% |
+| mixed (an operation that also writes a file in the same call) | 438 | $51.76 | 19.9% |
+| validation (tests, linters, gates) | 294 | $40.48 | 15.6% |
+| read | 332 | $33.56 | 12.9% |
+| edit | 197 | $20.68 | 8.0% |
+| text, no tool | 310 | $20.67 | 7.9% |
+| other | 109 | $9.76 | 3.8% |
+| agent calls | 52 | $6.87 | 2.6% |
+
+The tiers sent the writing of code to agents and kept every command in the conversation. Operations and validations
+alone are 45%, which fits the verdict above without proving its cause.
+
+A command is sent by a message that reads the whole context again: $0.10 on average for an operation, against $0.13
+for a message that calls an agent. So one command is not worth a dispatch, and a sequence may be. Estimated with $0.27
+for each dispatch and its return, and $0.01 for each command in the agent:
+
+| Sent to an agent | Net effect on the conversation's cost |
+|---|---|
+| Every operation or validation, however short the sequence | 18% more |
+| Only sequences of three messages or more, as they happened | 6% less |
+| The same, if the mixed calls were also in the sequences | up to 24% less |
+
+The last row was read over 32 executions earlier the same day. It asks for the texts and edits to be ready before the
+commands start, and it is a ceiling: part of those sequences decides something between two commands. Issue #329 wrote
+the command batch from this reading. Whether a whole execution gets cheaper is not measured yet.
+
+First real batch, in issue #329 itself: 16 validation commands in one Haiku agent at low effort, $0.0087 in three
+messages, all exit codes returned. The dispatch and the reading of its return are conversation messages and are not
+in that number. The conversation that held #325, the analysis and #329 had cost $3.55 when this was written, and its
+two agents $0.29; the closing commands came later.

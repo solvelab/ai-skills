@@ -63,7 +63,7 @@ decide the tiers in the plan.
 stop and ask, never commit, stash or discard them.
 
 **The agent receives** its slice of the plan, the acceptance criteria it serves, the files, the
-Glossary, the validation commands, and what is off limits: commits; the board, the issue, the PR and
+Glossary, the validation commands, and what is off limits to a slice: commits; the board, the issue, the PR and
 any other outward-facing write; migrations, deploys and destructive steps; git commands that discard
 work (`stash`, `reset`, `checkout --`, `restore`, `clean`); other slices' files; and any deviation
 from the plan, which it returns instead of making.
@@ -83,8 +83,20 @@ not count it. A slice that can only go green with a later one is badly cut: join
 The next agent starts from the rejected diff and is told so; it may rewrite it. When the run stops at
 the ceiling, or because the next tier is unbound, that diff stays uncommitted and the report says it.
 
-**After the last slice**, the calling loop runs the repo's whole validation set on the final tree,
-before the acceptance sweep. Slices that pass alone can break each other.
+**After the last slice**, the repo's whole validation set runs on the final tree, before the acceptance
+sweep. Slices that pass alone can break each other.
+
+**Command batches** — what a batch is, its contract and what never enters one are `agent-delegation`. In
+the issue flow there are two, and neither takes a row in the slice table unless the tier is unbound:
+
+| Batch | Commands | Written here first | Read here after |
+|---|---|---|---|
+| Validation | every command step 11 discovered, on the final tree | the list, in order, and which ones may be missing | exit codes and failing lines; a fix is decided here, and then the set runs again |
+| Closing | commit, push, `gh pr create --body-file`, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree; the exact paths to stage | one call that reads the PR, its files and the card |
+
+With `light` unbound, both run in the calling loop and the plan says so. Merging is in neither: this
+skill never merges. A batch that stops halfway returns what already ran, and the calling loop continues
+from there. It never sends the same batch again, because a pull request or a comment would be duplicated.
 
 ## Scope-change protocol
 

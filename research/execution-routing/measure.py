@@ -3,12 +3,17 @@
 and its subagents, from Claude Code's local transcripts, so runs before and after tier routing
 (#317) can be compared.
 
-    measure.py [--root DIR] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--issue N]... [--markdown|--json]
+    measure.py [--root DIR] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--issue N]... [--by-work] [--markdown|--json]
     measure.py --selftest
 
 Output 1 is one row per execution (date, opaque run id, issue, cost in the conversation, cost in
 subagents, total, agent calls, how many had no model stated, median prompt size of the conversation).
 Output 2 aggregates by where (main / subagent) and model: API messages, tokens by kind, cost, share.
+With --by-work, output 3 splits what the conversation (never the subagents) spent by kind of work:
+operation, mixed (an operation that also writes a file in the same call), validation, edit, agent,
+read, text (a message with no tool call), other; columns are
+messages, cost, share and the cache read, cache write and output parts of the cost. A message with
+several tool calls takes the first kind in this order: edit, agent, mixed, validation, operation, read, other.
 
 An execution starts at a main-conversation line that is the `/execute-backlog` command or a `Skill`
 tool call for it (the command followed at once by the call for the same issue is one execution) and
@@ -26,6 +31,9 @@ WHAT IT DOES NOT COVER
       the total is flagged partial, never counted as free. The 1M-context surcharge, if any, is not read.
     - Transcripts rotated away, or a session cleared mid-run, are invisible: cost is only what is on disk.
     - `--issue` matches the number only. Point --root at one project's directory to keep repositories apart.
+    - --by-work guesses the kind of a Bash command with a regular expression over it, so the split is
+      approximate; `mixed` does not say how much of the call was writing. A message of an
+      unpriced model is left out of that table, which is then flagged partial, never counted as free.
     - It never prints or stores conversation text, project names, paths, session ids, branch names or
       agent descriptions. A run is named only by an opaque id.
 """
@@ -60,12 +68,45 @@ CMD = re.compile(r"<command-name>\s*/?(?:[\w.-]+:)?execute-backlog\s*</command-n
 ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
 
 
+#: --by-work: a regular expression guesses the kind of a Bash command, first match wins.
+OPS = re.compile(r"\b(git (push|commit|add|switch|checkout|pull|fetch|status|log|branch|merge)|gh |move-card"
+                 r"|mantis-notify|mydaily-checkpoint|docker|kubectl|ssh |helm|curl )")
+CHK = re.compile(r"(pytest|npm (test|run|ci)|npx|tsc|ruff|mypy|validate|selftest|openspec|cargo|go test|make "
+                 r"|playwright|vitest)")
+EDT = re.compile(r"(cat >|<<'?EOF|sed -i|tee |\.write\()")
+#: An operation that also writes a file in the same call (code, or the text of a commit) is told apart: "mixed".
+WRT = re.compile(r"(sed -i|\.write\(|write_text|cat >|tee )")
+#: Kind of a message with several tool calls: the first of these that any call has.
+WORK_ORDER = ("edit", "agent", "mixed", "validation", "operation", "read", "other")
+
+
+def kind_of(name: str, inp) -> str:
+    """Kind of work of one tool call; the command text is read here and never kept."""
+    if name in ("Edit", "Write", "NotebookEdit", "MultiEdit"):
+        return "edit"
+    if name in ("Agent", "Task", "SendMessage"):
+        return "agent"
+    if name == "Bash":
+        cmd = str(inp.get("command", "")) if isinstance(inp, dict) else ""
+        if OPS.search(cmd) and WRT.search(cmd):
+            return "mixed"
+        return ("operation" if OPS.search(cmd) else "validation" if CHK.search(cmd)
+                else "edit" if EDT.search(cmd) else "read")
+    return "read" if name in ("Read", "Grep", "Glob", "Skill", "ToolSearch") else "other"
+
+
+def tier(model: str, prompt: int) -> "tuple | None":
+    """Prices (USD per million tokens) of the tier that covers this prompt size, or None if unpriced."""
+    for limit, p in PRICES.get(model, ()):
+        if prompt <= limit:
+            return p
+    return None
+
+
 def price(model: str, i: int, w5: int, w1: int, cr: int, out: int) -> "float | None":
     """USD for one API message, or None when the model is not in the table."""
-    for limit, p in PRICES.get(model, ()):
-        if i + w5 + w1 + cr <= limit:
-            return (i * p[0] + w5 * p[1] + w1 * p[2] + cr * p[3] + out * p[4]) / 1e6
-    return None
+    p = tier(model, i + w5 + w1 + cr)
+    return None if p is None else (i * p[0] + w5 * p[1] + w1 * p[2] + cr * p[3] + out * p[4]) / 1e6
 
 
 def lines(path: Path, stats: dict):
@@ -139,12 +180,12 @@ def api_message(o: dict) -> "tuple[str, tuple] | None":
 
 
 def load(root: Path, stats: dict) -> dict:
-    """session dir -> {starts, api: [(ts, id, msg)], subs: [{ts, api, named}]}."""
+    """session dir -> {starts, api: [(ts, id, msg)], kinds: {id: {kind}}, subs: [{ts, api, named}]}."""
     sessions, not_named = {}, {}
     for p in sorted(root.rglob("*.jsonl")):
         is_sub = p.parent.name == "subagents"
         key = p.parent.parent if is_sub else p.with_suffix("")
-        s = sessions.setdefault(key, {"starts": [], "api": [], "subs": []})
+        s = sessions.setdefault(key, {"starts": [], "api": [], "kinds": {}, "subs": []})
         sub = None
         if is_sub:
             try:
@@ -167,9 +208,14 @@ def load(root: Path, stats: dict) -> dict:
                 else:
                     s["starts"].append({"via": st[0], "issue": st[1], "ts": ts, "raw": str(o["timestamp"])})
             content = o["message"].get("content") if isinstance(o.get("message"), dict) else None
+            mid = o["message"].get("id") if o.get("type") == "assistant" and isinstance(o.get("message"), dict) else None
+            if sub is None and mid:  # one message is several lines: its kinds are the union over them
+                kinds = s["kinds"].setdefault(mid, set())
             for b in content if isinstance(content, list) else ():
                 if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") in ("Agent", "Task"):
                     not_named[b.get("id")] = not (b.get("input") or {}).get("model")
+                if sub is None and mid and isinstance(b, dict) and b.get("type") == "tool_use":
+                    kinds.add(kind_of(b.get("name"), b.get("input")))
             am = api_message(o)
             if am:
                 (s["api"] if sub is None else sub["api"]).append((ts, *am))
@@ -189,18 +235,42 @@ def executions(sessions: dict) -> list:
     for key, s in sessions.items():
         starts = sorted(s["starts"], key=lambda x: x["ts"])
         times = [x["ts"] for x in starts]
-        ex = [dict(x, run=hashlib.sha256((key.name + x["raw"]).encode()).hexdigest()[:8], main=[], subs=[])
+        ex = [dict(x, run=hashlib.sha256((key.name + x["raw"]).encode()).hexdigest()[:8], main=[], work=[], subs=[])
               for x in starts]
         for ts, mid, m in s["api"]:
             i = bisect.bisect_right(times, ts) - 1
             if i >= 0 and fresh(mid):
                 ex[i]["main"].append(m)
+                ks = s["kinds"].get(mid, ())
+                ex[i]["work"].append((next((k for k in WORK_ORDER if k in ks), "text"), m))
         for sub in s["subs"]:
             i = bisect.bisect_right(times, sub["ts"]) - 1 if sub["ts"] else -1
             if i >= 0:
                 ex[i]["subs"].append(dict(sub, api=[m for _, mid, m in sub["api"] if fresh(mid)]))
         out += ex
     return sorted(out, key=lambda e: e["raw"])
+
+
+def by_work(execs: list) -> dict:
+    """The conversation's cost by kind of work; an unpriced model's messages are left out and flagged."""
+    agg, partial = collections.defaultdict(lambda: dict(messages=0, cost=0.0, cache_read_cost=0.0,
+                                                        cache_write_cost=0.0, output_cost=0.0)), False
+    for e in execs:
+        for kind, (model, i, w5, w1, cr, out) in e["work"]:
+            p = tier(model, i + w5 + w1 + cr)
+            if p is None:
+                partial = True
+                continue
+            a = agg[kind]
+            a["messages"] += 1
+            a["cost"] += price(model, i, w5, w1, cr, out)
+            a["cache_read_cost"] += cr * p[3] / 1e6
+            a["cache_write_cost"] += (w5 * p[1] + w1 * p[2]) / 1e6
+            a["output_cost"] += out * p[4] / 1e6
+    total = sum(a["cost"] for a in agg.values())
+    return {"kinds": [dict(a, kind=k, share=a["cost"] / total * 100 if total else None)
+                      for k, a in sorted(agg.items(), key=lambda x: -x[1]["cost"])],
+            "partial": partial}
 
 
 def report(execs: list, stats: dict) -> dict:
@@ -261,20 +331,33 @@ def render(rep: dict, fmt: str) -> str:
                   [[a["where"], a["model"], a["messages"], f"{a['input']:,}", f"{a['cache_write']:,}",
                     f"{a['cache_read']:,}", f"{a['output']:,}", usd(a["cost"]),
                     "-" if a["share"] is None else f"{a['share']:.1f}%"] for a in rep["aggregate"]], md)
+    parts = [first, second]
+    if "work" in rep:
+        w = rep["work"]
+        parts.append(grid(["kind", "messages", "cost", "share", "cache read cost", "cache write cost",
+                           "output cost"],
+                          [[a["kind"], a["messages"], usd(a["cost"]),
+                            "-" if a["share"] is None else f"{a['share']:.1f}%", usd(a["cache_read_cost"]),
+                            usd(a["cache_write_cost"]), usd(a["output_cost"])] for a in w["kinds"]], md))
     notes = [f"total ${sum(r['total'] for r in rep['executions']):.2f} over {len(rep['executions'])} executions"]
     if rep["partial"]:
         notes.append("* partial: some model is unpriced, its tokens are counted but not its cost")
+    if rep.get("work", {}).get("partial"):
+        notes.append("by work is partial: messages of an unpriced model are left out of it")
     if rep["malformed"] or rep["unreadable"]:
         notes.append(f"skipped {rep['malformed']} malformed lines, {rep['unreadable']} unreadable files")
-    return "\n\n".join([first, second, "\n".join(notes)])
+    return "\n\n".join(parts + ["\n".join(notes)])
 
 
-def build(root: Path, since=None, until=None, issues=()) -> dict:
+def build(root: Path, since=None, until=None, issues=(), work=False) -> dict:
     stats = {"malformed": 0, "unreadable": 0}
     execs = [e for e in executions(load(root, stats))
              if (not since or e["raw"][:10] >= since) and (not until or e["raw"][:10] <= until)
              and (not issues or e["issue"] in issues)]
-    return report(execs, stats)
+    rep = report(execs, stats)
+    if work:
+        rep["work"] = by_work(execs)
+    return rep
 
 
 def selftest() -> int:
@@ -400,6 +483,39 @@ def selftest() -> int:
         check("missing --root is usage error 2, a root with no execution says so and exits 0",
               _quiet(main, ["--root", str(root / "nope")]) == 2 and _quiet(main, ["--root", str(root / "empty")]) == 0
               and render(build(root / "empty"), "text") == "no execution found")
+    with tempfile.TemporaryDirectory() as tmp2:  # --by-work, in a tree of its own
+        P = Path(tmp2) / ("project-" + M)
+        tool = lambda cmd, name="Bash": [{"type": "tool_use", "name": name, "id": "t",  # noqa: E731
+                                          "input": {"command": cmd + " " + M}}]
+        priced = dict(i=10**6)  # 1M input tokens of Opus: $4.00 a message
+        put(P / ("w1-" + M + ".jsonl"), [
+            user(T("12-05", "10:00:00"), "#9"),
+            *asst(T("12-05", "10:00:01"), "k1", "claude-opus-5-5", [text, tool("git push")], **priced),
+            *asst(T("12-05", "10:00:02"), "k2", "claude-opus-5-5", [tool("git push"), [
+                {"type": "tool_use", "name": "Edit", "id": "e", "input": {"file_path": "/x/" + M}}]], **priced),
+            *asst(T("12-05", "10:00:03"), "k3", "claude-opus-5-5", [tool("pytest -q")], **priced),
+            *asst(T("12-05", "10:00:04"), "k4", "claude-opus-5-5", [tool("cat file")], **priced),
+            *asst(T("12-05", "10:00:05"), "k5", "claude-opus-5-5", **priced),
+            *asst(T("12-05", "10:00:05"), "k7", "claude-opus-5-5", [tool("cat > f && git push")], **priced),
+            *asst(T("12-05", "10:00:06"), "k6", "claude-mystery-9", [tool("git push")], **priced),
+        ])
+        sub(P, "w1-" + M, "z", asst(T("12-05", "10:00:07"), "sz", "claude-opus-5-5",
+                                    [[{"type": "tool_use", "name": "Edit", "id": "e2", "input": {}}]], **priced))
+        plain, wk = build(Path(tmp2)), build(Path(tmp2), work=True)
+        got = {a["kind"]: a for a in wk["work"]["kinds"]}
+        check("by work: kind from the union of the lines of a message (tool call only in the second line)",
+              got.get("operation", {}).get("messages") == 1)
+        check("by work: edit wins over operation, write plus push is mixed, pytest is validation, cat is read, no tool is text",
+              {k: a["messages"] for k, a in got.items()}
+              == dict(operation=1, edit=1, mixed=1, validation=1, read=1, text=1))
+        check("by work: subagent messages excluded, unpriced model left out and flagged, shares add up",
+              sum(a["messages"] for a in got.values()) == 6 and near(sum(a["cost"] for a in got.values()), 24.0)
+              and wk["work"]["partial"] and near(sum(a["share"] for a in got.values()), 100.0)
+              and near(got["text"]["cost"], 4.0))
+        check("by work: without the flag the output is the same as before, with it only a table is added",
+              "work" not in plain and {k: v for k, v in wk.items() if k != "work"} == plain
+              and "kind  " not in render(plain, "text") and "cache write cost" in render(wk, "text")
+              and "by work is partial" in render(wk, "markdown") and M not in render(wk, "json"))
     if fails:
         print(f"selftest FAILED: {len(fails)} of {checks[0]}: " + "; ".join(fails))
         return 1
@@ -419,6 +535,7 @@ def main(argv: "list | None" = None) -> int:
     ap.add_argument("--since", type=date)
     ap.add_argument("--until", type=date)
     ap.add_argument("--issue", action="append", default=[])
+    ap.add_argument("--by-work", action="store_true", help="add what the conversation spent by kind of work")
     fmt = ap.add_mutually_exclusive_group()
     fmt.add_argument("--markdown", action="store_true")
     fmt.add_argument("--json", action="store_true")
@@ -434,7 +551,7 @@ def main(argv: "list | None" = None) -> int:
         print("root does not exist or is not a directory", file=sys.stderr)
         return 2
     issues = tuple(i.lstrip("#") for i in a.issue)
-    print(render(build(root, a.since, a.until, issues), "json" if a.json else "markdown" if a.markdown else "text"))
+    print(render(build(root, a.since, a.until, issues, a.by_work), "json" if a.json else "markdown" if a.markdown else "text"))
     return 0
 
 

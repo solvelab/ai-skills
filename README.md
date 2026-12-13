@@ -709,7 +709,7 @@ Daily flow:
 | Command | What happens |
 |---|---|
 | `/backlog <idea>` | analyzes the repo for real context → drafts a structured issue → **preview for approval** → creates the issue + adds it to the Project with fields set (card in **Backlog**) |
-| `/execute-backlog <n>` | reads the issue → completeness gate (card → **Ready**) → spec gate where the repo runs one → implementation plan for approval (card → **In progress**) → implements on `backlog/<n>-<slug>` following the repo's own rites → tests + validations → PR with `Closes #n` (card → **In review**); where the config binds tiers to models, the plan shows tier, model and effort per slice and each slice goes to an agent — never merges, never closes issues |
+| `/execute-backlog <n>` | reads the issue → completeness gate (card → **Ready**) → spec gate where the repo runs one → implementation plan for approval (card → **In progress**) → implements on `backlog/<n>-<slug>` following the repo's own rites → tests + validations → PR with `Closes #n` (card → **In review**); where the config binds tiers to models, the plan shows tier, model and effort per slice, each slice goes to an agent and the commands go in batches — never merges, never closes issues |
 | you merge the PR | issue auto-closes; the board's built-in *Item closed → Done* workflow moves the card to **Done** |
 
 **In a repo that runs a spec-driven workflow** (an `openspec/` directory), the two commands carry a
@@ -725,8 +725,11 @@ The optional [`execution` key](skills/backlog/references/backlog-config.md) of t
 difficulty tiers `light`, `standard` and `strong` to a model and an effort. With no such key, and no
 tier binding in the user's own rules file, the implementation runs in the conversation as before. What
 puts a slice in each tier, and when it moves up one, is [`agent-delegation`](skills/agent-delegation/SKILL.md).
-Do not expect it to cut the cost: in the two real executions compared with an earlier one, the routed run
-cost more, so it stays off by default: [`research/execution-routing/`](research/execution-routing/README.md).
+With the key set, decided commands also leave the conversation: the validation set and the closing
+commands (push, pull request, card, issue comment) run in batches on the `light` tier. Do not expect a
+lower cost yet: in the two real executions compared with an earlier one, before the batches existed, the
+routed run cost more, so it stays off by default:
+[`research/execution-routing/`](research/execution-routing/README.md).
 
 Requirements: `gh` ≥ 2.73 with the scopes above, write access to the target repos, and a GitHub
 Project v2 in the org/user. Full details live in the skills themselves:
