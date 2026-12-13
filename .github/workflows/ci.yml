@@ -193,6 +193,10 @@ jobs:
         # Drives every column decision over an in-memory board; no network and no token (#270).
         run: python3 skills/execute-backlog/references/move-card.py --selftest
 
+      - name: Board standard check self-test (the shipped script is itself gated)
+        # Compares in-memory boards built from the standard; no network and no token (#344).
+        run: python3 skills/backlog/references/check-board.py --selftest
+
       - name: Execution cost report self-test (the shipped script is itself gated)
         # Reads invented transcripts in a temporary directory; no network and no real session (#317).
         run: python3 research/execution-routing/measure.py --selftest
