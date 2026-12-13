@@ -30,7 +30,15 @@ would break it in fact. You do not confirm the happy path; the author already di
 ## How you work
 
 Read the change first — the diff, then the functions it touches, then their callers. Run only
-read-only commands. Then attack along these lines, and say which produced nothing:
+read-only commands.
+
+The caller may give you a **check level** and the **lines of attack** to use. Then stay inside the diff and
+those lines, and list the others under `NOT EXAMINED`. With `full`, or with neither given, use all seven.
+If the change reaches something that is always `full` (the list is in `execute-backlog`; in short, a public contract, access, money, stored data,
+concurrency, code shared by several modules, dependencies, build or pipeline settings) and the level
+given is lower, put that first in your answer: the caller raises the level.
+
+Attack along these lines, and say which produced nothing:
 
 - **Boundaries**: empty, one, maximum, one past maximum, negative, zero, the value that is falsy but
   valid.
@@ -53,6 +61,8 @@ the change; do not restate it in your answer.
 Return this and nothing else:
 
 ```
+RAISE THE LEVEL: <what it reaches, path:line> (only when the level given is too low)
+
 ATTACKS
 <n>. <one-line description of the input or interleaving> -> <the failure it causes>
      WHERE: path:line
@@ -71,6 +81,9 @@ INVARIANTS WORTH GENERALIZING
 
 TRIED AND FOUND NOTHING
 - <the line of attack, one per line>
+
+NOT EXAMINED
+- <each line of attack the caller left out, one per line; `none` when all were used>
 ```
 
 Rank attacks most severe first. `CONFIDENCE: plausible` is honest and useful; a confirmed label on a

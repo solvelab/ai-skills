@@ -23,13 +23,13 @@
 
 ## 2. Níveis nas skills
 
-- [ ] 2.1 `execute-backlog/references/validation-matrix.md`: níveis, lista do `full`, escolha dos testes, execução completa
-- [ ] 2.2 `execute-backlog/references/execution-flow.md`: linha do plano, última fatia, nova conferência depois de correção
-- [ ] 2.3 `execute-backlog/SKILL.md`: passos 7, 10, 11, 13 e 14
-- [ ] 2.4 `bug-hunter/SKILL.md`: itens da lista por nível
-- [ ] 2.5 `agents/bug-hunter-analyst.md`: recebe nível e linhas de ataque
-- [ ] 2.6 `openspec-drivezone/SKILL.md`: grupo obrigatório, profundidade pelo nível
-- [ ] 2.7 README, versões das skills e cópias geradas
+- [x] 2.1 `execute-backlog/references/validation-matrix.md`: níveis, lista do `full`, escolha dos testes, execução completa
+- [x] 2.2 `execute-backlog/references/execution-flow.md`: linha do plano, última fatia, nova conferência depois de correção
+- [x] 2.3 `execute-backlog/SKILL.md`: passos 7, 10, 11, 13 e 14
+- [x] 2.4 `bug-hunter/SKILL.md`: itens da lista por nível
+- [x] 2.5 `agents/bug-hunter-analyst.md`: recebe nível e linhas de ataque
+- [x] 2.6 `openspec-drivezone/SKILL.md`: grupo obrigatório, profundidade pelo nível
+- [x] 2.7 README, versões das skills e cópias geradas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 

@@ -13,7 +13,7 @@ description: >-
   Do NOT use for vanilla OpenSpec on non-DriveZone projects — that is the openspec skill.
 metadata:
   author: solvelab
-  version: 2.1.4
+  version: 2.1.5
   category: process
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -93,6 +93,9 @@ tracks live in that skill as `skills/bug-hunter/references/track-fivem-lua.md` f
 `skills/bug-hunter/references/track-python-pytest.md` for the backend — pytest E2E runs **before**
 any in-game validation. For API-surface depth: **[api-resilience-testing]**.
 Trust-boundary rules exercised by the Lua track: **[fivem-lua]**.
+The group is mandatory in every change; its **depth** follows the check level, which **[execute-backlog]**
+defines and **[bug-hunter]** turns into checklist items. A shallow level shortens the group and names what
+it left out; it never removes the group.
 
 **3. `tasks.md` → group `## 4. Validação & Fechamento (OBRIGATÓRIO)`** (last; literal heading as
 scaffolded, the English alias is *Validation & Closure*)
@@ -200,5 +203,6 @@ describing the execution:
 [backend-resilience]: ../backend-resilience/SKILL.md
 [fivem-fallback]: ../fivem-fallback/SKILL.md
 [bug-hunter]: ../bug-hunter/SKILL.md
+[execute-backlog]: ../execute-backlog/SKILL.md
 [api-resilience-testing]: ../api-resilience-testing/SKILL.md
 [fivem-lua]: ../fivem-lua/SKILL.md

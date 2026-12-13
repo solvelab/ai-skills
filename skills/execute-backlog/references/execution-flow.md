@@ -27,12 +27,13 @@ the written waiver and its reason (omit the whole line in a repo with no spec ri
 **Glossary**: term → identifier (from the item; rows derived here are marked NEW)
 **Slices**: only with a binding (*Dispatch by tier*) — | Slice | Tier | Model | Effort | Reason |
 **Tests**: what will be added/updated, framework, where
-**Validations**: the discovered commands that will run
+**Check level**: `local` / `area` / `full` — the reason; the commands that run; what is left out, each
+with its reason; where the complete run happens (`references/validation-matrix.md`, *Check level*)
 **Risks**: item risks + anything new found in re-analysis
 **Out of scope (respected)**: restate the issue's exclusions
 ```
 
-Approval options: approve / adjust (loop back with changes) / abort. Record substantive
+Approval options: approve / adjust (loop back with changes, the check level included) / abort. Record substantive
 adjustments as an issue comment before starting.
 
 ## Dispatch by tier
@@ -83,15 +84,16 @@ not count it. A slice that can only go green with a later one is badly cut: join
 The next agent starts from the rejected diff and is told so; it may rewrite it. When the run stops at
 the ceiling, or because the next tier is unbound, that diff stays uncommitted and the report says it.
 
-**After the last slice**, the repo's whole validation set runs on the final tree, before the acceptance
-sweep. Slices that pass alone can break each other.
+**After the last slice**, the checks of the item's level run on the final tree, before the acceptance
+sweep: slices that pass alone can break each other. With more than one slice, the tests cover what all of
+them touched together.
 
 **Command batches** — what a batch is, its contract and what never enters one are `agent-delegation`. In
 the issue flow there are two, and neither takes a row in the slice table unless the tier is unbound:
 
 | Batch | Commands | Written here first | Read here after |
 |---|---|---|---|
-| Validation | every command step 11 discovered, on the final tree | the list, in order, and which ones may be missing | exit codes and failing lines; a fix is decided here, and then the set runs again |
+| Validation | every command the check level calls for, on the final tree | the list, in order, and which ones may be missing | exit codes and failing lines; a fix is decided here, and what it touched is checked again (`references/validation-matrix.md`, *After a fix*) |
 | Closing | commit, push, `gh pr create --body-file`, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree; the exact paths to stage | one call that reads the PR, its files and the card |
 
 With `light` unbound, both run in the calling loop and the plan says so. Merging is in neither: this
