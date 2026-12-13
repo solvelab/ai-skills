@@ -12,7 +12,8 @@
   },
   "fields": [
     {"key": "status", "name": "Status", "type": "SINGLE_SELECT", "causes": "no card can move between columns"},
-    {"key": "priority", "name": "Priority", "type": "SINGLE_SELECT", "causes": "the backlog skill cannot record what comes first"},
+    {"key": "priority", "name": "Priority", "type": "SINGLE_SELECT", "options_at_birth": ["Urgent", "High", "Medium", "Low"],
+     "causes": "the backlog skill cannot record what comes first"},
     {"key": "size", "name": "Size", "type": "SINGLE_SELECT", "options": ["XS", "S", "M", "L", "XL"],
      "causes": "the backlog skill cannot record how big an item is",
      "options_causes": "the backlog skill sets a size the board does not offer"},
@@ -36,6 +37,20 @@
      "causes": "what has shipped has no place to be read",
      "filter_causes": "the view does not show exactly what has shipped"}
   ],
+  "github_views": [
+    {"name": "Backlog", "becomes": "Backlog", "layout": "BOARD_LAYOUT", "filter": "",
+     "visible": ["Title", "Assignees", "Status", "Linked pull requests", "Sub-issues progress", "Priority", "Size", "Estimate"],
+     "sort": ["Priority ASC"], "group": [], "columns": ["Status"]},
+    {"name": "Priority board", "becomes": "Priority board", "layout": "BOARD_LAYOUT", "filter": "",
+     "visible": ["Title", "Assignees", "Status", "Linked pull requests", "Sub-issues progress", "Size", "Estimate"],
+     "sort": [], "group": ["Priority"], "columns": ["Status"]},
+    {"name": "Team items", "becomes": "Delivered", "layout": "TABLE_LAYOUT", "filter": "",
+     "visible": ["Title", "Status", "Linked pull requests", "Sub-issues progress", "Priority", "Size", "Estimate", "Start date", "Target date"],
+     "sort": [], "group": ["Status"], "columns": []},
+    {"name": "View 1", "becomes": "Delivered", "layout": "TABLE_LAYOUT", "filter": "",
+     "visible": ["Title", "Assignees", "Status", "Linked pull requests", "Sub-issues progress"],
+     "sort": [], "group": [], "columns": []}
+  ],
   "view_rules": {
     "layout": "the cards are laid out in a way that does not answer the question of the view",
     "sort": "the card that comes first is not at the top",
@@ -51,13 +66,26 @@
     {"name": "Pull request linked to issue", "causes": "an issue with a pull request stays in its column"},
     {"name": "Pull request merged", "causes": "a merged pull request does not move the card"}
   ],
-  "description": {"causes": "a visitor cannot tell what the board is for"},
-  "readme": {"causes": "nobody can learn how to read the board"},
+  "description": {"text": "What is in progress, what is blocked and what comes next.",
+                  "causes": "a visitor cannot tell what the board is for"},
+  "readme": {"file": "board-readme.md", "causes": "nobody can learn how to read the board"},
   "eye": [
-    "Type is shown in the four views",
-    "Delivered is sorted by closing date, newest first, and is not grouped (the API still shows the old grouping)",
-    "the limit of the {in_progress} column",
-    "the sum of {estimate} on the columns",
-    "{priority} options are Urgent, High, Medium and Low, in this order (the API returns none when the field belongs to the organization)"
-  ]
+    {"what": "Type is shown in the four views",
+     "where": "in each view: the View button beside the search bar > Fields > Type, then Save changes"},
+    {"what": "Delivered is sorted by closing date, newest first, and is not grouped (the API still shows the old grouping)",
+     "where": "Delivered: View button > Sort > Closed, descending; Group by > No grouping; then Save changes"},
+    {"what": "the limit of the {in_progress} column",
+     "where": "each board view: the menu of the {in_progress} column > Set column limit"},
+    {"what": "the sum of {estimate} on the columns",
+     "where": "each board view: View button > Field sum > {estimate}, then Save changes"},
+    {"what": "{priority} options are Urgent, High, Medium and Low, in this order (the API returns none when the field belongs to the organization)",
+     "where": "the board menu > Settings > {priority}; a field of the organization is changed in the organization settings"}
+  ],
+  "screen": {
+    "automation": "{url}/workflows > {what} > Edit > Save and turn on workflow",
+    "column": "{url}/settings > {status}: add, rename or reorder the options",
+    "field": "{url}/settings > {what}: decide whether to rename it or to record its name in the backlog config",
+    "view": "{url}/views/{number}: View button > Sort, Group by or Column field, then Save changes",
+    "delete view": "{url}/views/{number}: the arrow beside the name of the view > Delete view"
+  }
 }
