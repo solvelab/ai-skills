@@ -107,6 +107,24 @@ not measure. A run that measured no fragment SHALL be read as not measured, neve
 the detector does not know, a detector that is not installed, or a run that measured nothing SHALL be
 reported in the preview and SHALL NOT block the creation.
 
+The item SHALL be created with its whole card. The preview SHALL show the issue type, the parent item,
+the blockers, the labels and the field values. The type SHALL be one the organization of the repository
+returns as enabled. An account without issue types, or a `gh` client without the options, SHALL produce a
+warning in the preview and SHALL NOT fail the creation.
+
+A dependency on another issue that prevents the work from starting SHALL be a native *blocked by* link.
+A related issue and one already delivered SHALL NOT be linked as blockers. The *Dependencies* section
+SHALL keep only what is not an issue. An idea split into three or more issues SHALL get a parent issue
+with the parts as sub-issues, and an idea split into two SHALL only use the dependency link.
+
+After creating, the skill SHALL read the card back and list what was left empty, each with the command
+that fills it.
+
+The body SHALL open with a summary of up to three lines, with no file path and no acronym, followed by
+what the person decides on: problem, goal, scope, what stays out and acceptance criteria. Technical
+material SHALL come after it in collapsible blocks, and acceptance criteria SHALL NOT be inside one.
+Each section SHALL have one name per language, taken from a table in the template.
+
 #### Scenario: Repo mode creation
 
 - **WHEN** `/backlog <idea>` runs inside a git repository containing `.github/backlog.yml`
@@ -166,6 +184,29 @@ reported in the preview and SHALL NOT block the creation.
 - **WHEN** the detector reports zero findings, no advisory and zero measured fragments for the drafted body
 - **THEN** the preview says that the language was not measured, instead of saying that nothing was found
 
+#### Scenario: The card is complete when the item is created
+
+- **WHEN** the approved item is created in an organization that has issue types
+- **THEN** the issue carries the approved type, and the skill reads it back from GitHub
+- **AND** every field left empty is reported with the command that fills it
+
+#### Scenario: A blocking issue becomes a native link
+
+- **WHEN** the work of the item cannot start before another open issue is done
+- **THEN** the issue is created with a native *blocked by* link to it
+- **AND** the body does not repeat it in the *Dependencies* section
+
+#### Scenario: An idea split into three gets a parent
+
+- **WHEN** an idea becomes three or more issues
+- **THEN** a parent issue is created first and each part is its sub-issue
+- **AND** each issue has exactly one card on the board
+
+#### Scenario: An account without issue types
+
+- **WHEN** the owner of the repository returns no issue types
+- **THEN** the preview warns that the type is left out, and the item is created with its labels only
+
 ### Requirement: Backlog execution skill
 
 The catalog SHALL provide an `execute-backlog` skill that takes an existing GitHub issue (number,
@@ -207,6 +248,12 @@ model is not the one `strong` maps to. After the last slice the whole validation
 run on the final tree. A failure the slice did not cause SHALL NOT count as a rejection. An item without an *Execution
 profile* SHALL NOT block: the tiers are decided in the plan. The final report SHALL state, per slice,
 the model used, the escalations and the tokens, or that the harness did not report them.
+
+Before moving the card to the ready column, the skill SHALL read the native blockers of the issue. With an
+open blocker it SHALL stop, name each one and ask, before any plan is presented. The transition script
+SHALL list the open blockers when the target is the ready or the in-progress column. The list is a warning:
+it SHALL NOT refuse the move or change the exit status, and blockers that could not be read SHALL be
+reported as not read, never as absent.
 
 #### Scenario: Plan approval gates implementation
 
@@ -300,6 +347,22 @@ the model used, the escalations and the tokens, or that the harness did not repo
 
 - **WHEN** an item written in English is executed in a conversation in Portuguese
 - **THEN** every comment the skill posts on the issue is in English, and the report in the conversation stays in Portuguese
+
+#### Scenario: A blocked item stops before the plan
+
+- **WHEN** the issue has an open native blocker
+- **THEN** the skill names the blocker and asks how to proceed, with the card still in its column
+- **AND** no plan is presented until the user answers
+
+#### Scenario: The script warns about an open blocker
+
+- **WHEN** the script moves to the ready or the in-progress column a card whose issue has one open and one closed blocker
+- **THEN** the card is moved, the open blocker is listed and the closed one is not
+
+#### Scenario: Blockers that cannot be read do not stop the move
+
+- **WHEN** the board answers and the query for the blockers fails
+- **THEN** the card is moved with the same exit status, and the output says the blockers were not read
 
 ### Requirement: Observability has a canonical home
 
