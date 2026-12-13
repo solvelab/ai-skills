@@ -31,7 +31,23 @@ happy path. Hunt for the bug before it ships.
 - For each invariant the code relies on, write a test that **violates** it and assert it's rejected.
 - A green happy-path test proves nothing about forged input, partial failure, or concurrency.
 
-## Universal checklist (any change, any stack)
+## Depth by check level
+
+How deep the hunt goes follows what the change can reach. The levels, and what is always `full`, are
+defined in `execute-backlog` (`skills/execute-backlog/references/validation-matrix.md`, *Check level*);
+this table only says which items each one uses. No level given: decide it by that rule, and in doubt take
+the higher one. Asked for the whole hunt, do the whole hunt.
+
+| Level | Checklist items | How |
+|---|---|---|
+| `local` | *Regression* and *Boundaries*; *Shape* and *Fragmented input* when the change reads input | in the conversation, no review agent |
+| `area` | the items the diff can trigger: it takes an id or an owner, *Forged input*; it writes, *Idempotency*, *Distinctness* and *Partial failure*; it calls something outside, *Dependency down* and *Observable degradation*; plus the `local` ones | one review, limited to the diff and to those items |
+| `full` | all of them; one that cannot apply is named, with the reason | complete review |
+
+Name the items applied and the items left out. A hunt that meets something always `full` stops being
+`local` or `area`: raise the level and say so.
+
+## Universal checklist (any stack)
 
 - **Boundaries**: zero, negative, max, just-over-max, empty, null/None, wrong type. Pin the
   *value*, not only the rejection — a suite asserting that a limit fires, without asserting where
@@ -74,7 +90,7 @@ checklist that stopped finding things.
 ## Enumerate, generate, score
 
 The checklist above is **enumeration**: the scenarios a person can list. It is the default and it
-always applies. Two other activities exist beside it, each conditional, each with a ceiling — reach
+always applies, at the depth of the level. Two other activities exist beside it, each conditional, each with a ceiling — reach
 for them when their condition holds, not because they sound rigorous.
 
 ### Generate — inputs from an invariant instead of a list
@@ -137,13 +153,15 @@ comparisons carry the behaviour, and a suite already exists for it to score.`
 ## Output
 
 List each hunted scenario as a test (automatable stacks) or as a checklist item + documented smoke test
-(where no headless runtime exists). A change isn't done until its Bug-Hunter group is green/checked.
+(where no headless runtime exists), and the checklist items left out by the level. A change isn't done
+until its Bug-Hunter group is green/checked, at that depth.
 This pairs with the OpenSpec `tasks.md` "Testes & Bug-Hunter" gate used by `openspec-drivezone` —
 that spelling is the literal heading the DriveZone schema scaffolds (its English alias in that skill
 is *Tests & Bug-Hunter*), so match the literal when grepping a change.
 
 ## See also
 
+- `execute-backlog` — the check level that sets the depth of the hunt.
 - `api-resilience-testing` — full REST negative/fuzz/contract/security methodology and checklist; use
   it when the target is an API surface, not a single change.
 - `verify-before-claiming` — runs before the change: verify the contract you are about to test

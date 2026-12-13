@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.15.0
+  version: 1.16.0
   category: process
 license: MIT
 compatibility: >-
@@ -42,7 +42,7 @@ compatibility: >-
 > '<id>'.` Probed on 2026-12-12 with `gh 2.106.0`: `references/move-card.py` read real cards, and
 > refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing. Probed
 > on 2026-12-13 with the same client: `gh issue view --json blockedBy` returned the number, title, state
-> and URL of each blocker, closed ones included, and a `totalCount`.
+> and URL of each blocker, closed ones included, and a `totalCount`. `gh pr checks --help` states exit status 8 for pending checks.
 > Read, not run, on 2026-12-12 with Claude Code 2.1.318 installed (code.claude.com/docs/en/sub-agents):
 > the `model` of an agent call takes an alias and wins over the definition's `model`, `inherit`
 > included; the `effort` of a call needs 2.1.292 or later; an agent on another model with no effort
@@ -55,7 +55,7 @@ it can discover there (tests/lint/build/typecheck).
 
 - **Gates, plan format, dispatch by tier, scope changes, multi-repo**: `references/execution-flow.md`
 - **Spec-driven gate: detection, verdict, upgrade/downgrade, archive timing**: `references/spec-rite.md`
-- **Discovering and running each repo's validations**: `references/validation-matrix.md`
+- **Discovering each repo's validations, and the check level that says how many run**: `references/validation-matrix.md`
 - **Ticking the item's checkboxes + evidence table + completeness gate**: `references/acceptance-tracking.md`
 - **Board transitions + PR↔issue linking + recovery**: `references/board-sync.md`
 
@@ -149,9 +149,11 @@ it can discover there (tests/lint/build/typecheck).
    repository, before step 7. Raising a verdict needs no permission; lowering one does. Full
    protocol, detection commands and archive timing: `references/spec-rite.md`.
 7. **Implementation plan** — present: interpretation of the item, files to change per repo, the
-   Glossary, test strategy, validations to run, risks, estimated blast radius. When the item ships a
-   runtime artifact — a skill, a hook, a script someone runs — the plan also names **how it will be
-   exercised end to end**, through the path its user takes, because that is what the sweep will ask
+   Glossary, test strategy, risks, estimated blast radius, and the **check level**: `local`, `area` or
+   `full`, decided by what the change can reach, with the reason, what runs and what is left out
+   (`references/validation-matrix.md`, *Check level*; read it before deciding). The user may change it.
+   When the item ships a runtime artifact — a skill, a hook, a script someone runs — the plan also
+   names **how it will be exercised end to end**, through the path its user takes, because that is what the sweep will ask
    for later. In a repo with a spec rite, also the change id, the capabilities its delta touches and
    the strict-validation output line. Where a binding from tier to model exists, also the slice
    table — tier, model, effort and reason on every row — which the user may change
@@ -168,8 +170,8 @@ it can discover there (tests/lint/build/typecheck).
    slice before accepting it, and count rejections per slice: the second one, from any check, sends
    the slice one tier up, to a new agent. Without a binding, the steps run here. What goes into
    commits, the board, the issue and the PR is decided and worded only in this loop. With a binding,
-   the **commands** leave it as a command batch, one `light` agent per batch: the whole validation set
-   after the last slice (step 11), and the closing commands (steps 13 and 14). One call with a short
+   the **commands** leave it as a command batch, one `light` agent per batch: the validations after
+   the last slice (step 11), and the closing commands (steps 13 and 14). One call with a short
    output stays here.
 10. **Tests** — add/update tests per the issue's test strategy and the repo's framework. A test suite
     the artifact passes is not proof it runs: **exercise it once through its real entry point** and
@@ -179,26 +181,29 @@ it can discover there (tests/lint/build/typecheck).
     purpose afterwards is `bug-hunter`, a different job. Where the repository or the user runs the
     red-green cycle, this step moves ahead of step 9 and its doctrine is `tdd`; the order above stays
     the default until they say so.
-11. **Validate** — discover and run the repo's checks (`references/validation-matrix.md`); fix
-    findings; re-run until green or report honest blockers. With a binding, the set runs as a command
-    batch that returns exit codes and failing lines; the fix is decided here. A repo that wires an
-    identifier-locale check is running one of its own discovered commands — never invent one where none
-    exists.
+11. **Validate** — confirm the check level against the real diff, raising it when the diff reached more
+    than planned, then run the checks it calls for (`references/validation-matrix.md`) and the adversarial
+    review at the depth of the level (`bug-hunter`). After a fix, check again only what the fix touched.
+    No level ends without one complete run of the suite on the final version, in the pull request
+    pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
+    exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
+    is running one of its own discovered commands — never invent one where none exists.
 12. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: unmet or manual-only criteria stop the run for a decision before any PR
     is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
     of the sweep, not a separate afterthought.
 13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, others reference
-    `Relates to <issue-url>`, plus the evidence table, the simulation's measured counts when the item
-    shipped a runtime artifact, and a **Known gaps** section when the sweep left anything unticked.
+    `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
+    out, the simulation's measured counts when the item shipped a runtime artifact, and a **Known gaps** section when the sweep left anything unticked.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
 14. **Sync & report** — move the card to the review column (`--to review`); comment on the issue with
-    links to the PR(s); when a batch did it, read the PR and the card once before reporting. Present
-    summary: what changed, validation evidence, the criteria table with every verdict, the column
-    moves the script confirmed, deviations (if any, pre-approved), next
-    human step (review/merge). For dispatched slices, also the model each one used, the escalations
-    and the tokens the harness reported, or that it reported none. A change left active on purpose
-    is reported as pending, naming what closes it.
+    links to the PR(s); when a batch did it, read the PR and the card once before reporting. Where
+    the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
+    what changed, validation evidence, the check level, the checklist items applied and where the complete run
+    happened, the criteria table with every verdict, the column moves the script confirmed, deviations
+    (if any, pre-approved), next human step (review/merge). For dispatched slices, also the model each
+    one used, the escalations and the tokens the harness reported, or that it reported none. A change
+    left active on purpose is reported as pending, naming what closes it.
