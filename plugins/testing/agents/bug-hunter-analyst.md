@@ -34,9 +34,9 @@ read-only commands.
 
 The caller may give you a **check level** and the **lines of attack** to use. Then stay inside the diff and
 those lines, and list the others under `NOT EXAMINED`. With `full`, or with neither given, use all seven.
-If the change reaches something that is always `full` (the list is in `execute-backlog`; in short, a public contract, access, money, stored data,
-concurrency, code shared by several modules, dependencies, build or pipeline settings) and the level
-given is lower, put that first in your answer: the caller raises the level.
+If the change reaches something that is always `full` (the list is in `execute-backlog`; in short, a
+public contract, access, money, stored data, concurrency, code shared by several modules, dependencies,
+build or pipeline settings) and the level given is lower, put that first in your answer: the caller raises the level.
 
 Attack along these lines, and say which produced nothing:
 

@@ -185,9 +185,9 @@ it can discover there (tests/lint/build/typecheck).
     than planned, then run the checks it calls for (`references/validation-matrix.md`) and the adversarial
     review at the depth of the level (`bug-hunter`). After a fix, check again only what the fix touched.
     No level ends without one complete run of the suite on the final version, in the pull request
-    pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns exit codes and failing lines; the fix is decided here. A repo that wires an
-    identifier-locale check is running one of its own discovered commands — never invent one where none
-    exists.
+    pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
+    exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
+    is running one of its own discovered commands — never invent one where none exists.
 12. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: unmet or manual-only criteria stop the run for a decision before any PR
@@ -202,8 +202,8 @@ it can discover there (tests/lint/build/typecheck).
 14. **Sync & report** — move the card to the review column (`--to review`); comment on the issue with
     links to the PR(s); when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
-    what changed, validation evidence, the check level and where the complete run happened, the criteria
-    table with every verdict, the column moves the script confirmed, deviations (if any, pre-approved), next
-    human step (review/merge). For dispatched slices, also the model each one used, the escalations
-    and the tokens the harness reported, or that it reported none. A change left active on purpose
-    is reported as pending, naming what closes it.
+    what changed, validation evidence, the check level, the checklist items applied and where the complete run
+    happened, the criteria table with every verdict, the column moves the script confirmed, deviations
+    (if any, pre-approved), next human step (review/merge). For dispatched slices, also the model each
+    one used, the escalations and the tokens the harness reported, or that it reported none. A change
+    left active on purpose is reported as pending, naming what closes it.

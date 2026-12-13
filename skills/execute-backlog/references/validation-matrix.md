@@ -39,9 +39,12 @@ contract is `full`, and three hundred isolated lines can be `local`.
 
 | Level | The change | Tests | Adversarial review |
 |---|---|---|---|
-| `local` | isolated: no shared piece touched | of the changed files and of whatever uses them directly | in the conversation, only the checklist items that fit, each one named; no review agent |
-| `area` | behavior changed inside one module | of the module and of whatever depends on it | one, limited to the diff and to the lines of attack that fit |
+| `local` | isolated: every direct user of it was found and read, the effect ends there, and no shared piece is touched | of the changed files and of whatever uses them directly | in the conversation, only the checklist items that fit, each one named; no review agent |
+| `area` | behavior changed inside one module, and the effect goes past the direct users or through several files of it | of the module and of whatever depends on it | one, limited to the diff and to the lines of attack that fit |
 | `full` | a shared or sensitive piece | every discovered validation | complete |
+
+Changing behavior does not by itself make a change `area`: a fix in one function with one or two callers,
+all read, is `local`.
 
 **Always `full`**, however small the diff:
 
@@ -97,5 +100,6 @@ second adversarial review happens only when the fix changed behavior, and it rea
 
 ### A check left out is named
 
-The plan, the report and the pull request list each check left out by name, with the reason. Left out is
+The plan, the report and the pull request list each check left out by name, with the reason, and the
+checklist items the adversarial review applied with what each one found. "Reviewed here" names nothing. Left out is
 not passed, and not "skipped, not present" either.
