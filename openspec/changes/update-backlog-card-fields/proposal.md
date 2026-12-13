@@ -25,7 +25,8 @@ Nenhuma.
 
 ## Impact
 
-- Skills afetadas: `backlog` e `execute-backlog`. Nenhuma entra, sai ou muda de nome.
+- Skills afetadas: `backlog` e `execute-backlog`; em `code-locale`, só o nome da seção Glossary no exemplo. Nenhuma entra, sai ou
+  muda de nome.
 - Conta sem tipos de issue, ou `gh` anterior à 2.94.0: a criação avisa e segue só com a label.
 - Os códigos de saída do `move-card.py` não mudam, e o hook `board-rite.py` não é tocado.
 - Issues já criadas não são alteradas.

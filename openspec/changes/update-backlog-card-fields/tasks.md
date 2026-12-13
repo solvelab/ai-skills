@@ -24,11 +24,11 @@
 ## 2. Skills e script
 
 - [x] 2.1 `move-card.py`: consulta separada dos bloqueios, aviso em Ready e In progress, selftest com bloqueio aberto, fechado e nenhum
-- [ ] 2.2 `execute-backlog` e `board-sync.md`: para e pergunta com bloqueio aberto
-- [ ] 2.3 `backlog/references/issue-template.md`: resumo, ordem, blocos recolhidos e tabela de nomes por idioma
-- [ ] 2.4 `backlog/references/gh-projects.md`: comandos de tipo, pai, dependência e conferência
-- [ ] 2.5 `backlog/SKILL.md`: rascunho, prévia, criação, conferência e relatório
-- [ ] 2.6 `metadata.version` das duas skills e cópias geradas
+- [x] 2.2 `execute-backlog` e `board-sync.md`: para e pergunta com bloqueio aberto
+- [x] 2.3 `backlog/references/issue-template.md`: resumo, ordem, blocos recolhidos e tabela de nomes por idioma
+- [x] 2.4 `backlog/references/gh-projects.md`: comandos de tipo, pai, dependência e conferência
+- [x] 2.5 `backlog/SKILL.md`: rascunho, prévia, criação, conferência e relatório
+- [x] 2.6 `metadata.version` das skills tocadas e cópias geradas; `code-locale/references/glossary-protocol.md` com o nome único da seção
 
 ## 3. Simulation & Field Proof (MANDATORY)
 

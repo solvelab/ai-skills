@@ -17,10 +17,10 @@ person who knows the domain.
 ## The section, in the item
 
 Produced by `backlog` into every item that will produce code, immediately before
-`## Technical requirements` so the technical requirements can cite it:
+`### Technical requirements` so the technical requirements can cite it:
 
 ```markdown
-## Glossary (domain term → identifier)
+### Glossary
 
 | Term | Identifier (EN) | Origin |
 |---|---|---|

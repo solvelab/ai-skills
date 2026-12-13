@@ -1,6 +1,6 @@
 ---
 description: >-
-  Turn a natural-language idea into a structured GitHub backlog item: analyze the repository (or multi-repo workspace) for real context, draft a rich issue (context, problem, scope, acceptance criteria, risks, affected files/repos), preview it for approval, then create the issue and add it to the configured GitHub Project v2 with fields set (Status/Priority/Size/Estimate) via the gh CLI. Use when the user invokes /backlog <idea>, says "create a backlog item", "add this to the backlog", "turn this idea into an issue", "groom this idea", or wants an idea registered in a GitHub Project. Entry point of the backlog-first rite: execute-backlog turns the item created here into a branch and a pull request. In a repository with a spec-driven workflow (an openspec/ directory) the item also declares its spec verdict: a change id or a written waiver. Do NOT use for implementing an existing issue (that is execute-backlog), for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
+  Turn a natural-language idea into a structured GitHub backlog item: analyze the repository (or multi-repo workspace) for real context, draft a rich issue (context, problem, scope, acceptance criteria, risks, affected files/repos), preview it for approval, then create the issue and add it to the configured GitHub Project v2 with the card set (type, parent, blockers, Status/Priority/Size/Estimate) via the gh CLI. Use when the user invokes /backlog <idea>, says "create a backlog item", "add this to the backlog", "turn this idea into an issue", "groom this idea", or wants an idea registered in a GitHub Project. Entry point of the backlog-first rite: execute-backlog turns the item created here into a branch and a pull request. In a repository with a spec-driven workflow (an openspec/ directory) the item declares its spec verdict: a change id or a written waiver. Do NOT use for implementing an existing issue (that is execute-backlog), for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 alwaysApply: false
 ---
 
@@ -26,6 +26,10 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > Probed on 2026-12-13 with `Python 3.14.5`: `check-prose-locale.py --prose en --report` over nine real issue
 > bodies exited 0 on all of them, the three written in Portuguese included, and listed 11 to 13
 > `[advisory]` fragments on each of those three; `--prose fr` exited 2 naming the accepted values.
+> Probed on 2026-12-13 with `gh 2.106.0`, in a temporary private repository and board of an organization:
+> `gh issue create --type --parent --blocked-by` and its failure that leaves the issue created, the
+> repairs with `gh issue edit`, the read back with `gh issue view --json`, and `gh project item-add` on a
+> sub-issue the board had already added; `orgs/<login>/issue-types` answered 404 for a personal account.
 
 Enrich a raw idea with real repository context and publish it as a GitHub issue inside the
 configured GitHub Project v2 — never a copy of the user's sentence, always grounded in the actual
@@ -35,13 +39,13 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
 
 - **Issue section template + writing guidance**: `references/issue-template.md`
 - **Config schema (both modes, precedence, wizard, `spec_rite`, `execution`)**: `references/backlog-config.md`
-- **gh recipes for Projects v2 (IDs, item-edit, verification, recovery)**: `references/gh-projects.md`
+- **gh recipes (type, parent, blockers, Projects v2 IDs, item-edit, reading back, recovery)**: `references/gh-projects.md`
 
 ## CRITICAL: Ground rules
 
 1. **Preview gate** — nothing is created on GitHub before the user approves the full preview
-   (issue markdown + target repo + proposed field values). Approve / adjust / cancel; adjusting
-   loops back to a new preview.
+   (issue markdown + target repo + the whole card). Approve / adjust / cancel; adjusting loops back
+   to a new preview. An idea split into several issues is one preview and one approval.
 2. **No invention** — never guess org, repo, Project, field names or select options. Everything
    comes from config, `gh` output, or the user. Select values must be options returned by
    `gh project field-list`. A translation is an invention too: an identifier proposed in the Glossary
@@ -50,8 +54,8 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    `verify-before-claiming`.
 3. **Anti-generic gate** — the draft must cite real files, modules or features found in the
    repository. If context collection found nothing relevant, say so instead of padding.
-4. **Non-destructive** — never delete/close issues, never edit existing items, never merge. A
-   partially failed run reports the exact recovery command instead of rolling back.
+4. **Non-destructive** — never delete/close issues, never edit items that existed before this run,
+   never merge. A partially failed run reports the exact recovery command instead of rolling back.
 5. **IDs are runtime-only** — config stores field *names*; resolve project/field/option/item IDs
    fresh each run (they drift and differ per Project).
 6. Ask questions **only** when essential information is missing or ambiguous (max ~3, objective).
@@ -78,7 +82,7 @@ in Portuguese says nothing about the language of the tracker. In workspace mode 
 one that will hold the issue. This is the item's prose only; names the code will carry are
 `code-locale`.
 
-**Check before the preview, and again after any adjustment** — the body in a `.md` file, through the
+**Check before the preview, and again after any adjustment** — each body in a `.md` file, through the
 prose detector of the `code-locale` skill (`skills/code-locale/references/check-prose-locale.py`):
 
 ```bash
@@ -154,21 +158,33 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    question in step 5, never a translation invented here (`code-locale`). Fill the **Execution
    profile** of such an item too, while the context is fresh: slices, tier and reason. Workspace
    mode adds *Affected repositories* (role per repo) and elects the **primary affected repo** (issue
-   home, unless `issues_repo` is configured). Propose field values (Status default from config;
-   Priority/Size/Estimate heuristics) each with a 1-line rationale.
-8. **Preview + approval** — show the complete issue markdown, target repo, labels, assignees,
-   proposed field values and the spec verdict. Name the language of the item and the source that
+   home, unless `issues_repo` is configured). Then propose the card, each value with a 1-line
+   rationale (*Field guidance* in the template; the commands that read the types and a blocker's state
+   are in `references/gh-projects.md`): type, labels, field values and the links:
+   - **Blocker** — only an open issue that prevents this work from starting. A related issue, or one
+     already closed or merged, is not a blocker.
+   - **Split** — three or more issues get a parent issue, with the parts as its sub-issues (*Parent
+     item* in the template); two use only the blocker link, when one waits for the other.
+8. **Preview + approval** — show the complete issue markdown, target repo, assignees, the spec verdict
+   and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
+   empty. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
+   left out; the creation goes on with the labels. A split shows every issue in creation order, and a
+   part without a number yet is named by its title. Name the language of the item and the source that
    decided it. When the conversation is in another language, open with a summary in the
    conversation's language carrying everything the approval covers: title, goal, scope, what stays
-   out, acceptance criteria, field values and the spec verdict; the full body comes beside it, in
+   out, acceptance criteria, the card and the spec verdict; the full body comes beside it, in
    the item's language. "See the criteria in the body" is not a summary: whoever approves may not
    read that language. Only proceed on explicit approval.
 9. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
-   `gh issue create` → `gh project item-add` → `gh project item-edit` per configured field. Repeat
+   `gh issue create` with type, parent and blockers → `gh project item-add` → `gh project item-edit`
+   per configured field. A split goes parent first, then the parts in dependency order, so every link
+   points at an issue that exists. Never repeat a failed create before looking for the issue. Repeat
    the add (and the Status default) for every board in `extra_projects`, when configured — an issue
    can live on several Projects at once (see `references/backlog-config.md`).
-10. **Report** — issue URL, project item confirmation, fields set, the spec verdict recorded, plus
-   any warnings (skipped fields, partial failures + recovery commands).
+10. **Read back and report** — read each card from GitHub and compare it with the approved one. Report
+   the issue URL, what GitHub confirmed, the spec verdict recorded, any warnings, and every value left
+   empty with the command that fills it. A parent without Size and Estimate, or an item that has no
+   parent or blocker, is complete.
 
 ## Setup wizard (first run, per repo/workspace)
 
@@ -186,6 +202,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 |---|---|
 | Missing `project` scope | Stop before any write; print the exact `gh auth refresh` command. |
 | Config invalid / Project not found | Report the exact `gh` error; create nothing. |
+| Owner has no issue types, or `gh` older than 2.94.0 | Warn in the preview, leave out what is not available, go on with the labels. |
+| `gh issue create` exits non-zero | The issue may exist, with no type, parent or link. Look for it and repair it; create again only if it is not there. In a split, finish it before the parts that depend on it. |
 | Configured field absent in Project | Warn + skip that field; still create the issue. |
 | `item-add`/`item-edit` fails after issue creation | Keep the issue; report it + the exact manual recovery command. |
 | `extra_projects` board unreachable / field missing there | Warn + skip that board; the primary Project and the issue stand. A mirror is never a reason to fail the run. |
