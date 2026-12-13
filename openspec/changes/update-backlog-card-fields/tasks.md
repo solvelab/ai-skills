@@ -23,7 +23,7 @@
 
 ## 2. Skills e script
 
-- [ ] 2.1 `move-card.py`: consulta separada dos bloqueios, aviso em Ready e In progress, selftest com bloqueio aberto, fechado e nenhum
+- [x] 2.1 `move-card.py`: consulta separada dos bloqueios, aviso em Ready e In progress, selftest com bloqueio aberto, fechado e nenhum
 - [ ] 2.2 `execute-backlog` e `board-sync.md`: para e pergunta com bloqueio aberto
 - [ ] 2.3 `backlog/references/issue-template.md`: resumo, ordem, blocos recolhidos e tabela de nomes por idioma
 - [ ] 2.4 `backlog/references/gh-projects.md`: comandos de tipo, pai, dependência e conferência
