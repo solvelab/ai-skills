@@ -69,15 +69,16 @@ changes category:
 | `ai-skills-tooling` | `claude-statusline` |
 | `ai-skills-learning` | `english-coach` |
 
-> **`ai-skills-learning` is the only group that carries hooks.** Its `UserPromptSubmit` hook runs on
-> every prompt: it grades the answer to the previous English block, records the result, and hands the
-> assistant the next short block to copy at the end of the reply (`english-coach`). Nothing else in
-> the catalog adds behaviour on install. Install it where you want the practice
+> **`ai-skills-learning` is the only group that carries hooks.** It draws a card above the prompt with
+> one short English exercise, and a script grades the answer and records the progress
+> (`english-coach`). Nothing of it enters the conversation, and nothing else in the catalog adds
+> behaviour on install. It was seen working on Claude Code 2.1.345; on 2.1.318 no card appears. Install
+> it where you want the practice
 > (`claude plugin install ai-skills-learning@ai-skills --scope user|project|local`); to switch it off
 > in one project, run `claude plugin disable ai-skills-learning@ai-skills --scope local` there, or
 > set it to `false` under `enabledPlugins`. The full `ai-skills` bundle ships the skill without the
-> hook. Its progress is kept in the plugin's data folder, with no prompt text, and uninstalling the
-> plugin deletes that folder unless `--keep-data` is given.
+> card. Its progress is kept in the plugin's data folder, with nothing the learner typed, and
+> uninstalling the plugin deletes that folder unless `--keep-data` is given.
 >
 > **Migration — the AssettoServer skills moved (v3.0.0).** They used to ride in two groups that
 > projects install for other reasons. A skill installed through a plugin **cannot be disabled
@@ -565,7 +566,7 @@ ai-skills/
 │   ├── plugin.json                           # Claude Code plugin manifest (version-pinned)
 │   └── marketplace.json                      # Claude Code marketplace catalog
 ├── plugin-hooks/                             # ★ Hooks a plugin group carries (only `learning` today)
-│   └── learning/hooks.json                   # UserPromptSubmit hook of ai-skills-learning
+│   └── learning/                             # hooks.json, the card and its test (ai-skills-learning)
 ├── plugins/                                  # Per-domain plugins (12 of the 13 marketplace entries)
 │   └── <group>/                              # assettoserver, backend, devops, docs, fivem, frontend, game, learning, nui, testing, tooling, workflow
 │       ├── .claude-plugin/plugin.json        # ai-skills-<group> manifest
@@ -605,7 +606,7 @@ ai-skills/
 | `agents/` | **Canonical agents** — one `<name>.md` per agent, flat (a subdirectory would change the name the agent is invoked under). Claude Code only; no wrapper tree. Edit here. |
 | `.claude-plugin/` | Claude Code plugin + marketplace manifests |
 | `plugins/` | Per-domain plugins (`ai-skills-<group>`), 12 of the 13 marketplace entries — each carries its own `.claude-plugin/plugin.json` and a generated `skills/` copy of the group |
-| `plugin-hooks/` | `<group>/hooks.json`, copied by `generate.sh` to `plugins/<group>/hooks/`; the generator refuses a group no skill yields |
+| `plugin-hooks/` | `<group>/`: `hooks.json` and the files it names, copied by `generate.sh` to `plugins/<group>/hooks/`; the generator refuses a group no skill yields |
 | `openspec/` | Spec-driven rite: `specs/` (current truth), `changes/` (active + `archive/`), `schemas/skills-rite/` (the forked schema) |
 | `research/` | Measurements behind a skill (e.g. `svg-animation`) — the numbers a skill's rule was derived from |
 | `claude/global/` | Portable global rules for Claude Code, `@`-included from `~/.claude/CLAUDE.md` |
@@ -823,7 +824,7 @@ Project v2 in the org/user. Full details live in the skills themselves:
 
 | Skill | Triggers | What It Does |
 |-------|----------|--------------|
-| **english-coach** | "me ensina inglês enquanto trabalho", "english coach", "practice English while I work", "pausar inglês", "como estou indo no inglês" | Short English practice at the end of the assistant's final reply, for someone who works in Portuguese and learns from zero — one chunk tied to its meaning and one optional question. A hook script picks the item, writes the block, grades the answer and records the progress; the model only copies. Needs the `ai-skills-learning` plugin and python3. Carries no number about how much it teaches. |
+| **english-coach** | "me ensina inglês enquanto trabalho", "english coach", "practice English while I work", "pausar inglês", "inglês mais fácil" | Short English practice in a card above the prompt, outside the conversation, for someone who works in Portuguese and learns from zero — one chunk tied to its meaning and one optional question, answered by a press or by typing. A script picks the item, grades the answer and records the progress; the model takes no part. Needs the `ai-skills-learning` plugin and python3. Carries no number about how much it teaches. |
 
 ### Game (React Three Fiber)
 

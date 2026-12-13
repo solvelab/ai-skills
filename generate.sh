@@ -12,14 +12,14 @@
 #   plugins/<group>/                       category-grouped Claude Code plugins (skills copied;
 #                                          group = metadata.category, git+process -> workflow;
 #                                          agents copied per the AGENT_GROUP map below;
-#                                          hooks copied from plugin-hooks/<group>/hooks.json)
+#                                          hooks copied from plugin-hooks/<group>/)
 #
 # Agents (agents/<name>.md) are Claude-Code-only: they are copied into the plugin trees and
 # into NO other wrapper tree, because Codex, Cursor and Copilot have no dispatched-subagent
 # concept and inventing an equivalent would publish behaviour that does not exist.
 #
-# Hooks (plugin-hooks/<group>/hooks.json) are published into plugins/<group>/hooks/ only; a group
-# that carries them runs a script one of its own skills ships, through ${CLAUDE_PLUGIN_ROOT}.
+# Hooks (plugin-hooks/<group>/: hooks.json and the files it names) are published into plugins/<group>/hooks/ only; a group
+# that carries them runs a script one of its own skills ships, through the plugin root.
 #
 # Usage: ./generate.sh
 
@@ -63,7 +63,7 @@ declare -A GROUP_THEME=(
   [nui]="FiveM/RedM NUI React conventions — Lua↔React bridge, CEF rendering quirks, tokens design system"
   [frontend]="Interface design for screens people work in, React SPA API-client conventions and physically-grounded SVG/CSS animation"
   [tooling]="AI-assistant developer tooling — Claude Code status line setup and customization"
-  [learning]="English practice at the end of the chat reply, driven by a hook that grades and records the answers"
+  [learning]="English practice in a card above the prompt, outside the conversation, with answers graded and recorded by a script"
 )
 
 # Which plugin group publishes each agent. This map lives HERE and not in the agent's frontmatter
@@ -320,9 +320,8 @@ group_description() {
 if [ -d "$HOOKS" ]; then
   for hooks_json in "$HOOKS"/*/hooks.json; do
     [ -f "$hooks_json" ] || continue
-    hooks_group="$(basename "$(dirname "$hooks_json")")"
-    mkdir -p "$PLUGINS_OUT/$hooks_group/hooks"
-    cp --no-preserve=mode "$hooks_json" "$PLUGINS_OUT/$hooks_group/hooks/hooks.json"
+    hooks_dir="$(dirname "$hooks_json")"
+    cp -r --no-preserve=mode "$hooks_dir" "$PLUGINS_OUT/$(basename "$hooks_dir")/hooks"
   done
 fi
 

@@ -77,7 +77,7 @@ acceptance criteria. The third one also writes the verdict: whether routing beco
 
 | Issue | Size, kind | Pair | Conversation | Agents | Pair's total | Validations | Corrections asked | Escalations |
 |---|---|---|---|---|---|---|---|---|
-| #314 | L, new skill with script and hook | #270: M, script and hook in a skill | $4.76 | $5.38 | $5.25 | all pass | 2 so far | none |
+| #314 | L, new skill with script and hook | #270: M, script and hook in a skill | $4.76 | $5.38 | $5.25 | all pass | 3 so far | none |
 | #315 | M, hook; conversation on Fable | | | | | | | |
 | #316, or the third routed issue of any project if it comes first | | | | | | | | |
 
@@ -93,4 +93,5 @@ Notes on #314, read on 2026-12-13 at 00:55 UTC, before the pull request was open
 - **The calling loop corrected two slices after reading them:** answers that could be taken for an approval of work,
   and right answers the deck would call wrong. Neither went back to the agent, so no slice was rejected.
 - **Corrections asked** after the pull request, on the first real use: the placement test raised a level the learner had
-  stated, and some questions asked for the answer in Portuguese.
+  stated, and some questions asked for the answer in Portuguese. Then the exercise moved from the reply to a card of the
+  plugin, a change of design asked by the maintainer.

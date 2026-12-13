@@ -20,7 +20,7 @@ reproducing ready-made frame-sheet art — reading the sheet, normalising scale 
 groups, the single cell, the frame rate and the computation that keeps the feet from sliding
 — → `sprite-animation`; the visual and textual quality of screens people work in — who uses them, plain
 labels, the committed look, the accessibility floor and the proof by capture — → `ui-design`; short English
-practice at the end of a chat reply — what a block holds, when it stays out and how progress is kept — →
+practice beside the chat — what a card asks, what stays out of the conversation and how progress is kept — →
 `english-coach`.
 
 #### Scenario: Orchestrator skill references instead of restating

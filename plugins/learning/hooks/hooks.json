@@ -1,16 +1,6 @@
 {
-  "description": "Hands the assistant one short English exercise at the end of each reply, graded and recorded by a script",
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/english-coach/references/english-coach.py\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  }
+  "description": "Draws one short English exercise in a card above the prompt, outside the conversation",
+  "modules": [
+    "./register.tsx"
+  ]
 }

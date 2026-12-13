@@ -84,7 +84,7 @@
     {
       "name": "ai-skills-learning",
       "source": "./plugins/learning",
-      "description": "English practice at the end of the chat reply, driven by a hook that grades and records the answers (1 skill: english-coach)",
+      "description": "English practice in a card above the prompt, outside the conversation, with answers graded and recorded by a script (1 skill: english-coach)",
       "category": "productivity"
     }
   ]

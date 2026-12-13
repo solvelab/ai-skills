@@ -13,9 +13,13 @@ session on Haiku:
 - Plugin hooks run in a WSL session of the desktop app: the `mydaily` plugin does it in the session that
   wrote this design, although the desktop documentation says plugins are not available there.
 
+Measured the same day with Claude Code 2.1.345, the version the desktop app runs, in the WSL session that wrote
+this design: a prototype plugin with a hooks module drew a card above the prompt, and the maintainer answered
+the level question on it. The terminal's 2.1.318 lacks `$.process.hookEnv`, which the card calls.
+
 ## Goals / Non-Goals
 
-**Goals:** one chunk per final reply, at the learner's level; words already taught plus the new one;
+**Goals:** one chunk at a time, at the learner's level; nothing of it in the conversation; words already taught plus the new one;
 progress that survives sessions and plugin updates; on and off by plugin scope.
 
 **Non-Goals:** stopping the work until the learner answers (#315); voice (#316); other languages; points or
@@ -23,23 +27,24 @@ streaks; English in any persisted artifact.
 
 ## Decisions
 
-**D1. The block comes from `UserPromptSubmit`, on every prompt.** The hook has to run there anyway to read
-the answer, and it gives each turn its own item. Alternatives: a `SessionStart` text is sent once, names
-no item and fades in a long session; an output style names no item either, and a forced one replaces the
-style the user chose; a `Stop` `systemMessage` would not depend on the model, but it appears as a notice
-outside the reply. So the comparison asked by TR1 is settled by what each one can carry, and the 15-reply
-session measures the one chosen.
+**D1. The practice is a card drawn by the plugin, not text in the reply.** The first version had a
+`UserPromptSubmit` hook hand a block that the model copied, and read the answer from the next prompt. The first
+real use showed the cost: question and answer mixed with the issue being worked on and stayed in its context,
+and the model could still drop the block. The assistant's own question form was the other candidate; its
+question and answer are a tool call, so they enter the context too. A `ui.render` hook on `AbovePrompt` draws
+outside the conversation, has buttons and a text field, and costs no model token.
 
-**D2. The script writes the whole block and the model copies it.** The word limit then holds by
-construction and is checked over the whole deck by the self-test, instead of depending on the model.
+**D2. The script decides, the card draws.** `english-coach.py` keeps the deck, the steps, the grading and the
+progress, and answers one JSON request with the next card. The module holds no rule of the practice, so the
+self-test in CI covers all of it without Claude Code.
 
-**D3. The script grades, from a short prompt or the first line of a longer one.** A prompt counts as a
-wrong answer only when it looks like an attempt; anything else counts as ignoring. Options are words, with
-no numbers or letters, because `2` would collide with a numbered choice about the work.
+**D3. Everything sent on the card is an answer.** The grading no longer guesses whether a prompt about the work
+was an attempt, so that code, the control phrases and the check of harness notices are gone. The controls are
+buttons.
 
-**D4. The level is asked in the chat, not in the plugin's `userConfig`.** The documented storage of
+**D4. The level is asked on the card, not in the plugin's `userConfig`.** The documented storage of
 `userConfig` is the user's settings, so it gives nothing per project, and the level changes by itself with
-the results. One source is simpler than two. Ignoring the question starts the learner at zero. The test never raises the
+the results. One source is simpler than two. The test never raises the
 level the learner stated: the first real use took a learner who said zero to A2, because recognising a
 meaning is much easier than writing. Only "não sei" climbs.
 
@@ -47,15 +52,15 @@ meaning is much easier than writing. Only "não sei" climbs.
 trained the wrong direction. Recognition now chooses among English options.
 
 **D5. Progress is one append-only file of events**, item, step, result and date, replayed on each run. Two
-sessions append without overwriting each other. The exercise waiting for an answer is one small file per
-session, pruned by the script. Neither holds text of the prompt.
+sessions append without overwriting each other. The question on screen lives in the module and goes back to the
+script with the answer, so no file per session exists. The file holds nothing the learner typed.
 
 **D6. Unattended sessions are silent when `CLAUDE_CODE_SESSION_ATTENDED` is `0`.** The variable is
-undocumented, so its absence means attended: the failure is one extra block in an automation, not a
-learner with no block. Issue #315 needs a stricter answer and reads this one.
+undocumented, so its absence means attended: the failure is one script run that nobody sees. Issue #315 needs
+a stricter answer and reads this one.
 
-**D7. Hooks live in `plugin-hooks/<group>/hooks.json`** and call a script the skill already ships, through
-`${CLAUDE_PLUGIN_ROOT}`. The generator refuses hooks for a group that does not exist, before it writes.
+**D7. Hooks live in `plugin-hooks/<group>/`** and call a script the skill already ships, through
+the plugin root. The generator refuses hooks for a group that does not exist, before it writes.
 
 **D8. The deck is written for this skill.** Its shape (chunk, gap, accepted sentences, slot) matches no deck
 that was read. The maintainer reads it before the merge.
@@ -64,15 +69,12 @@ that was read. The maintainer reads it before the merge.
 
 | Rule / doctrine touched | Canonical skill | Action (link / move / already canonical) |
 |---|---|---|
-| English practice in the chat | `english-coach` | new home |
-| Shape of a terse reply | `terse-response` | already canonical; one line links to `english-coach` |
-| Language of persisted artifacts and identifiers | `code-locale` | link from `english-coach` |
+| English practice beside the chat | `english-coach` | new home |
 
 ## Risks / Trade-offs
 
-- The model drops or rewrites the block → counted over a session of at least 15 replies.
-- A hook text in every prompt costs context → its size is measured and recorded.
-- A short prompt about the work is read as an answer → only an attempt at the pending exercise counts, and
-  the self-test carries cases of ordinary short prompts.
-- The harness renames the variable of D6 → automations get the block; the script states it as a limit.
-- Only Claude Code fires the hook → the skill says so under `compatibility`.
+- The module API is new and its versions differ → the skill names the version it was seen on; where the API is
+  missing, the card is absent and the work goes on.
+- The card takes room above the prompt on every session → skip hides it until the next request, pause leaves one line.
+- CI has no Claude Code, so the module's own test runs by hand → the module holds no rule of the practice.
+- Only Claude Code draws the card → the skill says so under `compatibility`.

@@ -14,7 +14,7 @@ description: >-
   lean-code), or for structuring a multi-step answer (no catalog skill does).
 metadata:
   author: solvelab
-  version: 1.0.1
+  version: 1.0.0
   category: process
 license: MIT
 compatibility: >-
@@ -95,9 +95,6 @@ pull request and issue text (a "defect", a "ticket" and a "bug report" are issue
 goes to other humans), documentation, memory files, and any message to a third party. The rules
 for those live in their own skills (`documentation`, `conventional-commit`, `code-locale`); this
 one governs only what the assistant says in the conversation.
-
-The English block that the `english-coach` hook hands for the end of a reply is outside this
-register: it is copied whole, and only the rest of the reply stays terse (see `english-coach`).
 
 ## Turning it on and off
 
