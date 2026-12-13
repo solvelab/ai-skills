@@ -14,7 +14,7 @@ description: >-
   naming (each stack's skill), or for i18n and user-facing translation.
 metadata:
   author: solvelab
-  version: 1.8.0
+  version: 1.8.1
   category: process
 license: MIT
 compatibility: >-

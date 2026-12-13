@@ -40,7 +40,8 @@ WHAT IS MEASURED, AND HOW
     fragment anchored at its first line; a comment after code on the same line is a fragment of its
     own. Markdown (.md, .markdown): every paragraph outside fenced blocks and outside the YAML
     frontmatter; table rows, headings under MIN_WORDS words, link markup, inline code and badge
-    lines are skipped. Each fragment is cleaned — quoted spans ('...', "...", `...`), URLs, paths,
+    lines are skipped. Line length never excludes a Markdown file, only a source file reads as minified.
+    Each fragment is cleaned — quoted spans ('...', "...", `...`), URLs, paths,
     identifiers (snake_case, camelCase, ALL_CAPS, dotted, kebab-case), numbers, #tags and @mentions
     removed —
     and tokenized into lowercase words with their accents kept. The words are counted against two
@@ -594,7 +595,8 @@ def scan_file(path: Path, declared: str, allow: set, root: Path, words, stats: C
     except OSError:
         stats["files:unreadable"] += 1
         return []
-    if ident.is_minified(body):
+    # A long line means a bundle in source code; in Markdown it is a paragraph nobody wrapped.
+    if lang != "markdown" and ident.is_minified(body):
         stats["files:vendored"] += 1
         return []
     rel = str(ident.project_relative(path, root))
@@ -790,6 +792,16 @@ def selftest() -> int:
         r = subprocess.run([sys.executable, __file__, "--stdin", "--lang", "py", "--path", "orders/x.py", "--prose", "pt"],
                            input=PT_COMMENT, cwd=tmp, capture_output=True, text=True)
         case("--stdin with a PT comment passes", r.returncode == 0 and "findings: 0" in r.stdout, r.stdout + r.stderr)
+        long_pt = "O pedido que foi criado para o cliente ainda não tem a data de entrega. " * 8
+        (tmp / "body.md").write_text(f"## Context\n\n{long_pt}\n", encoding="utf-8")
+        (tmp / "bundle.py").write_text(EN_COMMENT + "x = '" + "a" * 500 + "'\n", encoding="utf-8")
+        r = cli("--prose", "en", "--report", "body.md")
+        case("a Markdown paragraph on one long line is measured, not skipped as minified",
+             r.returncode == 0 and "body.md:3: [advisory] paragraph reads as pt" in r.stdout
+             and "vendored" not in r.stdout, r.stdout + r.stderr)
+        r = cli("--report", "bundle.py")
+        case("a source file with a line that long is still skipped as minified, and counted",
+             r.returncode == 0 and "skipped files: vendored 1" in r.stdout, r.stdout + r.stderr)
         (tmp / DECLARATION_FILE).write_text("prose: portugues\n", encoding="utf-8")
         r = cli("orders/x.py")
         case("bad declaration value: exit 2 naming the file and the accepted values",
