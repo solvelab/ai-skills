@@ -120,8 +120,8 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
