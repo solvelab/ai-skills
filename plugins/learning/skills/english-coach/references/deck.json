@@ -1,0 +1,450 @@
+{
+  "levels": ["zero", "A1", "A2", "B1"],
+  "names": ["São Paulo", "Rio", "Ana", "Bruno"],
+  "items": [
+    {
+      "id": "hello", "level": "zero", "chunk": "hello", "meaning": "olá",
+      "sentence": "Hello, Ana.", "translation": "Olá, Ana.",
+      "recognize": {"ask": "o que quer dizer \"hello\"?", "options": ["olá", "de nada", "tchau"], "answer": "olá"},
+      "swap": {"prompt": "___, Ana.", "hint": "olá", "answers": ["hello", "hi", "hey"]},
+      "build": {"answers": ["Hello, Ana", "Hi, Ana", "Hey, Ana"]},
+      "use": {"ask": "Agora cumprimente um amigo pelo nome.", "pattern": "Hello, {slot}"}
+    },
+    {
+      "id": "thank-you", "level": "zero", "chunk": "thank you", "meaning": "obrigado(a)",
+      "sentence": "Thank you, Ana.", "translation": "Obrigado(a), Ana.",
+      "recognize": {"ask": "o que quer dizer \"thank you\"?", "options": ["desculpa", "obrigado(a)", "de nada"], "answer": "obrigado(a)"},
+      "swap": {"prompt": "___, Ana.", "hint": "obrigado(a)", "answers": ["thank you", "thanks"]},
+      "build": {"answers": ["Thank you, Ana", "Thanks, Ana"]},
+      "use": {"ask": "Agora agradeça a um amigo pelo nome.", "pattern": "Thank you, {slot}"}
+    },
+    {
+      "id": "excuse-me", "level": "zero", "chunk": "excuse me", "meaning": "com licença",
+      "sentence": "Excuse me, Ana.", "translation": "Com licença, Ana.",
+      "recognize": {"ask": "o que quer dizer \"excuse me\"?", "options": ["de nada", "com licença", "bom dia"], "answer": "com licença"},
+      "swap": {"prompt": "___, Ana.", "hint": "com licença", "answers": ["excuse me"]},
+      "build": {"answers": ["Excuse me, Ana"]}
+    },
+    {
+      "id": "sorry", "level": "zero", "chunk": "sorry", "meaning": "desculpa",
+      "sentence": "Sorry, Ana.", "translation": "Desculpa, Ana.",
+      "recognize": {"ask": "o que quer dizer \"sorry\"?", "options": ["de nada", "com licença", "desculpa"], "answer": "desculpa"},
+      "swap": {"prompt": "___, Ana.", "hint": "desculpa", "answers": ["sorry", "I'm sorry"]},
+      "build": {"answers": ["Sorry, Ana", "I'm sorry, Ana"]}
+    },
+    {
+      "id": "good-morning", "level": "zero", "chunk": "good morning", "meaning": "bom dia",
+      "sentence": "Good morning, Ana.", "translation": "Bom dia, Ana.",
+      "recognize": {"ask": "o que quer dizer \"good morning\"?", "options": ["bom dia", "boa noite", "boa tarde"], "answer": "bom dia"},
+      "swap": {"prompt": "___ morning, Ana.", "hint": "bom", "answers": ["good"]},
+      "build": {"answers": ["Good morning, Ana"]}
+    },
+    {
+      "id": "goodbye", "level": "zero", "chunk": "goodbye", "meaning": "tchau",
+      "sentence": "Goodbye, Ana.", "translation": "Tchau, Ana.",
+      "recognize": {"ask": "o que quer dizer \"goodbye\"?", "options": ["olá", "tchau", "bom dia"], "answer": "tchau"},
+      "swap": {"prompt": "___, Ana.", "hint": "tchau", "answers": ["goodbye", "bye", "bye bye"]},
+      "build": {"answers": ["Goodbye, Ana", "Bye, Ana", "Bye bye, Ana"]}
+    },
+    {
+      "id": "my-name-is", "level": "zero", "chunk": "my name is", "meaning": "meu nome é",
+      "sentence": "My name is Ana.", "translation": "Meu nome é Ana.",
+      "recognize": {"ask": "qual palavra é o \"nome\"?", "options": ["is", "my", "name"], "answer": "name"},
+      "swap": {"prompt": "My name ___ Ana.", "hint": "é", "answers": ["is"]},
+      "build": {"answers": ["My name is Ana", "I am Ana"]},
+      "use": {"ask": "Agora com o seu nome.", "pattern": "My name is {slot}"}
+    },
+    {
+      "id": "i-am", "level": "zero", "chunk": "I am", "meaning": "eu sou",
+      "sentence": "Hello, I am Ana.", "translation": "Olá, eu sou a Ana.",
+      "recognize": {"ask": "o que quer dizer \"I am\"?", "options": ["eu sou", "eu tenho", "eu gosto de"], "answer": "eu sou"},
+      "swap": {"prompt": "Hello, I ___ Ana.", "hint": "sou", "answers": ["am"]},
+      "build": {"answers": ["Hello, I am Ana", "I am Ana", "Hi, I am Ana"]},
+      "use": {"ask": "Agora com o seu nome.", "pattern": "Hello, I am {slot}"}
+    },
+    {
+      "id": "i-live-in", "level": "zero", "chunk": "I live in", "meaning": "eu moro em",
+      "sentence": "I live in São Paulo.", "translation": "Eu moro em São Paulo.",
+      "recognize": {"ask": "qual palavra é o \"em\"?", "options": ["live", "in", "I"], "answer": "in"},
+      "swap": {"prompt": "I live ___ São Paulo.", "hint": "em", "answers": ["in"]},
+      "build": {"answers": ["I live in São Paulo"]},
+      "use": {"ask": "Agora com a sua cidade.", "pattern": "I live in {slot}"}
+    },
+    {
+      "id": "i-work-in", "level": "zero", "chunk": "I work in", "meaning": "eu trabalho em",
+      "sentence": "I work in Rio.", "translation": "Eu trabalho no Rio.",
+      "recognize": {"ask": "qual palavra é o \"trabalho\"?", "options": ["in", "I", "work"], "answer": "work"},
+      "swap": {"prompt": "I ___ in Rio.", "hint": "trabalho", "answers": ["work"]},
+      "build": {"answers": ["I work in Rio"]},
+      "use": {"ask": "Agora com a cidade onde você trabalha.", "pattern": "I work in {slot}"}
+    },
+    {
+      "id": "this-is", "level": "zero", "chunk": "this is", "meaning": "este é",
+      "sentence": "This is Bruno.", "translation": "Este é o Bruno.",
+      "recognize": {"ask": "o que quer dizer \"this is\"?", "options": ["este é", "eu sou", "onde é"], "answer": "este é"},
+      "swap": {"prompt": "___ is Bruno.", "hint": "este", "answers": ["this"]},
+      "build": {"answers": ["This is Bruno"]},
+      "use": {"ask": "Agora apresente alguém pelo nome.", "pattern": "This is {slot}"}
+    },
+    {
+      "id": "a-file", "level": "zero", "chunk": "a file", "meaning": "um arquivo",
+      "sentence": "This is a file.", "translation": "Isto é um arquivo.",
+      "recognize": {"ask": "o que quer dizer \"a file\"?", "options": ["uma pasta", "um arquivo", "um erro"], "answer": "um arquivo"},
+      "swap": {"prompt": "This is a ___.", "hint": "arquivo", "answers": ["file"]},
+      "build": {"answers": ["This is a file", "It is a file"]}
+    },
+    {
+      "id": "a-test", "level": "zero", "chunk": "a test", "meaning": "um teste",
+      "sentence": "This is a test.", "translation": "Isto é um teste.",
+      "recognize": {"ask": "o que quer dizer \"a test\"?", "options": ["um erro", "um arquivo", "um teste"], "answer": "um teste"},
+      "swap": {"prompt": "This is a ___.", "hint": "teste", "answers": ["test"]},
+      "build": {"answers": ["This is a test", "It is a test"]}
+    },
+    {
+      "id": "an-error", "level": "zero", "chunk": "an error", "meaning": "um erro",
+      "sentence": "This is an error.", "translation": "Isto é um erro.",
+      "recognize": {"ask": "o que quer dizer \"an error\"?", "options": ["um erro", "um teste", "um arquivo"], "answer": "um erro"},
+      "swap": {"prompt": "This is ___ error.", "hint": "um", "answers": ["an"]},
+      "build": {"answers": ["This is an error", "It is an error"]}
+    },
+    {
+      "id": "i-have", "level": "zero", "chunk": "I have", "meaning": "eu tenho",
+      "sentence": "I have an error.", "translation": "Eu tenho um erro.",
+      "recognize": {"ask": "o que quer dizer \"I have\"?", "options": ["eu preciso de", "eu tenho", "eu moro em"], "answer": "eu tenho"},
+      "swap": {"prompt": "I ___ an error.", "hint": "tenho", "answers": ["have"]},
+      "build": {"answers": ["I have an error"]},
+      "use": {"ask": "Agora com uma coisa que você tem.", "pattern": "I have {slot}"}
+    },
+    {
+      "id": "a-coffee", "level": "zero", "chunk": "a coffee", "meaning": "um café",
+      "sentence": "This is a coffee.", "translation": "Isto é um café.",
+      "recognize": {"ask": "o que quer dizer \"a coffee\"?", "options": ["um chá", "uma água", "um café"], "answer": "um café"},
+      "swap": {"prompt": "This is a ___.", "hint": "café", "answers": ["coffee"]},
+      "build": {"answers": ["This is a coffee", "It is a coffee"]}
+    },
+    {
+      "id": "please", "level": "zero", "chunk": "please", "meaning": "por favor",
+      "sentence": "A coffee, please.", "translation": "Um café, por favor.",
+      "recognize": {"ask": "o que quer dizer \"please\"?", "options": ["com licença", "por favor", "de nada"], "answer": "por favor"},
+      "swap": {"prompt": "A coffee, ___.", "hint": "por favor", "answers": ["please"]},
+      "build": {"answers": ["A coffee, please"]}
+    },
+    {
+      "id": "water", "level": "zero", "chunk": "water", "meaning": "água",
+      "sentence": "Water, please.", "translation": "Água, por favor.",
+      "recognize": {"ask": "o que quer dizer \"water\"?", "options": ["água", "café", "leite"], "answer": "água"},
+      "swap": {"prompt": "___, please.", "hint": "água", "answers": ["water"]},
+      "build": {"answers": ["Water, please"]}
+    },
+    {
+      "id": "i-need", "level": "zero", "chunk": "I need", "meaning": "eu preciso de",
+      "sentence": "I need water.", "translation": "Eu preciso de água.",
+      "recognize": {"ask": "o que quer dizer \"I need\"?", "options": ["eu tenho", "eu preciso de", "eu quero"], "answer": "eu preciso de"},
+      "swap": {"prompt": "I ___ water.", "hint": "preciso de", "answers": ["need"]},
+      "build": {"answers": ["I need water"]},
+      "use": {"ask": "Agora com uma coisa de que você precisa.", "pattern": "I need {slot}"}
+    },
+    {
+      "id": "i-want", "level": "zero", "chunk": "I want", "meaning": "eu quero",
+      "sentence": "I want a coffee.", "translation": "Eu quero um café.",
+      "recognize": {"ask": "o que quer dizer \"I want\"?", "options": ["eu tenho", "eu preciso de", "eu quero"], "answer": "eu quero"},
+      "swap": {"prompt": "I ___ a coffee.", "hint": "quero", "answers": ["want"]},
+      "build": {"answers": ["I want a coffee", "I want coffee"]},
+      "use": {"ask": "Agora com uma coisa que você quer.", "pattern": "I want {slot}"}
+    },
+    {
+      "id": "i-like", "level": "zero", "chunk": "I like", "meaning": "eu gosto de",
+      "sentence": "I like coffee.", "translation": "Eu gosto de café.",
+      "recognize": {"ask": "o que quer dizer \"I like\"?", "options": ["eu gosto de", "eu quero", "eu moro em"], "answer": "eu gosto de"},
+      "swap": {"prompt": "I ___ coffee.", "hint": "gosto de", "answers": ["like"]},
+      "build": {"answers": ["I like coffee"]},
+      "use": {"ask": "Agora com uma coisa de que você gosta.", "pattern": "I like {slot}"}
+    },
+    {
+      "id": "the-file", "level": "zero", "chunk": "the file", "meaning": "o arquivo",
+      "sentence": "I need the file.", "translation": "Eu preciso do arquivo.",
+      "recognize": {"ask": "o que quer dizer \"the file\"?", "options": ["um arquivo", "o arquivo", "o erro"], "answer": "o arquivo"},
+      "swap": {"prompt": "I need ___ file.", "hint": "o", "answers": ["the"]},
+      "build": {"answers": ["I need the file"]}
+    },
+    {
+      "id": "and", "level": "zero", "chunk": "and", "meaning": "e",
+      "sentence": "I have a file and a test.", "translation": "Eu tenho um arquivo e um teste.",
+      "recognize": {"ask": "o que quer dizer \"and\"?", "options": ["ou", "mas", "e"], "answer": "e"},
+      "swap": {"prompt": "I have a file ___ a test.", "hint": "e", "answers": ["and"]},
+      "build": {"answers": ["I have a file and a test"]}
+    },
+    {
+      "id": "here-is", "level": "zero", "chunk": "here is", "meaning": "aqui está",
+      "sentence": "Here is the file.", "translation": "Aqui está o arquivo.",
+      "recognize": {"ask": "o que quer dizer \"here is\"?", "options": ["aqui está", "onde está", "isto é"], "answer": "aqui está"},
+      "swap": {"prompt": "___ is the file.", "hint": "aqui", "answers": ["here"]},
+      "build": {"answers": ["Here is the file"]}
+    },
+    {
+      "id": "it-is", "level": "zero", "chunk": "it is", "meaning": "é / está",
+      "sentence": "It is an error.", "translation": "É um erro.",
+      "recognize": {"ask": "o que quer dizer \"it is\"?", "options": ["eu tenho", "é", "este é"], "answer": "é"},
+      "swap": {"prompt": "___ an error.", "hint": "é", "answers": ["it is", "this is"]},
+      "build": {"answers": ["It is an error", "This is an error"]}
+    },
+    {
+      "id": "how-are-you", "level": "A1", "chunk": "how are you", "meaning": "como você está",
+      "sentence": "Hello, how are you?", "translation": "Olá, como você está?",
+      "recognize": {"ask": "o que quer dizer \"how are you\"?", "options": ["onde você está?", "quem é você?", "como você está?"], "answer": "como você está?"},
+      "swap": {"prompt": "Hello, ___ are you?", "hint": "como", "answers": ["how"]},
+      "build": {"answers": ["Hello, how are you", "Hi, how are you", "How are you"]}
+    },
+    {
+      "id": "i-am-fine", "level": "A1", "chunk": "I am fine", "meaning": "eu estou bem",
+      "sentence": "I am fine, thank you.", "translation": "Estou bem, obrigado(a).",
+      "recognize": {"ask": "qual palavra é o \"estou\"?", "options": ["am", "fine", "I"], "answer": "am"},
+      "swap": {"prompt": "I am ___, thank you.", "hint": "bem", "answers": ["fine", "good", "well"]},
+      "build": {"answers": ["I am fine, thank you", "I am good, thank you", "Fine, thank you", "Good, thank you"]}
+    },
+    {
+      "id": "i-dont-know", "level": "A1", "chunk": "I don't know", "meaning": "eu não sei",
+      "sentence": "Sorry, I don't know.", "translation": "Desculpa, eu não sei.",
+      "recognize": {"ask": "o que quer dizer \"I don't know\"?", "options": ["eu não tenho", "eu não sei", "eu não gosto"], "answer": "eu não sei"},
+      "swap": {"prompt": "Sorry, I don't ___.", "hint": "sei", "answers": ["know"]},
+      "build": {"answers": ["Sorry, I don't know", "I don't know", "I'm sorry, I don't know"]}
+    },
+    {
+      "id": "i-dont-understand", "level": "A1", "chunk": "I don't understand", "meaning": "eu não entendo",
+      "sentence": "I don't understand the error.", "translation": "Eu não entendo o erro.",
+      "recognize": {"ask": "o que quer dizer \"I don't understand\"?", "options": ["eu não sei", "eu não tenho", "eu não entendo"], "answer": "eu não entendo"},
+      "swap": {"prompt": "I don't ___ the error.", "hint": "entendo", "answers": ["understand"]},
+      "build": {"answers": ["I don't understand the error"]}
+    },
+    {
+      "id": "can-i", "level": "A1", "chunk": "can I", "meaning": "posso",
+      "sentence": "Can I have a coffee?", "translation": "Posso pegar um café?",
+      "recognize": {"ask": "o que quer dizer \"can I\"?", "options": ["posso", "quero", "preciso"], "answer": "posso"},
+      "swap": {"prompt": "___ I have a coffee?", "hint": "posso", "answers": ["can", "may", "could"]},
+      "build": {"answers": ["Can I have a coffee", "Can I get a coffee", "May I have a coffee", "Could I have a coffee"]}
+    },
+    {
+      "id": "do-you-have", "level": "A1", "chunk": "do you have", "meaning": "você tem",
+      "sentence": "Do you have water?", "translation": "Você tem água?",
+      "recognize": {"ask": "o que quer dizer \"do you have\"?", "options": ["você quer", "você tem", "eu tenho"], "answer": "você tem"},
+      "swap": {"prompt": "Do you ___ water?", "hint": "tem", "answers": ["have"]},
+      "build": {"answers": ["Do you have water", "Do you have any water", "Do you have some water", "Have you got water"]},
+      "use": {"ask": "Agora pergunte se alguém tem uma coisa.", "pattern": "Do you have {slot}?"}
+    },
+    {
+      "id": "where-is", "level": "A1", "chunk": "where is", "meaning": "onde está",
+      "sentence": "Where is the file?", "translation": "Onde está o arquivo?",
+      "recognize": {"ask": "o que quer dizer \"where is\"?", "options": ["aqui está", "quem é", "onde está"], "answer": "onde está"},
+      "swap": {"prompt": "___ is the file?", "hint": "onde", "answers": ["where"]},
+      "build": {"answers": ["Where is the file"]}
+    },
+    {
+      "id": "how-much", "level": "A1", "chunk": "how much", "meaning": "quanto",
+      "sentence": "How much is a coffee?", "translation": "Quanto custa um café?",
+      "recognize": {"ask": "o que quer dizer \"how much\"?", "options": ["quanto", "quando", "quem"], "answer": "quanto"},
+      "swap": {"prompt": "___ is a coffee?", "hint": "quanto", "answers": ["how much"]},
+      "build": {"answers": ["How much is a coffee", "How much does a coffee cost", "How much for a coffee"]}
+    },
+    {
+      "id": "what-time", "level": "A1", "chunk": "what time", "meaning": "que horas",
+      "sentence": "What time is it?", "translation": "Que horas são?",
+      "recognize": {"ask": "o que quer dizer \"what time\"?", "options": ["que dia", "que horas", "onde fica"], "answer": "que horas"},
+      "swap": {"prompt": "What ___ is it?", "hint": "horas", "answers": ["time"]},
+      "build": {"answers": ["What time is it", "What's the time"]}
+    },
+    {
+      "id": "see-you-tomorrow", "level": "A1", "chunk": "see you tomorrow", "meaning": "até amanhã",
+      "sentence": "See you tomorrow, Ana.", "translation": "Até amanhã, Ana.",
+      "recognize": {"ask": "o que quer dizer \"see you tomorrow\"?", "options": ["até logo", "bom dia", "até amanhã"], "answer": "até amanhã"},
+      "swap": {"prompt": "See you ___, Ana.", "hint": "amanhã", "answers": ["tomorrow"]},
+      "build": {"answers": ["See you tomorrow, Ana"]}
+    },
+    {
+      "id": "there-is", "level": "A1", "chunk": "there is", "meaning": "tem / há",
+      "sentence": "There is a file here.", "translation": "Tem um arquivo aqui.",
+      "recognize": {"ask": "o que quer dizer \"there is\"?", "options": ["tem", "eu tenho", "aqui está"], "answer": "tem"},
+      "swap": {"prompt": "___ a file here.", "hint": "tem", "answers": ["there is"]},
+      "build": {"answers": ["There is a file here", "There is one file here"]}
+    },
+    {
+      "id": "a-branch", "level": "A1", "chunk": "a branch", "meaning": "uma branch",
+      "sentence": "I need a branch.", "translation": "Eu preciso de uma branch.",
+      "recognize": {"ask": "o que quer dizer \"a branch\"?", "options": ["uma pasta", "uma branch", "um arquivo"], "answer": "uma branch"},
+      "swap": {"prompt": "I need a ___.", "hint": "branch", "answers": ["branch"]},
+      "build": {"answers": ["I need a branch"]}
+    },
+    {
+      "id": "folder", "level": "A1", "chunk": "folder", "meaning": "pasta",
+      "sentence": "Where is the folder?", "translation": "Onde está a pasta?",
+      "recognize": {"ask": "o que quer dizer \"folder\"?", "options": ["arquivo", "erro", "pasta"], "answer": "pasta"},
+      "swap": {"prompt": "Where is the ___?", "hint": "pasta", "answers": ["folder"]},
+      "build": {"answers": ["Where is the folder"]}
+    },
+    {
+      "id": "a-change", "level": "A1", "chunk": "a change", "meaning": "uma mudança",
+      "sentence": "There is a change in the file.", "translation": "Tem uma mudança no arquivo.",
+      "recognize": {"ask": "o que quer dizer \"a change\"?", "options": ["uma mudança", "um erro", "uma pasta"], "answer": "uma mudança"},
+      "swap": {"prompt": "There is a ___ in the file.", "hint": "mudança", "answers": ["change"]},
+      "build": {"answers": ["There is a change in the file"]}
+    },
+    {
+      "id": "i-want-to", "level": "A1", "chunk": "I want to", "meaning": "eu quero (+ verbo)",
+      "sentence": "I want to work in São Paulo.", "translation": "Eu quero trabalhar em São Paulo.",
+      "recognize": {"ask": "o que quer dizer \"I want to\"?", "options": ["eu preciso", "eu quero", "eu gosto de"], "answer": "eu quero"},
+      "swap": {"prompt": "I ___ to work in São Paulo.", "hint": "quero", "answers": ["want"]},
+      "build": {"answers": ["I want to work in São Paulo", "I wanna work in São Paulo"]},
+      "use": {"ask": "Agora com uma coisa que você quer fazer.", "pattern": "I want to {slot}"}
+    },
+    {
+      "id": "i-need-to", "level": "A1", "chunk": "I need to", "meaning": "eu preciso (+ verbo)",
+      "sentence": "I need to see the error.", "translation": "Eu preciso ver o erro.",
+      "recognize": {"ask": "o que quer dizer \"I need to\"?", "options": ["eu quero", "eu posso", "eu preciso"], "answer": "eu preciso"},
+      "swap": {"prompt": "I ___ to see the error.", "hint": "preciso", "answers": ["need", "have"]},
+      "build": {"answers": ["I need to see the error", "I have to see the error"]},
+      "use": {"ask": "Agora com uma coisa que você precisa fazer.", "pattern": "I need to {slot}"}
+    },
+    {
+      "id": "open-the-file", "level": "A1", "chunk": "open the file", "meaning": "abrir o arquivo",
+      "sentence": "Can I open the file?", "translation": "Posso abrir o arquivo?",
+      "recognize": {"ask": "o que quer dizer \"open the file\"?", "options": ["abrir o arquivo", "fechar o arquivo", "salvar o arquivo"], "answer": "abrir o arquivo"},
+      "swap": {"prompt": "Can I ___ the file?", "hint": "abrir", "answers": ["open"]},
+      "build": {"answers": ["Can I open the file", "May I open the file", "Could I open the file"]}
+    },
+    {
+      "id": "run-the-test", "level": "A1", "chunk": "run the test", "meaning": "rodar o teste",
+      "sentence": "I want to run the test.", "translation": "Eu quero rodar o teste.",
+      "recognize": {"ask": "o que quer dizer \"run the test\"?", "options": ["escrever o teste", "rodar o teste", "abrir o teste"], "answer": "rodar o teste"},
+      "swap": {"prompt": "I want to ___ the test.", "hint": "rodar", "answers": ["run"]},
+      "build": {"answers": ["I want to run the test", "I wanna run the test"]}
+    },
+    {
+      "id": "fix-this", "level": "A1", "chunk": "fix this", "meaning": "corrigir isto",
+      "sentence": "I need to fix this error.", "translation": "Eu preciso corrigir esse erro.",
+      "recognize": {"ask": "o que quer dizer \"fix this\"?", "options": ["abrir isto", "rodar isto", "corrigir isto"], "answer": "corrigir isto"},
+      "swap": {"prompt": "I need to ___ this error.", "hint": "corrigir", "answers": ["fix", "correct"]},
+      "build": {"answers": ["I need to fix this error", "I need to fix that error", "I have to fix this error", "I need to correct this error"]}
+    },
+    {
+      "id": "that-is", "level": "A1", "chunk": "that is", "meaning": "isso é",
+      "sentence": "That is a good test.", "translation": "Esse é um bom teste.",
+      "recognize": {"ask": "o que quer dizer \"that is\"?", "options": ["isso é", "este é", "aqui está"], "answer": "isso é"},
+      "swap": {"prompt": "___ is a good test.", "hint": "esse", "answers": ["that", "this"]},
+      "build": {"answers": ["That is a good test", "This is a good test"]}
+    },
+    {
+      "id": "im-going-to", "level": "A2", "chunk": "I'm going to", "meaning": "eu vou (+ verbo)",
+      "sentence": "I'm going to open the folder.", "translation": "Eu vou abrir a pasta.",
+      "recognize": {"ask": "o que quer dizer \"I'm going to\"?", "options": ["eu posso", "eu vou", "eu preciso"], "answer": "eu vou"},
+      "swap": {"prompt": "___ open the folder.", "hint": "eu vou", "answers": ["I'm going to", "I am going to", "I'm gonna", "I will", "I'll"]},
+      "build": {"answers": ["I'm going to open the folder", "I'm gonna open the folder", "I will open the folder"]},
+      "use": {"ask": "Agora com uma coisa que você vai fazer.", "pattern": "I'm going to {slot}"}
+    },
+    {
+      "id": "i-used-to", "level": "A2", "chunk": "I used to", "meaning": "eu costumava",
+      "sentence": "I used to work in Rio.", "translation": "Eu costumava trabalhar no Rio.",
+      "recognize": {"ask": "o que quer dizer \"I used to\"?", "options": ["eu vou", "eu preciso", "eu costumava"], "answer": "eu costumava"},
+      "swap": {"prompt": "I ___ to work in Rio.", "hint": "costumava", "answers": ["used"]},
+      "build": {"answers": ["I used to work in Rio"]}
+    },
+    {
+      "id": "i-have-to", "level": "A2", "chunk": "I have to", "meaning": "eu tenho que",
+      "sentence": "I have to open the file.", "translation": "Eu tenho que abrir o arquivo.",
+      "recognize": {"ask": "o que quer dizer \"I have to\"?", "options": ["eu tenho que", "eu posso", "eu vou"], "answer": "eu tenho que"},
+      "swap": {"prompt": "I ___ to open the file.", "hint": "tenho", "answers": ["have", "need"]},
+      "build": {"answers": ["I have to open the file", "I need to open the file"]}
+    },
+    {
+      "id": "could-you", "level": "A2", "chunk": "could you", "meaning": "você poderia",
+      "sentence": "Could you fix this error?", "translation": "Você poderia corrigir esse erro?",
+      "recognize": {"ask": "o que quer dizer \"could you\"?", "options": ["você precisa", "você poderia", "você tem"], "answer": "você poderia"},
+      "swap": {"prompt": "___ you fix this error?", "hint": "poderia", "answers": ["could", "can"]},
+      "build": {"answers": ["Could you fix this error", "Can you fix this error", "Could you fix that error"]}
+    },
+    {
+      "id": "let-me", "level": "A2", "chunk": "let me", "meaning": "deixa eu",
+      "sentence": "Let me run the test.", "translation": "Deixa eu rodar o teste.",
+      "recognize": {"ask": "o que quer dizer \"let me\"?", "options": ["me ajude", "eu posso", "deixa eu"], "answer": "deixa eu"},
+      "swap": {"prompt": "___ me run the test.", "hint": "deixa", "answers": ["let"]},
+      "build": {"answers": ["Let me run the test"]}
+    },
+    {
+      "id": "how-long-does-it-take", "level": "A2", "chunk": "how long does it take", "meaning": "quanto tempo demora",
+      "sentence": "How long does it take?", "translation": "Quanto tempo demora?",
+      "recognize": {"ask": "o que quer dizer \"how long does it take\"?", "options": ["quanto tempo demora?", "onde isso fica?", "quanto custa?"], "answer": "quanto tempo demora?"},
+      "swap": {"prompt": "___ does it take?", "hint": "quanto tempo", "answers": ["how long", "how much time"]},
+      "build": {"answers": ["How long does it take", "How much time does it take", "How long does this take"]}
+    },
+    {
+      "id": "the-test-failed", "level": "A2", "chunk": "the test failed", "meaning": "o teste falhou",
+      "sentence": "The test failed.", "translation": "O teste falhou.",
+      "recognize": {"ask": "qual palavra é o \"falhou\"?", "options": ["the", "failed", "test"], "answer": "failed"},
+      "swap": {"prompt": "The test ___.", "hint": "falhou", "answers": ["failed"]},
+      "build": {"answers": ["The test failed", "The test has failed"]}
+    },
+    {
+      "id": "it-works-on-my-machine", "level": "A2", "chunk": "it works on my machine", "meaning": "funciona na minha máquina",
+      "sentence": "It works on my machine.", "translation": "Funciona na minha máquina.",
+      "recognize": {"ask": "qual palavra é o \"máquina\"?", "options": ["works", "on", "machine"], "answer": "machine"},
+      "swap": {"prompt": "It works on my ___.", "hint": "máquina", "answers": ["machine"]},
+      "build": {"answers": ["It works on my machine", "It works on my computer"]}
+    },
+    {
+      "id": "i-think", "level": "A2", "chunk": "I think", "meaning": "eu acho que",
+      "sentence": "I think the test failed.", "translation": "Acho que o teste falhou.",
+      "recognize": {"ask": "o que quer dizer \"I think\"?", "options": ["eu acho que", "eu sei que", "eu quero que"], "answer": "eu acho que"},
+      "swap": {"prompt": "I ___ the test failed.", "hint": "acho", "answers": ["think"]},
+      "build": {"answers": ["I think the test failed", "I think that the test failed"]}
+    },
+    {
+      "id": "i-cant", "level": "A2", "chunk": "I can't", "meaning": "eu não consigo",
+      "sentence": "I can't open the file.", "translation": "Eu não consigo abrir o arquivo.",
+      "recognize": {"ask": "o que quer dizer \"I can't\"?", "options": ["eu não quero", "eu não consigo", "eu não tenho"], "answer": "eu não consigo"},
+      "swap": {"prompt": "I ___ open the file.", "hint": "não consigo", "answers": ["can't", "cannot"]},
+      "build": {"answers": ["I can't open the file", "I cannot open the file", "I'm not able to open the file"]}
+    },
+    {
+      "id": "ive-been-working-on", "level": "B1", "chunk": "I've been working on", "meaning": "eu venho trabalhando em",
+      "sentence": "I've been working on this error.", "translation": "Eu venho trabalhando nesse erro.",
+      "recognize": {"ask": "qual palavra é o \"trabalhando\"?", "options": ["been", "on", "working"], "answer": "working"},
+      "swap": {"prompt": "I've been ___ on this error.", "hint": "trabalhando", "answers": ["working"]},
+      "build": {"answers": ["I've been working on this error", "I've been working on that error"]},
+      "use": {"ask": "Agora com uma coisa em que você vem trabalhando.", "pattern": "I've been working on {slot}"}
+    },
+    {
+      "id": "it-depends-on", "level": "B1", "chunk": "it depends on", "meaning": "depende de",
+      "sentence": "It depends on the change.", "translation": "Depende da mudança.",
+      "recognize": {"ask": "o que quer dizer \"it depends on\"?", "options": ["depende de", "fala sobre", "começa em"], "answer": "depende de"},
+      "swap": {"prompt": "It ___ on the change.", "hint": "depende", "answers": ["depends"]},
+      "build": {"answers": ["It depends on the change", "That depends on the change", "Depends on the change"]}
+    },
+    {
+      "id": "as-soon-as-possible", "level": "B1", "chunk": "as soon as possible", "meaning": "o quanto antes",
+      "sentence": "I need it as soon as possible.", "translation": "Eu preciso disso o quanto antes.",
+      "recognize": {"ask": "o que quer dizer \"as soon as possible\"?", "options": ["sempre que der", "o quanto antes", "se der"], "answer": "o quanto antes"},
+      "swap": {"prompt": "I need it ___.", "hint": "o quanto antes", "answers": ["as soon as possible", "asap"]},
+      "build": {"answers": ["I need it as soon as possible", "I need this as soon as possible", "I need it ASAP"]}
+    },
+    {
+      "id": "instead-of", "level": "B1", "chunk": "instead of", "meaning": "em vez de",
+      "sentence": "I want a coffee instead of water.", "translation": "Eu quero um café em vez de água.",
+      "recognize": {"ask": "o que quer dizer \"instead of\"?", "options": ["além de", "depois de", "em vez de"], "answer": "em vez de"},
+      "swap": {"prompt": "I want a coffee ___ water.", "hint": "em vez de", "answers": ["instead of", "rather than"]},
+      "build": {"answers": ["I want a coffee instead of water", "I want coffee instead of water", "I want a coffee rather than water"]}
+    },
+    {
+      "id": "id-rather", "level": "B1", "chunk": "I'd rather", "meaning": "eu preferiria",
+      "sentence": "I'd rather have a coffee.", "translation": "Eu preferiria tomar um café.",
+      "recognize": {"ask": "o que quer dizer \"I'd rather\"?", "options": ["eu preferiria", "eu gostaria de", "eu preciso de"], "answer": "eu preferiria"},
+      "swap": {"prompt": "___ have a coffee.", "hint": "eu preferiria", "answers": ["I'd rather", "I would rather"]},
+      "build": {"answers": ["I'd rather have a coffee", "I would rather have a coffee", "I would prefer to have a coffee"]},
+      "use": {"ask": "Agora com o que você preferiria fazer.", "pattern": "I'd rather {slot}"}
+    },
+    {
+      "id": "let-me-know-if", "level": "B1", "chunk": "let me know if", "meaning": "me avise se",
+      "sentence": "Let me know if you have time.", "translation": "Me avise se você tiver tempo.",
+      "recognize": {"ask": "o que quer dizer \"let me know if\"?", "options": ["me ajude com", "me avise se", "me mostre se"], "answer": "me avise se"},
+      "swap": {"prompt": "Let me know ___ you have time.", "hint": "se", "answers": ["if", "whether"]},
+      "build": {"answers": ["Let me know if you have time", "Let me know whether you have time"]}
+    }
+  ]
+}

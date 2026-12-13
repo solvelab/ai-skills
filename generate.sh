@@ -11,11 +11,15 @@
 #                                          (the file is copied out of the clone alone)
 #   plugins/<group>/                       category-grouped Claude Code plugins (skills copied;
 #                                          group = metadata.category, git+process -> workflow;
-#                                          agents copied per the AGENT_GROUP map below)
+#                                          agents copied per the AGENT_GROUP map below;
+#                                          hooks copied from plugin-hooks/<group>/hooks.json)
 #
 # Agents (agents/<name>.md) are Claude-Code-only: they are copied into the plugin trees and
 # into NO other wrapper tree, because Codex, Cursor and Copilot have no dispatched-subagent
 # concept and inventing an equivalent would publish behaviour that does not exist.
+#
+# Hooks (plugin-hooks/<group>/hooks.json) are published into plugins/<group>/hooks/ only; a group
+# that carries them runs a script one of its own skills ships, through ${CLAUDE_PLUGIN_ROOT}.
 #
 # Usage: ./generate.sh
 
@@ -59,6 +63,7 @@ declare -A GROUP_THEME=(
   [nui]="FiveM/RedM NUI React conventions — Lua↔React bridge, CEF rendering quirks, tokens design system"
   [frontend]="Interface design for screens people work in, React SPA API-client conventions and physically-grounded SVG/CSS animation"
   [tooling]="AI-assistant developer tooling — Claude Code status line setup and customization"
+  [learning]="English practice at the end of the chat reply, driven by a hook that grades and records the answers"
 )
 
 # Which plugin group publishes each agent. This map lives HERE and not in the agent's frontmatter
@@ -109,6 +114,18 @@ if [ -d "$AGENTS" ]; then
     }
   done
 fi
+
+# Hooks for a group no skill yields would be dropped silently or land in a directory nobody publishes.
+# Checked here for the same reason as the two guards above: before the first write.
+HOOKS="${SCRIPT_DIR}/plugin-hooks"
+for hooks_dir in "$HOOKS"/*/; do
+  [ -d "$hooks_dir" ] || continue
+  hooks_group="$(basename "$hooks_dir")"
+  grep -qx "$hooks_group" <<<"$(for m in "$SKILLS"/*/SKILL.md; do group_of "$(category_of "$m")"; done)" || {
+    echo "❌ generate.sh: plugin-hooks/${hooks_group}/ names a plugin group that no skill yields — move or remove it. Nothing was written." >&2
+    exit 1
+  }
+done
 
 mkdir -p "$CURSOR_OUT" "$COPILOT_OUT"
 
@@ -299,6 +316,15 @@ group_description() {
     printf ' (%s %s: %s)' "$acount" "$([ "$acount" -eq 1 ] && echo agent || echo agents)" "$anames"
   fi
 }
+
+if [ -d "$HOOKS" ]; then
+  for hooks_json in "$HOOKS"/*/hooks.json; do
+    [ -f "$hooks_json" ] || continue
+    hooks_group="$(basename "$(dirname "$hooks_json")")"
+    mkdir -p "$PLUGINS_OUT/$hooks_group/hooks"
+    cp --no-preserve=mode "$hooks_json" "$PLUGINS_OUT/$hooks_group/hooks/hooks.json"
+  done
+fi
 
 plugin_count=0
 group_args=()

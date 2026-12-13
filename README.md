@@ -48,7 +48,7 @@ The CLI detects your installed agents (Claude Code, Codex, Cursor, Copilot, and 
 ### Option B — Claude Code plugin marketplace
 
 The marketplace ships **per-domain plugins** so a project enables only coherent sets — plus the
-full `ai-skills` bundle for whoever really wants all 41. What each plugin ships. The published
+full `ai-skills` bundle for whoever really wants all 42. What each plugin ships. The published
 description of each plugin is derived by `generate.sh` from `plugins/<group>/skills/` and checked
 against that tree by `scripts/validate-repo-hygiene.py` (H3); this table is **hand-maintained** and
 mirrors it — no gate compares it with the tree (H3's declared KNOWN LIMIT), so review it when a skill
@@ -67,7 +67,18 @@ changes category:
 | `ai-skills-devops` | `helm-migration`, `k8s-tune-resources` |
 | `ai-skills-docs` | `documentation` |
 | `ai-skills-tooling` | `claude-statusline` |
+| `ai-skills-learning` | `english-coach` |
 
+> **`ai-skills-learning` is the only group that carries hooks.** Its `UserPromptSubmit` hook runs on
+> every prompt: it grades the answer to the previous English block, records the result, and hands the
+> assistant the next short block to copy at the end of the reply (`english-coach`). Nothing else in
+> the catalog adds behaviour on install. Install it where you want the practice
+> (`claude plugin install ai-skills-learning@ai-skills --scope user|project|local`); to switch it off
+> in one project, run `claude plugin disable ai-skills-learning@ai-skills --scope local` there, or
+> set it to `false` under `enabledPlugins`. The full `ai-skills` bundle ships the skill without the
+> hook. Its progress is kept in the plugin's data folder, with no prompt text, and uninstalling the
+> plugin deletes that folder unless `--keep-data` is given.
+>
 > **Migration — the AssettoServer skills moved (v3.0.0).** They used to ride in two groups that
 > projects install for other reasons. A skill installed through a plugin **cannot be disabled
 > individually** (the assistant's per-skill visibility setting does not apply to plugin skills), so a
@@ -110,7 +121,7 @@ one accept, zero manual steps):
 ```
 
 Pick the groups that match the project (a FiveM repo takes `ai-skills-fivem`, an R3F game takes
-`ai-skills-game`, ...) — dumping all 41 skills into every project is noise, not help.
+`ai-skills-game`, ...) — dumping all 42 skills into every project is noise, not help.
 
 **B3 — user-level (whole machine)** — same snippet in `~/.claude/settings.json` enables the plugin
 for every project on the machine.
@@ -553,11 +564,13 @@ ai-skills/
 ├── .claude-plugin/
 │   ├── plugin.json                           # Claude Code plugin manifest (version-pinned)
 │   └── marketplace.json                      # Claude Code marketplace catalog
-├── plugins/                                  # Per-domain plugins (10 of the 11 marketplace entries)
-│   └── <group>/                              # backend, devops, docs, fivem, frontend, game, nui, testing, tooling, workflow
+├── plugin-hooks/                             # ★ Hooks a plugin group carries (only `learning` today)
+│   └── learning/hooks.json                   # UserPromptSubmit hook of ai-skills-learning
+├── plugins/                                  # Per-domain plugins (12 of the 13 marketplace entries)
+│   └── <group>/                              # assettoserver, backend, devops, docs, fivem, frontend, game, learning, nui, testing, tooling, workflow
 │       ├── .claude-plugin/plugin.json        # ai-skills-<group> manifest
 │       ├── skills/                           # Generated: copies of the group's skills
-│       └── agents/                           # Generated: copies of the group's agents (3 of 10 groups)
+│       └── agents/                           # Generated: copies of the group's agents (3 of 12 groups)
 ├── openspec/                                 # Spec-driven rite: specs/, changes/, schemas/skills-rite/
 ├── research/                                 # Measurements behind a skill (e.g. svg-animation)
 ├── claude/
@@ -591,7 +604,8 @@ ai-skills/
 | `skills/` | **Canonical skills** — self-contained `SKILL.md` per skill, open Agent Skills standard. Edit here. |
 | `agents/` | **Canonical agents** — one `<name>.md` per agent, flat (a subdirectory would change the name the agent is invoked under). Claude Code only; no wrapper tree. Edit here. |
 | `.claude-plugin/` | Claude Code plugin + marketplace manifests |
-| `plugins/` | Per-domain plugins (`ai-skills-<group>`), 10 of the 11 marketplace entries — each carries its own `.claude-plugin/plugin.json` and a generated `skills/` copy of the group |
+| `plugins/` | Per-domain plugins (`ai-skills-<group>`), 12 of the 13 marketplace entries — each carries its own `.claude-plugin/plugin.json` and a generated `skills/` copy of the group |
+| `plugin-hooks/` | `<group>/hooks.json`, copied by `generate.sh` to `plugins/<group>/hooks/`; the generator refuses a group no skill yields |
 | `openspec/` | Spec-driven rite: `specs/` (current truth), `changes/` (active + `archive/`), `schemas/skills-rite/` (the forked schema) |
 | `research/` | Measurements behind a skill (e.g. `svg-animation`) — the numbers a skill's rule was derived from |
 | `claude/global/` | Portable global rules for Claude Code, `@`-included from `~/.claude/CLAUDE.md` |
@@ -804,6 +818,12 @@ Project v2 in the org/user. Full details live in the skills themselves:
 | Skill | Triggers | What It Does |
 |-------|----------|--------------|
 | **claude-statusline** | "configure my Claude Code status line", statusLine in settings.json, statusline.sh, "add context/cost/git to my statusline", install a statusline gist | Sets up or customizes the Claude Code status bar — ships a ready-made 3-line script (model/effort/thinking/cost · repo/branch/diff/token-cost · context/rate-limits) plus the full JSON-field reference; safe install, custom-build rules, and gist sharing |
+
+### Learning
+
+| Skill | Triggers | What It Does |
+|-------|----------|--------------|
+| **english-coach** | "me ensina inglês enquanto trabalho", "english coach", "practice English while I work", "pausar inglês", "como estou indo no inglês" | Short English practice at the end of the assistant's final reply, for someone who works in Portuguese and learns from zero — one chunk tied to its meaning and one optional question. A hook script picks the item, writes the block, grades the answer and records the progress; the model only copies. Needs the `ai-skills-learning` plugin and python3. Carries no number about how much it teaches. |
 
 ### Game (React Three Fiber)
 
