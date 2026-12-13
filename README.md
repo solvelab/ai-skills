@@ -725,7 +725,8 @@ The optional [`execution` key](skills/backlog/references/backlog-config.md) of t
 difficulty tiers `light`, `standard` and `strong` to a model and an effort. With no such key, and no
 tier binding in the user's own rules file, the implementation runs in the conversation as before. What
 puts a slice in each tier, and when it moves up one, is [`agent-delegation`](skills/agent-delegation/SKILL.md).
-The gain has not been measured yet: [`research/execution-routing/`](research/execution-routing/README.md).
+Do not expect it to cut the cost: in the two real executions compared with an earlier one, the routed run
+cost more, so it stays off by default: [`research/execution-routing/`](research/execution-routing/README.md).
 
 Requirements: `gh` ≥ 2.73 with the scopes above, write access to the target repos, and a GitHub
 Project v2 in the org/user. Full details live in the skills themselves:
