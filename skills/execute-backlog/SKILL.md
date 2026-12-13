@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.13.0
+  version: 1.14.0
   category: process
 license: MIT
 compatibility: >-
@@ -81,6 +81,8 @@ it can discover there (tests/lint/build/typecheck).
    are English even when the issue, the commits and the comments are not. Names come from the item's
    Glossary; a domain term with no faithful translation is kept only when that Glossary lists it. An
    unlisted term is a stop-and-ask under rail 4, never an improvised translation (`code-locale`).
+   A comment posted on the issue is prose: it follows the language the item is written in, never the
+   language of the conversation.
 9. **The project's rite wins** — at every stage the card advances, discover and follow the target
    repo's own established process for that stage (spec/proposal rites, implementation and test
    rites, review templates). The generic workflow here is the fallback, never an override

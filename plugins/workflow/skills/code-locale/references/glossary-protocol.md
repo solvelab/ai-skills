@@ -5,8 +5,8 @@ catching it.
 
 ## Why the glossary exists
 
-The backlog item is written in the repository's working language, and that is correct — humans read
-it, sometimes non-engineers. The failure is not the language of the item. It is that **nobody
+The backlog item is written in the repository's working language, or in the one the user's rules fix
+for issues, and either is correct — humans read it, sometimes non-engineers. The failure is not the language of the item. It is that **nobody
 decides the English name at a point where the decision is cheap**, so the implementing agent mirrors
 the item's nouns straight into identifiers while writing code.
 

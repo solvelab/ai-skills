@@ -14,7 +14,7 @@ description: >-
   naming (each stack's skill), or for i18n and user-facing translation.
 metadata:
   author: solvelab
-  version: 1.7.1
+  version: 1.8.0
   category: process
 license: MIT
 compatibility: >-
@@ -74,6 +74,10 @@ Two rules that resolve most arguments before they start:
    quoting, URL encoding, DB collations, case-folding and some CI toolchains.
 2. **Portuguese lives in the values, never in the keys.** `{"status": "pending", "label": "Pendente"}`
    is correct on both halves.
+
+**One exception, for issue text only.** The user's rules may fix one language for the issue tracker in
+every repository. That language then wins over the repository's working language, and everything else
+in the prose row stays as it was. How an item's language is chosen, shown and checked is `backlog`.
 
 ## The domain-term exception, and the gate that keeps it small
 

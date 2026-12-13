@@ -36,8 +36,10 @@ written into a command, and a feature you decided to build on your own are all c
   a guess about my intent — propose it, do not perform it.
 - Full doctrine, templates and the anti-pattern catalog: the `verify-before-claiming` skill.
 
-## Code Locale (prose is Portuguese, the machine layer is English)
-Commit subjects, PR bodies, issue text, docs and code comments follow the repo's working language.
+## Code Locale (prose is Portuguese, issues and the machine layer are English)
+Commit subjects, PR bodies, docs and code comments follow the repo's working language.
+Issues are English in every repository, title and body, whatever language we are talking in; the
+preview I approve opens with a summary in the language of the conversation.
 Everything a machine parses is English and ASCII: identifiers, function/class/file names, REST path
 segments and query params, DB tables and columns, enum values, event/topic names, config keys, log
 field keys.
