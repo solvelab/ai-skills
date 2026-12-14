@@ -50,13 +50,13 @@
 
 ## 2. Cards parados e Delivered só com o que foi entregue
 
-- [ ] 2.1 `board-standard.json`: `stalled_after_days`, o filtro novo de Delivered e `previous_views`
-- [ ] 2.2 `check-board.py`: leitura dos cards com filtros, as duas listas, a linha das contagens e a trava do filtro não entendido
-- [ ] 2.3 `check-board.py --apply`: Delivered do padrão anterior corrigida no lugar, gravando só o filtro
-- [ ] 2.4 Autoteste: 8 e 6 dias, data ausente, fechada fora de Done, coluna renomeada, cards não lidos, mais cards do que os lidos, `board_standard: off`,
+- [x] 2.1 `board-standard.json`: `stalled_after_days`, o filtro novo de Delivered e `previous_views`
+- [x] 2.2 `check-board.py`: leitura dos cards com filtros, as duas listas, a linha das contagens e a trava do filtro não entendido
+- [x] 2.3 `check-board.py --apply`: Delivered do padrão anterior corrigida no lugar, gravando só o filtro
+- [x] 2.4 Autoteste: 8 e 6 dias, data ausente, fechada fora de Done, coluna renomeada, cards não lidos, mais cards do que os lidos, `board_standard: off`,
       Delivered anterior nas três formas, Delivered mudada por uma pessoa
-- [ ] 2.5 `SKILL.md` (passos 2 e 9, versão), `board-readme.md`, `backlog-config.md` e `README.md`
-- [ ] 2.6 Cópias geradas por `generate.sh`
+- [x] 2.5 `SKILL.md` (passos 2 e 9, versão), `board-readme.md`, `backlog-config.md` e `README.md`
+- [x] 2.6 Cópias geradas por `generate.sh`
 - [ ] 2.7 Filtro de Delivered corrigido nos onze quadros que estão no padrão, um por vez, cada um com a lista aprovada pelo mantenedor
 
 ## 3. Simulation & Field Proof (MANDATORY)

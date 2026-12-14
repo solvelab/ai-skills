@@ -14,7 +14,7 @@ description: >-
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.13.0
+  version: 1.14.0
   category: process
 license: MIT
 compatibility: >-
@@ -53,6 +53,9 @@ compatibility: >-
 > corrected one with GitHub's default views, an empty one of an organization and an empty one of a personal
 > account, kept a view with a changed filter, refused a wrong code, and had nothing to do on the second run.
 > Its card reading ran on a board in use with 694 cards, without writing to it.
+> Probed on 2026-12-14 with the same versions, reading only: `check-board.py` counted the stalled cards of eleven
+> boards in use with one more query of 1 point each; `reason:completed` left out the issues closed as not planned and as
+> duplicate; a filter by a field that does not exist answered zero cards and no error, so the script checks for it.
 
 Enrich a raw idea with real repository context and publish it as a GitHub issue inside the
 configured GitHub Project v2 — never a copy of the user's sentence, always grounded in the actual
@@ -138,10 +141,12 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
      **workspace mode**, config `backlog.yml` in cwd.
    - No config → **setup wizard** (below), then continue.
    - With the config loaded, run `python3 <this-skill>/references/check-board.py` from the repository or
-     workspace root and read only its first lines. Exit 0: nothing to say. Exit 1: one line in the
-     preview (step 9). Exit 3: one line in the preview saying the board was not checked, and why; except
-     when the output says the check is turned off in the configuration, then nothing. Whatever the
-     answer, `python3` missing included (that is "not checked"), it never stops the run.
+     workspace root and read only its first two lines. The first is the board. Exit 0: nothing to say. Exit 1:
+     one line in the preview (step 9). Exit 3: one line in the preview saying the board was not checked, and why;
+     except when the output says the check is turned off in the configuration, then nothing. The second, with
+     exit 0 or 1, is the cards: `0 stalled, 0 closed outside Done` is nothing to say; any other count, or
+     `not checked`, is one line in the preview. Whatever the answer, `python3` missing included (that is "not
+     checked"), it never stops the run.
 3. **Context collection** — read the target repo(s) for related modules/files, existing similar
    features, naming and test conventions, docs (README/CLAUDE.md), and the **identifier vocabulary
    already in use** for the concepts the idea names. Read it yourself when a handful of searches
@@ -231,7 +236,10 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    read that language. When the check of step 2 found deviations, add one line, in the conversation's
    language, with how many are broken and how many are different, and the command that shows the report:
    "Board my-org/1 is out of the standard: 6 broken, 6 different. Full list:
-   `python3 <this-skill>/references/check-board.py`". The check changes nothing on the board; correcting
+   `python3 <this-skill>/references/check-board.py`". When its second line counted cards, add one line with
+   the two counts and the same command, also on a board in the standard: "Board my-org/1: 5 cards stalled for more
+   than 7 days, 0 closed outside Done. Full list: …". Cards not checked: one line with the reason. It is only a
+   warning: never move, close or comment on those cards. The check changes nothing on the board; correcting
    it is a separate offer, made after the item is created (*Bring the board to the standard*). Only
    proceed on explicit approval.
 10. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
@@ -287,6 +295,7 @@ README. The steps, and how to set the options of a view through its address and 
 | Owner has no issue types, or `gh` older than 2.94.0 | Warn in the preview, leave out what is not available, go on with the labels. |
 | `gh issue create` exits non-zero | The issue may exist, with no type, parent or link. Look for it and repair it; create again only if it is not there. In a split, finish it before the parts that depend on it. |
 | Board out of the standard, or not checked | One line in the preview with the counts, or saying it was not checked and why. Never stops the run; the issue is still created after the approval. |
+| Stalled cards, closed issues outside Done, or cards not checked | One line of its own in the preview. Never stops the run and never touches a card. |
 | Configured field absent in Project | Warn + skip that field; still create the issue. |
 | `item-add`/`item-edit` fails after issue creation | Keep the issue; report it + the exact manual recovery command. |
 | `extra_projects` board unreachable / field missing there | Warn + skip that board; the primary Project and the issue stand. A mirror is never a reason to fail the run. |

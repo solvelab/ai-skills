@@ -9,7 +9,7 @@ Every change starts as an issue here. A card moves one column at a time, and fin
 | Backlog | What is alive? Everything that is not {done}, by column |
 | Priority board | What matters most? The same cards, with one lane per {priority} |
 | Up next | What can be picked up now? Only {default} and {ready}, by {priority} |
-| Delivered | What has shipped? Only {done} |
+| Delivered | What has shipped? Only issues closed as completed; what was cancelled stays in {done} and is not listed here |
 
 ## Columns
 

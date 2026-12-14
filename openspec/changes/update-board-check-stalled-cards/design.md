@@ -20,7 +20,7 @@ já têm um; mudar campos.
 - **D2 — O filtro é conferido antes de acreditar nele.** Medido: um qualificador que o GitHub não conhece responde zero cards, sem erro
   (`stage:Done` -> 0 de 142). Zero cards parados e filtro não entendido seriam a mesma resposta. O qualificador sai do nome do campo Status da
   configuração, e a consulta também pede o total de cards e os que o filtro acha em todas as colunas: com cards no quadro e nenhum achado, a linha diz
-  "não conferido".
+  "não conferido". O mesmo vale para um quadro sem a coluna de andamento, de revisão ou Done: o filtro por uma coluna que não existe também responde zero.
 - **D3 — O tempo é o `updatedAt` do valor de Status**, que pertence ao quadro lido. Parado é mais de `stalled_after_days` vezes 24 horas. Ele bateu
   com o último evento do histórico em 6 de 6 cards; o `createdAt` do mesmo valor era anterior nos 6 e não serve. Sem data, ou com data que não se lê, o card entra na lista com o
   tempo desconhecido, no fim.

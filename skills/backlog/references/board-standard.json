@@ -10,6 +10,7 @@
     "extra": "the skills do not know how to move a card that is in it",
     "order": "a card that moves forward looks like it goes back on the screen"
   },
+  "stalled_after_days": 7,
   "fields": [
     {"key": "status", "name": "Status", "type": "SINGLE_SELECT", "causes": "no card can move between columns"},
     {"key": "priority", "name": "Priority", "type": "SINGLE_SELECT", "options_at_birth": ["Urgent", "High", "Medium", "Low"],
@@ -33,10 +34,18 @@
      "sort": [{"field": "priority", "direction": "ASC"}], "group": [],
      "causes": "what can be picked up now cannot be read",
      "filter_causes": "the view does not show exactly what can be picked up"},
-    {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done}", "visible_extra": ["Closed"],
+    {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done} reason:completed", "visible_extra": ["Closed"],
      "sort": [{"field": "Closed", "direction": "DESC", "by_hand": true}], "group": [],
      "causes": "what has shipped has no place to be read",
      "filter_causes": "the view does not show exactly what has shipped"}
+  ],
+  "previous_views": [
+    {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done}", "visible_extra": ["Closed"],
+     "sort": [{"field": "Closed", "direction": "DESC"}], "group": []},
+    {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done}", "visible_extra": ["Closed"],
+     "sort": [], "group": []},
+    {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done}", "visible_extra": ["Closed"],
+     "sort": [], "group": ["status"]}
   ],
   "github_views": [
     {"name": "Backlog", "becomes": "Backlog", "layout": "BOARD_LAYOUT", "filter": "",

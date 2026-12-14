@@ -239,8 +239,8 @@ from the last change of the Status value of the card on that board, and a card w
 the time unknown. The two counts SHALL be on the line right after the first one of the report. Neither list is a deviation:
 the exit status and the level of the board do not change. Column names changed in the configuration SHALL be respected.
 
-Cards that cannot be read, or a filter that GitHub did not understand, SHALL be reported as cards not checked, with the reason,
-never as zero, and the rest of the report SHALL still be shown. More cards than the report reads SHALL be said as such. The
+Cards that cannot be read, a filter that GitHub did not understand, or a board without one of the columns the reading needs,
+SHALL be reported as cards not checked, with the reason, never as zero, and the rest of the report SHALL still be shown. More cards than the report reads SHALL be said as such. The
 check SHALL NOT move, close or comment on a card, and `board_standard: off` SHALL turn this reading off too.
 
 The exit status SHALL separate in the standard, out of the standard and not checked. A missing configuration, a board
