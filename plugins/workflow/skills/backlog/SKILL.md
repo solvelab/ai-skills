@@ -14,7 +14,7 @@ description: >-
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.12.1
+  version: 1.13.0
   category: process
 license: MIT
 compatibility: >-
@@ -273,6 +273,10 @@ when they ask for it. One board per run, and the person approves, never you:
 
 Exit 4 is a partial result: say what is missing. Running step 1 again is safe, because the list is made
 from the board as it is. The script deletes nothing; a view the person does not want is theirs to delete.
+
+A new board starts as a copy of the template and needs this one run, because GitHub does not copy the description or the
+README. The steps, and how to set the options of a view through its address and confirm that they were saved, are in
+`references/gh-projects.md` (*Create a board from the template*, *Set the options of a view through the address*).
 
 ## Failure rules
 
