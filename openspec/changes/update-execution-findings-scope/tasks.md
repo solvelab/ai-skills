@@ -52,6 +52,7 @@
 - [x] 2.7 Os três textos que a busca achou: a frase de escopo em `claude/global/hooks/verify-rite.py`, a exceção em
       `claude/global/hooks/backlog-rite.py` e o comentário final em `execute-backlog/references/board-sync.md`
 - [x] 2.8 Versões das duas skills e cópias geradas
+- [ ] 2.9 Correções da revisão independente, treze pontos, incluídas duas frases em `execute-backlog/references/validation-matrix.md`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 

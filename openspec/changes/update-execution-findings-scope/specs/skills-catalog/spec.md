@@ -8,7 +8,11 @@ with one sentence of reason:
 - `belongs` — the goal of the issue is not really reached without it; or this change caused it, exposed it or left something
   else contradicting it; or it is the same defect in another place of the same flow;
 - `unrelated` — it would exist without this issue, and the goal is reached without it;
-- `dropped` — no concrete effect can be described.
+- `dropped` — no concrete effect can be described. An effect not checked yet SHALL be checked first.
+
+Exposed means made reachable by the change, not merely noticed: a failure already present on the base branch is judged by this
+same rule. What the analysis finds before the plan and belongs SHALL enter the plan, and what is unrelated SHALL go to the final
+list. A new request from the person is not a finding.
 
 A finding in doubt between `belongs` and `unrelated` SHALL belong. The destination SHALL be decided by the calling loop: an agent
 that executes a slice or a review SHALL return what it found and SHALL NOT decide it.
@@ -19,22 +23,31 @@ reaches further than the plan. When it goes beyond the registered spec change, t
 validation SHALL pass before the code.
 
 The run SHALL stop and ask, with a recommendation, only when a finding that belongs contradicts what the issue says is out of
-scope, changes a public contract or stored data the plan did not mention, adds a dependency, cannot be undone, or would at least
-double the work of the plan, counted together with what was already included. Pending questions SHALL be asked together. An issue whose goal or criterion
-cannot hold as written is not a finding: the run stops and reports it.
+scope, changes a public contract or stored data the plan did not mention, reaches a repository the plan did not list, adds a
+dependency, cannot be undone, or would at least double the work of the plan, counted together with what was already included.
+After the person includes it, the enlarged plan is the new base. Pending questions SHALL be asked together. The run SHALL also stop
+and ask when the issue or the approved approach proved wrong: a goal or criterion that cannot hold as written, or a solution of the
+plan that has to be swapped for another. An approved deviation SHALL be commented on the issue before the run goes on.
+
+The work done for a finding the person separates or leaves out SHALL leave the branch, through a reverting commit when it was
+already committed.
 
 A finding that belongs and that the person prefers to separate SHALL become an item through the `backlog` skill, and the run SHALL
 offer to execute it in the same session. When the issue is a part of a set, the item SHALL be another part of the same parent;
 otherwise the issue SHALL NOT become a parent.
 
-Before the pull request, the skill SHALL check that every finding that belongs was solved or separated by the person. A gap SHALL be
-accepted in the pull request only when it depends on an environment, a person, a decision or time passing, with that reason
+Before the pull request, the skill SHALL check that every finding that belongs was solved, or separated or left out by the
+person; the last two SHALL be listed as known gaps, even with every criterion proven. A criterion the run can still solve SHALL be
+solved, unless solving it is a case that asks; a refusal makes it a gap by the person's decision. A gap SHALL be accepted in the pull request only when it depends on an environment, a person, a decision or time passing, with that reason
 written, and SHALL NOT become an issue by itself.
 
 What was included SHALL be recorded in the pull request and in one comment of the issue: what was found, why it belongs and where it
 was solved. The text of the issue SHALL NOT be rewritten. The final report SHALL carry three lists, each omitted when empty:
 included, unrelated, and what depends on something outside the run; and one line for what was dropped. Unrelated findings SHALL be
-shown once, each with its effect and its place, with one question for all of them, and no issue SHALL be created without the answer.
+shown once, each with its effect and its place, with one question for all of them, also when the run stops before the pull request,
+and no issue SHALL be created without the answer.
+
+After a correction made with the pull request open, the complete run SHALL be read again in the pipeline, or repeated when it was local.
 
 #### Scenario: A finding that belongs is delivered in the same run
 
@@ -62,6 +75,21 @@ shown once, each with its effect and its place, with one question for all of the
 
 - **WHEN** solving a finding that belongs needs a new dependency
 - **THEN** the run asks before adding it, with a recommendation, together with any other pending question
+
+#### Scenario: The approved approach does not work
+
+- **WHEN** the solution named in the approved plan cannot be used and another one would reach the goal
+- **THEN** the run stops and asks before using the other one, and the approved change is commented on the issue
+
+#### Scenario: A test already red on the base branch
+
+- **WHEN** a validation fails with the same failure the base branch has, in a part the issue does not use
+- **THEN** it is unrelated, and the check is reported as red and never as green
+
+#### Scenario: A gap whose solution needs a new dependency
+
+- **WHEN** an unmet criterion can only be solved with a new dependency and the person refuses it
+- **THEN** it becomes a known gap by the person's decision, and the run does not try it again
 
 #### Scenario: Small findings add up
 
@@ -137,3 +165,138 @@ restate the general rule.
 
 - **WHEN** an agreed item is being executed and the change leaves another text of the same flow saying the opposite
 - **THEN** the doctrine does not classify correcting it as work outside the request, and points to the rule of `execute-backlog`
+
+### Requirement: The development rite is enforced outside the model's discretion
+
+The catalog SHALL state, in its portable global rules, that every code change starts as a backlog
+item, and SHALL ship an enforcement artifact that fires without depending on the assistant noticing
+the rule. The artifact SHALL inform rather than block: it never denies a tool call, and the user can
+always waive the rite explicitly. Diagnosing, reading and answering SHALL remain unrestricted — the
+rite applies only when code is going to change.
+
+A finding that belongs to an item already being executed, its review included, SHALL stay in that item, and the artifact
+SHALL say so. A new request made during that execution SHALL still become an item of its own.
+
+In a repository that runs a spec-driven workflow, the rite SHALL NOT end at the backlog item. The
+spec artifact SHALL be named by the same enforcement artifact that names the backlog step, and the
+naming SHALL be conditional on that workflow being present, so that the reminder stays silent where
+it does not apply. A repository whose spec policy is unstated SHALL be treated as requiring the
+artifact, so that the absence of a decision is not read as permission to skip it.
+
+The workflow SHALL be looked for where the work belongs, not only in the working directory. When the
+working directory is inside a repository, at any depth, the artifact SHALL look in the working
+directory and in every directory above it up to that repository's root — the root found by walking
+up the filesystem to the first repository marker, a directory or a file, so a linked work tree and a
+submodule count, without calling the version-control tool — and the nearest directory that carries
+the workflow's directory SHALL be the one that counts, which is how the workflow's own command-line
+tool resolves its root. A repository whose root runs the workflow is then found from any depth, and
+a working directory that carries the workflow below a root that does not keeps the sentence it
+carries today. When the working directory is a workspace root — outside any repository, with
+repositories as its direct subdirectories, a subdirectory whose name starts with `.` never counting as
+one — the artifact SHALL look in each of those repositories
+and SHALL name, in one sentence, the ones that run the workflow, staying silent about the spec rite
+when none does. A directory outside any repository that carries the workflow's directory itself
+SHALL keep the sentence, because the workflow does not require version control. The position of the
+working directory SHALL NOT hide the workflow of the repository the work belongs to: a gate that
+fails closed by doctrine must not fail open on the depth of the working directory.
+
+The decision to ship without a spec artifact SHALL be a written one. A judgment made silently by the
+assistant, or by a contributor in conversation, SHALL NOT satisfy the rite: the waiver SHALL exist as
+a reviewable line in the pull request, and the gate SHALL be what reads it.
+
+The enforcement artifact SHALL carry a self-test, exercised by the repository's own CI, that fixes
+the decisions its design already assumes — what fires, what stays silent, and where the spec
+sentence is appended — so that an edit to its signal list is measured rather than trusted. A
+deliberately accepted false positive SHALL be fixed in that self-test as a case that fires, with the
+recorded decision cited beside it, so that a well-meant correction cannot revert it unread. A
+payload that is not a JSON object SHALL be ignored: the artifact exits zero with no output and no
+traceback, because a hook that crashes on malformed input costs the turn it was meant to inform.
+The self-test's cases SHALL NOT depend on the repository it happens to run in: every fixture that
+stands for a repository carries the marker that stops the walk, and a case that needs a directory
+outside any repository says so when the temporary directory cannot provide one, instead of passing
+or failing on the runner's layout.
+
+#### Scenario: A code-change request carries the rite into context
+
+- **WHEN** a prompt asks for an implementation, fix, refactor or removal
+- **THEN** the shipped `UserPromptSubmit` hook injects the rite reminder naming `/backlog` as the
+  entry point and `/execute-backlog` as the second step
+- **AND** the reminder states that diagnosis is free and that an approved plan is not a waiver
+
+#### Scenario: The reminder names the spec rite only where it exists
+
+- **WHEN** the prompt matches a code-change signal and the working directory, or a directory above it
+  up to the root of the repository it is in, carries the spec-driven workflow's directory — whether
+  the working directory is that root or a subdirectory at any depth below it
+- **THEN** the reminder also names the spec artifact as a step that precedes the first edit outside
+  that directory
+- **AND** the same prompt in a repository where neither the working directory nor any directory up
+  to its root carries that workflow produces the reminder without the spec sentence, so the added
+  line never fires where it has no meaning
+
+#### Scenario: The reminder is silent inside its own rite
+
+- **WHEN** the prompt is already a rite command (`/backlog`, `/execute-backlog`), another slash
+  command, or contains an explicit waiver
+- **THEN** the hook produces no output, so the reminder never fires against the flow it enforces
+
+#### Scenario: Plan approval is not a bypass
+
+- **WHEN** an assistant finishes planning and the plan is approved
+- **THEN** the rule as stated in the global rules requires the work to become a backlog item before
+  the first edit, because approving a plan approves the plan and not the skipping of the rite
+
+#### Scenario: The enforcement artifact persists nothing
+
+- **WHEN** the shipped hook runs
+- **THEN** it reads the prompt payload, matches, prints and exits, writing no state outside the
+  repository and requiring no credentials
+
+#### Scenario: The shipped hook carries a self-test and a malformed payload is ignored
+
+- **WHEN** the hook is run with `--selftest`
+- **THEN** it prints one OK/FAILED line per fixed decision plus a summary line and exits non-zero
+  when any decision regressed, and the repository's CI runs that mode as a blocking step
+- **AND** the case list includes a diagnostic question containing a change word as a case that
+  fires, citing the decision that accepted the false positive
+- **AND** when the payload on stdin is a JSON array, a JSON string or empty, the hook exits zero
+  with no output and no traceback
+- **AND** the case list includes a subdirectory of a repository whose root runs the workflow, a
+  subdirectory that runs it below a root that does not, a workspace root with and without a child
+  that runs it, and a repository whose marker is a file
+
+#### Scenario: A workspace root names the repositories that run the spec rite
+
+- **WHEN** the prompt matches a code-change signal and the working directory is outside any
+  repository, does not carry the spec-driven workflow's directory itself, has repositories as its
+  direct subdirectories, and at least one of them carries that directory at its root
+- **THEN** the reminder carries one spec sentence naming each such repository and none that lacks the
+  workflow
+- **AND** the same prompt at a workspace root that does not carry the workflow's directory itself,
+  where no child runs the workflow, produces the reminder without the spec sentence, as before
+
+#### Scenario: A linked work tree or a submodule is a repository root
+
+- **WHEN** the working directory sits below a directory whose repository marker is a file rather
+  than a directory, and that directory carries the spec-driven workflow's directory
+- **THEN** the reminder carries the spec sentence, found without calling the version-control tool
+
+#### Scenario: The workflow outside any repository keeps its sentence
+
+- **WHEN** the working directory is outside any repository and carries the spec-driven workflow's
+  directory itself
+- **THEN** the reminder carries the spec sentence, exactly as it did before the artifact looked for
+  repository roots
+
+#### Scenario: A hidden clone is not a child of the workspace
+
+- **WHEN** a workspace root holds a hidden directory and a visible one, both repositories that run the
+  spec-driven workflow
+- **THEN** the reminder names only the visible one
+- **AND** with the working directory inside the hidden repository, the reminder carries the spec sentence
+
+#### Scenario: The reminder does not send a review finding to a new item
+
+- **WHEN** the reminder fires on a prompt that asks for a correction
+- **THEN** it says that a finding that belongs to an item already being executed, its review included, stays in that item
+- **AND** it says that a new request is still a new item

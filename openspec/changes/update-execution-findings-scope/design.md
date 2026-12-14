@@ -18,9 +18,9 @@ a aprovação que o `backlog` já exige.
 - **D2 — A ordem dos testes decide.** Primeiro `dropped`, depois `belongs`, depois `unrelated`. Um defeito antigo que esta mudança expôs passa
   nas duas condições, "existiria sem este item" e "foi exposto por ela", e tem de pertencer.
 - **D3 — "Dobrar o trabalho" conta a soma.** O tamanho é o do achado junto com o que já foi incluído. Contado um a um, dez achados pequenos
-  fariam o item crescer sem fim sem nenhum parar.
-- **D4 — O item errado não é um achado.** Quando o objetivo ou um critério não se sustenta como foi escrito, a execução para, como já manda
-  `verify-before-claiming`. Incluir isso sozinho seria trocar o pedido sem avisar.
+  fariam o item crescer sem fim sem nenhum parar. Depois de um "inclua", o plano ampliado é a nova base.
+- **D4 — O item ou a abordagem aprovada que se mostra errada para e pergunta.** Vale para um objetivo ou critério que não se sustenta como foi
+  escrito, e para a solução do plano que teria de ser trocada por outra, como já manda `verify-before-claiming`. Incluir isso sozinho seria trocar o pedido sem avisar.
 - **D5 — O que a pessoa separa é um item ao lado, não uma parte da issue atual.** Se a issue já é parte de um conjunto, ele entra como outra
   parte do mesmo pai. Se está sozinha, ela não vira pai: o seu texto não foi dividido, e os seus critérios são conferidos nesta execução. A
   alternativa era fazer dela o pai. O seu pull request deixaria de fechá-la, e o quadro andaria de outro jeito, o que a #361 deixou de fora.
@@ -31,7 +31,10 @@ a aprovação que o `backlog` já exige.
 - **D8 — Os lembretes dos dois hooks e o comentário final entram.** A busca por texto contrário achou os três fora da lista da #361. Um hook
   põe a sua frase no contexto da sessão: "only what was asked" desfaria a regra na hora em que ela é usada, e "the work becomes a backlog item"
   empurraria "corrige o que a revisão achou" para uma issue nova. O rito do backlog ganha essa exceção, só para o que pertence a um item já em
-  execução.
+  execução. Um pedido novo da pessoa continua a ser um item novo.
+- **D9 — A revisão independente corrigiu a primeira versão.** Treze pontos, todos no mesmo pull request. Entre eles: o alcance de outro
+  repositório também pergunta, uma recusa não volta ao laço da conferência, o que é separado ou deixado de fora sai da branch e aparece como
+  lacuna, e um teste já vermelho na base segue a mesma tabela.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 

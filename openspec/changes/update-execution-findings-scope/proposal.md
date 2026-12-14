@@ -27,12 +27,13 @@ Nenhuma.
 ### Modified Capabilities
 
 - `skills-catalog`: requisito novo, "Findings of an execution have a destination", e "Claim verification has a canonical home" passa a separar o
-  que pertence ao item combinado do que ninguém pediu.
+  que pertence ao item combinado do que ninguém pediu. "The development rite is enforced outside the model's discretion" ganha a exceção do
+  achado que pertence a um item em execução; um pedido novo continua a ser um item novo.
 
 ## Impact
 
 - Skill `execute-backlog`: `SKILL.md`, `references/execution-flow.md`, `references/acceptance-tracking.md`, `references/split-sets.md`,
-  `references/board-sync.md`.
+  `references/board-sync.md`, `references/validation-matrix.md`.
 - Skill `verify-before-claiming`: `SKILL.md`.
 - `openspec/schemas/skills-rite/schema.yaml` e `templates/tasks.md`, item E.4.
 - `claude/global/personal-rules.md`, uma linha em *Grounding*.
