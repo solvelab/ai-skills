@@ -217,7 +217,8 @@ it can discover there (tests/lint/build/typecheck).
 13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, and a second closing line for
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
     out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
-    run** section when a finding was solved here, and a **Known gaps** section when the sweep left anything
+    run** section when a finding was solved here, the line of the check that nothing that belongs was left out,
+    always, and a **Known gaps** section when the sweep left anything
     unticked or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
@@ -227,7 +228,8 @@ it can discover there (tests/lint/build/typecheck).
     links to the PR(s), the criteria table and the same **Included during the run** list; when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     what changed, validation evidence, the check level, the checklist items applied by title and where the complete run
-    happened, the criteria table with every verdict, the column moves the script confirmed, the lists of
+    happened, the criteria table with every verdict, the column moves the script confirmed, the line of
+    the check that nothing that belongs was left out, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
     unrelated ones, next human step (review/merge). Until the merge, what a review finds and belongs goes to
     the same branch. For a part, also where the set stands: the part
