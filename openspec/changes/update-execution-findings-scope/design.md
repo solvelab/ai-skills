@@ -20,7 +20,8 @@ a aprovação que o `backlog` já exige.
 - **D3 — "Dobrar o trabalho" conta a soma.** O tamanho é o do achado junto com o que já foi incluído. Contado um a um, dez achados pequenos
   fariam o item crescer sem fim sem nenhum parar. Depois de um "inclua", o plano ampliado é a nova base.
 - **D4 — O item ou a abordagem aprovada que se mostra errada para e pergunta.** Vale para um objetivo ou critério que não se sustenta como foi
-  escrito, e para a solução do plano que teria de ser trocada por outra, como já manda `verify-before-claiming`. Incluir isso sozinho seria trocar o pedido sem avisar.
+  escrito, e para a troca que muda o que a pessoa aprovou: o resultado, a tecnologia ou o risco. Outro jeito de escrever a mesma solução não
+  pergunta, como já manda `verify-before-claiming`. Incluir isso sozinho seria trocar o pedido sem avisar.
 - **D5 — O que a pessoa separa é um item ao lado, não uma parte da issue atual.** Se a issue já é parte de um conjunto, ele entra como outra
   parte do mesmo pai. Se está sozinha, ela não vira pai: o seu texto não foi dividido, e os seus critérios são conferidos nesta execução. A
   alternativa era fazer dela o pai. O seu pull request deixaria de fechá-la, e o quadro andaria de outro jeito, o que a #361 deixou de fora.
@@ -31,7 +32,7 @@ a aprovação que o `backlog` já exige.
 - **D8 — Os lembretes dos dois hooks e o comentário final entram.** A busca por texto contrário achou os três fora da lista da #361. Um hook
   põe a sua frase no contexto da sessão: "only what was asked" desfaria a regra na hora em que ela é usada, e "the work becomes a backlog item"
   empurraria "corrige o que a revisão achou" para uma issue nova. O rito do backlog ganha essa exceção, só para o que pertence a um item já em
-  execução. Um pedido novo da pessoa continua a ser um item novo.
+  execução. A correção que a pessoa pede no que o item entrega é um achado; só um pedido por outro resultado é um item novo.
 - **D9 — A revisão independente corrigiu a primeira versão.** Treze pontos, todos no mesmo pull request. Entre eles: o alcance de outro
   repositório também pergunta, uma recusa não volta ao laço da conferência, o que é separado ou deixado de fora sai da branch e aparece como
   lacuna, e um teste já vermelho na base segue a mesma tabela.

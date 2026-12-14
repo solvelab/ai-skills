@@ -12,7 +12,8 @@ with one sentence of reason:
 
 Exposed means made reachable by the change, not merely noticed: a failure already present on the base branch is judged by this
 same rule. What the analysis finds before the plan and belongs SHALL enter the plan, and what is unrelated SHALL go to the final
-list. A new request from the person is not a finding.
+list. A correction the person asks for in what the item delivers is a finding, in the review included; only a request for another
+result is a new item.
 
 A finding in doubt between `belongs` and `unrelated` SHALL belong. The destination SHALL be decided by the calling loop: an agent
 that executes a slice or a review SHALL return what it found and SHALL NOT decide it.
@@ -27,7 +28,8 @@ scope, changes a public contract or stored data the plan did not mention, reache
 dependency, cannot be undone, or would at least double the work of the plan, counted together with what was already included.
 After the person includes it, the enlarged plan is the new base. Pending questions SHALL be asked together. The run SHALL also stop
 and ask when the issue or the approved approach proved wrong: a goal or criterion that cannot hold as written, or a solution of the
-plan that has to be swapped for another. An approved deviation SHALL be commented on the issue before the run goes on.
+plan whose replacement changes what the person approved: the result, the technology or the risk. Another way to write the same
+solution SHALL NOT stop the run. An approved deviation SHALL be commented on the issue before the run goes on.
 
 The work done for a finding the person separates or leaves out SHALL leave the branch, through a reverting commit when it was
 already committed.
@@ -78,7 +80,7 @@ After a correction made with the pull request open, the complete run SHALL be re
 
 #### Scenario: The approved approach does not work
 
-- **WHEN** the solution named in the approved plan cannot be used and another one would reach the goal
+- **WHEN** the technology named in the approved plan cannot be used and another one would reach the goal
 - **THEN** the run stops and asks before using the other one, and the approved change is commented on the issue
 
 #### Scenario: A test already red on the base branch
@@ -175,7 +177,7 @@ always waive the rite explicitly. Diagnosing, reading and answering SHALL remain
 rite applies only when code is going to change.
 
 A finding that belongs to an item already being executed, its review included, SHALL stay in that item, and the artifact
-SHALL say so. A new request made during that execution SHALL still become an item of its own.
+SHALL say so. A request for another result SHALL still become an item of its own.
 
 In a repository that runs a spec-driven workflow, the rite SHALL NOT end at the backlog item. The
 spec artifact SHALL be named by the same enforcement artifact that names the backlog step, and the
@@ -299,4 +301,4 @@ or failing on the runner's layout.
 
 - **WHEN** the reminder fires on a prompt that asks for a correction
 - **THEN** it says that a finding that belongs to an item already being executed, its review included, stays in that item
-- **AND** it says that a new request is still a new item
+- **AND** it says that a request for another result is still a new item
