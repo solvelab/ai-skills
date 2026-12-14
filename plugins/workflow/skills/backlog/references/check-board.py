@@ -649,10 +649,11 @@ def make_plan(standard: dict, names: dict, board: dict, kind: "str | None", owne
         else:
             # the name alone proves nothing: only a view exactly as this script leaves it halfway is finished
             to = desired(spec, standard, names)
-            half = {"name": spec["name"] + UNFINISHED, "layout": to["layout"], "filter": to["filter"],
+            half = {"name": spec["name"] + UNFINISHED, "layout": to["layout"],
                     "visible": [f for f in to["visible"] if f not in to["extra"]],
                     "sort": [" ".join(x) for x in to["sort"]], "group": to["group"], "columns": to["columns"]}
-            target = free(lambda i, n: untouched(n, half))
+            filters = [to["filter"], *(desired(p, standard, names)["filter"] for p in before)]
+            target = free(lambda i, n: any(untouched(n, {**half, "filter": f}) for f in filters))
             for gh in standard["github_views"]:
                 if target is not None:
                     break
@@ -2056,6 +2057,16 @@ def selftest() -> int:
         check("the next run adjusts the (unfinished) view into Delivered, with Closed; only its order is left",
               'change the view "Delivered (unfinished)"' in t1 and c2 == 0 and "Delivered" in names_now
               and "Delivered (unfinished)" not in names_now and order_only(fake))
+
+        fake = made(bent(lambda b: without(b, "Delivered")))
+        fake.down_at = 2
+        both(fake)
+        fake.down_at = None
+        next(v for v in fake.board["views"]["nodes"] if v["name"] == "Delivered (unfinished)")["filter"] = "status:Done"
+        c1, t1, c2, t2 = both(fake)
+        check("an (unfinished) Delivered of the previous standard is finished with the new filter, with none beside it",
+              c2 == 0 and order_only(fake) and [v["filter"] for v in delivered(fake)] == ["status:Done reason:completed"]
+              and "Delivered (unfinished)" not in {v["name"] for v in fake.board["views"]["nodes"]})
 
         # a refusal does not stop the others; a fall does
         fake = made(bent(lambda b: (without(b, "Up next", "Delivered"), empty_text(b))))

@@ -79,27 +79,53 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      O script rodou em 2026-12-14 nos onze quadros que estavam no padrão, só leitura. Nenhuma gravação em quadro real foi feita, e nenhuma sessão de
+      modelo foi executada.
+      ```
+      python3 skills/backlog/references/check-board.py --board solvelab/1 -> "cards: 1 stalled, 0 closed outside Done"; o card, em In review há 9 dias
+      o mesmo nos outros dez quadros -> "cards: 0 stalled, 0 closed outside Done"; nos onze, "0 broken, 1 different": só o filtro de Delivered
+      python3 skills/backlog/references/check-board.py --board solvelab/12 --apply -> "change only the filter of the view "Delivered", from
+        status:Done to status:Done reason:completed; its layout, fields and order are not written"; "nothing was changed"
+      a segunda consulta respondendo HTTP 502 (gh de mentira na frente do real) -> "cards: not checked: gh: Something went wrong (HTTP 502)", e o
+        resto do relatório igual
+      .github/backlog.yml com board_standard: off -> "turned off in the configuration", exit 3
+      python3 skills/backlog/references/check-board.py --selftest -> selftest OK: 173 decisions
+      ```
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Quadros reais: 1/1 card parado acusado, conferido com o histórico da issue; 10/10 quadros sem card parado em silêncio; 11/11 com só o filtro de
+      Delivered diferente; 11/11 listas do `--apply` com uma única mudança, só de filtro. Em outros cinco quadros, fora do padrão, 2/2 sem uma das
+      colunas disseram "not checked" em vez de zero. Autoteste: de 130 para 173 decisões. Mutação do código e dos dados novos: 27/33 na primeira
+      rodada, 34/34 na última, com os casos que faltavam. Escapa, por desenho: uma Delivered com um campo padrão escondido pela pessoa ganha outra ao lado.
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      - Numa primeira leitura, um quadro sem a coluna In progress responderia "0 stalled": o GitHub não dá erro para coluna que não existe. Virou
+        "not checked", com caso no autoteste.
+      - Um `--apply` da versão anterior, rodado num quadro já corrigido, lista a criação de uma segunda Delivered. Reproduzido com o script de
+        `89793cd` sobre um quadro de mentira no padrão novo. Não há como corrigir o script já instalado; o aviso está no pull request.
+      - Uma "Delivered (unfinished)" deixada pela metade pela versão anterior não seria mais reconhecida, porque tem o filtro antigo. Agora é terminada com
+        o filtro novo, com caso no autoteste.
+      - Falta provar num quadro real que gravar só o filtro mantém a ordem, o Type, o limite e a soma (tarefa 2.7).
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -109,8 +135,8 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
