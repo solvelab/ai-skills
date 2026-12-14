@@ -14,7 +14,7 @@ description: >-
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.12.0
+  version: 1.12.1
   category: process
 license: MIT
 compatibility: >-
@@ -211,8 +211,10 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
      owner of the board: `gh api orgs/REPO_OWNER/issue-types`. A 404 is an owner without types.
    - **Blocker** — only an open issue that prevents this work from starting. A related issue, or one
      already closed or merged, is not a blocker.
-   - **Links of a split** — three or more issues get a parent issue, with the parts as its sub-issues
-     (*Parent item* in the template); two use only the blocker link, when one waits for the other.
+   - **Links of a split** — an issue that already exists and is split is the parent of its parts, even of
+     two, and its text is not edited. A new idea gets a parent issue when it becomes three or more
+     (*Parent item* in the template); when it becomes two, there is no parent. The parts are sub-issues of
+     the parent. With or without one, a part that waits for another takes the blocker link.
 9. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
    back to step 8. Show the complete issue markdown, target repo, assignees, the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
@@ -235,9 +237,10 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 10. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
    `gh issue create` with type, parent and blockers → `gh project item-add` → `gh project item-edit`
    per configured field. A split goes parent first, then the parts in dependency order, so every link
-   points at an issue that exists. Never repeat a failed create before looking for the issue. Repeat
-   the add (and the Status default) for every board in `extra_projects`, when configured — an issue
-   can live on several Projects at once (see `references/backlog-config.md`).
+   points at an issue that exists. A parent that already existed is not created again: only the parts are.
+   Never repeat a failed create before looking for the issue. Repeat the add (and the Status
+   default) for every board in `extra_projects`, when configured — an issue can live on several Projects
+   at once (see `references/backlog-config.md`).
 11. **Read back and report** — read each card from GitHub and compare it with the approved one. Report
    the issue URL, what GitHub confirmed, the spec verdict recorded, any warnings, and every value left
    empty with the command that fills it. A parent without Size and Estimate, or an item that has no
