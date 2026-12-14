@@ -16,7 +16,7 @@ compara `sort` e `group` de qualquer view que os declare; Delivered não os decl
 - **D2 — O agrupamento vazio também é comparado** (`group: []`). Uma view que ainda agrupa por Status, como a "Team items" original, é *different*.
 - **D3 — O desvio vai para a tela, nunca vira mudança.** `sort` e `grouping` já estão em `BY_HAND` em `check-board.py`; o `--apply` converge sem
   tentar corrigi-los.
-- **D4 — Atraso da API.** A nota "the API may lag" continua ao lado de ordem e agrupamento. O atraso entre salvar e a API mostrar não foi medido:
+- **D4 — Atraso da API.** Medido em 2026-12-14 no quadro temporário 19: em 3 gravações a API mostrou o valor novo na primeira leitura depois do `updatedAt` da view, cerca de 4 s depois (consulta a cada ~1,5 s). A nota "the API may lag a few seconds" continua ao lado de ordem e agrupamento, pedindo para perguntar de novo.
   salvar exige a tela.
 
 ## Canonical Home & Cross-Links (MANDATORY)
@@ -30,4 +30,5 @@ compara `sort` e `group` de qualquer view que os declare; Delivered não os decl
 ## Risks / Trade-offs
 
 - [Quadros que passam hoje passam a ter um desvio] -> é *different*, e o relatório diz onde clicar.
-- [A API atrasa depois de salvar a ordem] -> a nota de atraso fica; o atraso não foi medido.
+- [A API atrasa depois de salvar a ordem] -> medido em 3 gravações, menos de 5 s; a nota de atraso fica.
+- [Salvar a view na tela exige dois cliques: **Save view** e o **Save** do diálogo *Save display options*] -> escrito em `gh-projects.md` e em `board-standard.json`; sem o segundo clique nada é gravado e a página parece certa. Causa possível das duas views da #346, não provada.

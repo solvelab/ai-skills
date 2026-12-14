@@ -30,9 +30,10 @@
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Lacuna: salvar uma view exige a tela, que esta execução não tinha. O atraso entre salvar a ordem e a API mostrá-la não foi medido. Os
-      parâmetros do endereço (`sortedBy[direction]`, `sortedBy[columnId]`, `groupedBy[columnId]`, `visibleFields`) foram lidos nas
-      chamadas `navigate` da sessão da #346, não em documentação do GitHub, que não os descreve.
+      Lacuna: nenhuma que a mudança afirme sem prova. Os parâmetros do endereço (`sortedBy[direction]`, `sortedBy[columnId]`,
+      `groupedBy[columnId]`, `visibleFields`) vêm da sessão da #346 e foram executados em 2026-12-14 no quadro temporário 19: com Closed ASC e
+      Status salvos, a conferência acusou `view Delivered differs in sort, grouping`. O atraso medido foi de 4 s, 4 s e 4 s em 3 gravações. O
+      botão hoje é **Save view**, com um segundo **Save** no diálogo; que a falta desse segundo clique causou as duas views da #346 não está provado.
 - [x] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
       along the way are listed here as follow-ups, not performed
 
@@ -80,7 +81,7 @@
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      Delivered com outra ordem, sem ordem e agrupado acusados 3/3 no autoteste. Ordem certa e quadros reais aprovados 11/11 (ordem certa no
+      Delivered com outra ordem, sem ordem e agrupado acusados 3/3 no autoteste, e 1/1 em quadro real (19). Ordem certa e quadros reais aprovados 11/11 (ordem certa no
       autoteste e dez quadros reais, mais a cópia do modelo). `--apply` sobre desvio só de ordem ou agrupamento escreveu 0 vezes, 2/2. View
       Delivered criada sem `sort_by` por Closed, 1/1. Mutação da regra `by_hand` derrubou 2 casos do autoteste, e a segunda mutação (sem o
       filtro em `desired()`) derrubou 2. Escapa, por desenho: Type, limite e soma continuam só na tela.
@@ -89,8 +90,9 @@
 
       - O primeiro conjunto de testes não pegava a criação de Delivered com a ordem por Closed (o FakeGitHub só recusa Closed nos campos visíveis,
         e o caso das views padrão ajusta em vez de criar). Entrou um caso com Delivered ausente, que a mutação derruba.
-      - Não foi medido o atraso entre salvar a ordem na tela e a API mostrá-la, nem foi provado em quadro real que a conferência acusa uma ordem
-        errada: ambos exigem salvar uma view na tela. A prova é do autoteste.
+      - Provado depois, em quadro real (19, 2026-12-14): ordem Closed ASC e agrupamento por Status acusados como "0 broken, 1 different";
+        `--apply` respondeu "nothing the API can correct" com o endereço da view; o endereço com `visibleFields` com e sem Type foi gravado e
+        conferido em `#memex-views`. O texto dizia "Save changes": o botão é **Save view** e pede um segundo **Save**; corrigido.
 
 ## 4. Quality Gates (MANDATORY)
 

@@ -161,7 +161,7 @@ can and lists the rest for the screen.
 | Create a view that shows or sorts by Closed | REST: `400`, `unsupported_ids`. The mutation then adds Closed as a visible field; the sort is a click |
 | Turn an automation on | No mutation. Only reading and `deleteProjectV2Workflow` |
 | Read Type in a view, the column limit, the sum of a field | Not in the answer; neither written |
-| Read the sort and the grouping of a saved view | Answered: `sortByFields` and `groupByFields` of the view. On 2026-12-13 Delivered answered `Closed DESC` and no grouping on 11 of 11 boards; `check-board.py` compares them. The answer may lag behind a save on the screen: the delay was not measured |
+| Read the sort and the grouping of a saved view | Answered: `sortByFields` and `groupByFields` of the view. On 2026-12-13 Delivered answered `Closed DESC` and no grouping on 11 of 11 boards; `check-board.py` compares them. After a save on the screen the answer showed the new value on the first read, about 4 s later, in 3 of 3 saves (2026-12-14, polled every ~1.5 s) |
 
 - A view's sort by Closed is the one order the script never writes: it is `by_hand` in `board-standard.json`, so `--apply`
   neither tries it nor fails to converge because of it, and the check reports it as *different* until it is set on the screen.
@@ -198,7 +198,7 @@ is the board of a repository.
 ## Set the options of a view through the address, and confirm them
 
 What the API cannot write (Type in a view, the order by Closed, the grouping) is set on the page of the view. Opening the page
-with the options in the address puts them in the view as *unsaved*; the **View** button then offers **Save changes**. Observed on
+with the options in the address puts them in the view as *unsaved*; the **View** button then offers **Save view**, which opens the dialog *Save display options for VIEW?*: nothing is written until its second **Save** is clicked, and the page keeps looking right without it. Observed on
 2026-12-13 (#346), not described in GitHub's documentation, so the names may change:
 
 ```
@@ -212,11 +212,11 @@ grouping, and `visibleFields` lists the built-in fields by name and the fields o
 `gh project field-list`, or `fields.nodes[].databaseId` of the query in `check-board.py`). The view number is the one in the
 address of the view, shown by `check-board.py` in each *where*.
 
-**Confirm; a save is not proved by the page looking right.** In #346 two views looked saved and were not. After **Save changes**,
+**Confirm; a save is not proved by the page looking right.** In #346 two views looked saved and were not. After **Save view** and the **Save** of the dialog (the unclicked second **Save** may be what left two views unsaved in #346; not proved),
 open the view again in a new load and read what the page itself carries: the JSON in `#memex-views` (each view's `visibleFields`,
-`sortBy`, `groupBy`) with `#memex-columns-data` to turn field numbers into names. Then run
-`check-board.py --board OWNER/NUM`: the order and the grouping are read by the API, but a save made seconds ago may not show yet,
-so ask again before calling it unsaved. Type, the limit and the sum are confirmed only on the page.
+`sortBy`, `groupBy`) with `#memex-columns-data` to turn field numbers into names (in `sortBy` and `groupBy` the numbers are `databaseId`). Then run
+`check-board.py --board OWNER/NUM`: the order and the grouping are read by the API, but a save made seconds ago may not show yet (3 saves showed within 5 seconds on 2026-12-14),
+so ask again after a few seconds before calling it unsaved. Type, the limit and the sum are confirmed only on the page.
 
 ## Duplicate check
 

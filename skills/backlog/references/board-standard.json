@@ -72,11 +72,11 @@
   "readme": {"file": "board-readme.md", "causes": "nobody can learn how to read the board"},
   "eye": [
     {"what": "Type is shown in the four views",
-     "where": "in each view: the View button beside the search bar > Fields > Type, then Save changes"},
+     "where": "in each view: the View button beside the search bar > Fields > Type, then Save view, and Save again in the dialog"},
     {"what": "the limit of the {in_progress} column",
      "where": "each board view: the menu of the {in_progress} column > Set column limit"},
     {"what": "the sum of {estimate} on the columns",
-     "where": "each board view: View button > Field sum > {estimate}, then Save changes"},
+     "where": "each board view: View button > Field sum > {estimate}, then Save view, and Save again in the dialog"},
     {"what": "{priority} options are Urgent, High, Medium and Low, in this order (the API returns none when the field belongs to the organization)",
      "where": "the board menu > Settings > {priority}; a field of the organization is changed in the organization settings"}
   ],
@@ -84,7 +84,7 @@
     "automation": "{url}/workflows > {what} > Edit > Save and turn on workflow",
     "column": "{url}/settings > {status}: add, rename or reorder the options",
     "field": "{url}/settings > {what}: decide whether to rename it or to record its name in the backlog config",
-    "view": "{url}/views/{number}: View button > Sort, Group by or Column field, then Save changes",
+    "view": "{url}/views/{number}: View button > Sort, Group by or Column field, then Save view, and Save again in the dialog",
     "delete view": "{url}/views/{number}: the arrow beside the name of the view > Delete view"
   }
 }

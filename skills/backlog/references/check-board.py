@@ -75,7 +75,7 @@ IN_STANDARD, OUT, USAGE, NOT_CHECKED, PARTIAL = 0, 1, 2, 3, 4
 HERE = Path(__file__).resolve()
 STANDARD_PATH = HERE.with_name("board-standard.json")
 MOVER_PATH = HERE.parents[2] / "execute-backlog" / "references" / "move-card.py"
-LAG = "the API may lag behind a change made on the screen"
+LAG = "the API may lag a few seconds behind a change made on the screen; ask again"
 BY_HAND = {"sort", "grouping", "columns by", "visible fields"}  # on a view that is not GitHub's original one
 UNFINISHED = " (unfinished)"
 
