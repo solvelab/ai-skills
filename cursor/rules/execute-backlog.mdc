@@ -140,6 +140,15 @@ it can discover there (tests/lint/build/typecheck).
 
    A parent's card follows its first part, here and in step 8 (*The parent's card* in `references/split-sets.md`).
 
+   **Name the session** in the same step, from the conversation, never from an agent (a subagent cannot rename the session it runs in): wanted
+   `<folder>-issue-<number>`, the folder the session was opened in as the app reports it (not the repository, not a worktree), the number of the
+   issue being run, the part's own on a split set. In the Claude desktop app the session tools are deferred: find through the tool search the one
+   that reads the session and the one that sets its title (today `mcp__ccd_session_mgmt__get_session` and `mcp__ccd_session_mgmt__set_session_title`;
+   the names belong to the app). Read the session first. Rename, with one call, only if its `label` marks the title as app-generated (read on
+   2026-12-14 as "auto-generated title") or the title already follows the pattern in any letter case; any other title, a missing or unreadable
+   mark included, is the person's: no call, one line saying it was kept. A title already equal to the wanted one needs no call. No retry, no
+   question; with the tool absent, a failure or a refusal, print one line with `/rename <name>` and go on.
+
 5. **Context re-analysis** — re-read the affected repo(s) (issue's Affected repositories section in
    workspace mode; verify local clones, offer `gh repo clone` for missing ones), starting from the
    files the issue cites. Delegate to an Explore subagent only when the reading passes the three
