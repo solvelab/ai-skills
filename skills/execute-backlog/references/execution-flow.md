@@ -108,9 +108,9 @@ A **finding** is anything the run meets that the approved plan does not cover: a
 defect, a text that now says the opposite of the change. It gets one destination when it appears, with one
 sentence of reason, from the approval of the plan until the merge and whoever found it: this loop, a slice,
 a validation, the adversarial review or the review of the pull request. Before the plan, what the analysis finds
-and belongs goes into the plan itself, and what is unrelated goes to the final list. A correction the person
-asks for in what this item delivers is a finding, in the review included. Only a request for another result is
-a new item.
+and belongs goes into the plan itself, and what is unrelated goes to the final list: the plan may name it, but
+does not ask about it. A correction the person asks for in what this item delivers is a finding, in the review
+included. Only a request for another result is a new item.
 
 Test in this order; the first that holds decides:
 
@@ -171,9 +171,9 @@ out with a new commit that reverts it. Both go in **Known gaps**.
   rewritten.
 - **Final report**: three short lists: included; unrelated, each with its effect and where it is; and what
   depends on something outside the run. An empty list is not shown. What was dropped is one line.
-- **Unrelated findings** are shown once, at the end, also when the run stops before the pull request, with
-  one question for the whole list: which of them become items. Nothing is created without the answer, and what is chosen goes through the `backlog` skill,
-  with its preview and approval.
+- **Unrelated findings** are listed at the end, also when the run stops before the pull request, with one
+  question for the whole list, asked only there: which of them become items. Nothing is created without the
+  answer, and what is chosen goes through the `backlog` skill, with its preview and approval.
 
 ### Until the merge
 

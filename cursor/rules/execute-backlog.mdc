@@ -215,7 +215,7 @@ it can discover there (tests/lint/build/typecheck).
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
 14. **Sync & report** — move the card to the review column (`--to review`), and the parent's too when the PR
     closes it; for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
-    links to the PR(s); when a batch did it, read the PR and the card once before reporting. Where
+    links to the PR(s), the criteria table and the same **Included during the run** list; when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     what changed, validation evidence, the check level, the checklist items applied and where the complete run
     happened, the criteria table with every verdict, the column moves the script confirmed, the lists of
