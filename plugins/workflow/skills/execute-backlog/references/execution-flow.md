@@ -171,6 +171,12 @@ out with a new commit that reverts it. Both go in **Known gaps**.
   rewritten.
 - **Final report**: three short lists: included; unrelated, each with its effect and where it is; and what
   depends on something outside the run. An empty list is not shown. What was dropped is one line.
+- **The check before the pull request** (*Gate before the PR* in `references/acceptance-tracking.md`): one line
+  in the pull request body and in the final report with how many findings belong, how many were solved here
+  and how many the person set apart or left out. It is written also with zero findings (none belongs),
+  because unlike an empty list its absence would read as "nobody checked". It is written after the walk, from
+  the findings of the run, and its numbers match the **Included during the run** and **Known gaps** sections.
+  Example: `Checked before the pull request: 3 findings belong, 2 solved here, 1 set apart by the person.`
 - **Unrelated findings** are listed at the end, also when the run stops before the pull request, with one
   question for the whole list, asked only there: which of them become items. Nothing is created without the
   answer, and what is chosen goes through the `backlog` skill, with its preview and approval.
@@ -180,7 +186,8 @@ out with a new commit that reverts it. Both go in **Known gaps**.
 What a review or a check finds after the pull request is open follows the same table, and what belongs goes
 to the same branch. Check what the fix touched and the complete run (*After a fix* in
 `references/validation-matrix.md`), then update the pull request body and that same comment, the
-**Included during the run** list in both, instead of posting another.
+**Included during the run** list in both, and with it the line of the check before the pull request, instead
+of posting another.
 
 ## Per-stage rite discovery (respect the project's own process)
 

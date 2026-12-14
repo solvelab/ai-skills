@@ -73,7 +73,7 @@ Same table in the PR body and in the final issue comment:
 First, nothing that belongs may be left out. Walk the findings of the run (*Findings during the run* in
 `references/execution-flow.md`): each one that belongs has its check proven, or the person set it apart
 or left it out. Those two go in **Known gaps**, even with every criterion ticked, and are not asked again.
-Then the criteria:
+The result of this walk is written down (*What is recorded* in `references/execution-flow.md`). Then the criteria:
 
 - **Not met, and this run can still solve it** → go back and implement it, without offering it as a gap. When
   the solution is one of *The cases that still ask*, ask first; a refusal is a gap by the person's decision.
