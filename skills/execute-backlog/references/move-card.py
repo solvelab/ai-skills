@@ -25,9 +25,11 @@ ever stored and `gh project item-list`, which lags right after `item-add`, is no
 
 BLOCKERS: after a successful move (or "already there") to ready or in_progress, a second, separate query
 reads the issue's native blockers and prints one `warning: blocked by <url> "<title>"` per OPEN one. It is
-only a warning: the exit status never changes. If the query fails, or a blocker cannot be seen or is
-beyond the first 50, the output says the blockers were not (fully) read, never that there are none. It
-stays out of the card query so a server without the field cannot break a move or the hook.
+only a warning: the exit status never changes. If the query fails, or an open blocker cannot be seen or is
+beyond the first 50, the output says the blockers were not (fully) read, never that there are none. GitHub
+leaves a blocker the account cannot see out of the list and of its total; only the dependency summary
+counts it, so the comparison is with the summary. It stays out of the card query so a server without the
+field cannot break a move or the hook.
 
 `claude/global/hooks/board-rite.py` imports this file for `read_card`, so the sequence has one home.
 
@@ -67,8 +69,8 @@ updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$fi
 value:{singleSelectOptionId:$option}}){projectV2Item{id}}}"""
 
 BLOCKERS_QUERY = """query($owner:String!,$repo:String!,$number:Int!){
-repository(owner:$owner,name:$repo){issue(number:$number){
-blockedBy(first:50){totalCount nodes{number title state url}}}}}"""
+repository(owner:$owner,name:$repo){issue(number:$number){issueDependenciesSummary{blockedBy}
+blockedBy(first:50){nodes{number title state url}}}}}"""
 
 
 class BoardError(Exception):
@@ -305,7 +307,8 @@ def blocker_warnings(ref: "tuple[str, str, int]", run) -> "list[str]":
     owner, repo, number = ref
     try:
         data = run(BLOCKERS_QUERY, {"owner": owner, "repo": repo, "number": number})
-        blocked = ((data.get("repository") or {}).get("issue") or {}).get("blockedBy")
+        issue = (data.get("repository") or {}).get("issue") or {}
+        blocked = issue.get("blockedBy")
         if not isinstance(blocked, dict):
             raise BoardError("the answer has no blockedBy field")
     except BoardError as error:
@@ -313,8 +316,13 @@ def blocker_warnings(ref: "tuple[str, str, int]", run) -> "list[str]":
     nodes = blocked.get("nodes") or []
     lines = [f'warning: blocked by {n.get("url")} "{n.get("title")}"'
              for n in nodes if n and n.get("state") == "OPEN"]
-    if None in nodes or (blocked.get("totalCount") or 0) > len(nodes):
-        lines.append("warning: blockers not fully read: some are not visible or beyond the first 50")
+    open_count = (issue.get("issueDependenciesSummary") or {}).get("blockedBy")
+    if open_count is None:
+        return lines + ["warning: blockers not fully read: the answer has no dependency summary"]
+    hidden_blockers = open_count - len(lines)
+    if hidden_blockers > 0:
+        lines.append(f"warning: blockers not fully read: {hidden_blockers} open "
+                     "not visible to this account or beyond the first 50")
     return lines
 
 
@@ -372,9 +380,11 @@ class FakeBoard:
 
     def __init__(self, status="Backlog", columns=("Backlog", "Ready", "In progress", "In review", "Done"),
                  boards=(("acme", 1),), state="OPEN", stuck=False, down=False,
-                 blockers=(), blockers_down=False):
+                 blockers=(), blockers_down=False, open_count=None):
         self.columns, self.state, self.stuck, self.down = columns, state, stuck, down
         self.blockers, self.blockers_down, self.blocker_queries = list(blockers), blockers_down, 0
+        self.open_count = (sum(1 for b in self.blockers if b and b["state"] == "OPEN")
+                           if open_count is None else open_count)
         self.status = {board: status for board in boards}
         self.writes = []
 
@@ -385,8 +395,9 @@ class FakeBoard:
             self.blocker_queries += 1
             if self.blockers_down:
                 raise BoardError("gh did not answer")
-            return {"repository": {"issue": {"blockedBy": {
-                "totalCount": len(self.blockers), "nodes": self.blockers}}}}
+            return {"repository": {"issue": {
+                "issueDependenciesSummary": {"blockedBy": self.open_count},
+                "blockedBy": {"nodes": self.blockers}}}}
         if query is MUTATION:
             board = next(b for b in self.status if f"P{b[1]}" == variables["project"])
             self.writes.append((board, variables["option"]))
@@ -489,13 +500,34 @@ def selftest() -> int:
         code, said = attempt(FakeBoard(blockers_down=True), "ready")
         check("a failed blocker query keeps exit 0 and says not read",
               code == OK and "warning: blockers not read: gh did not answer" in said)
-        code, said = attempt(FakeBoard(blockers=[None, blocker(3, "OPEN")]), "ready")
-        check("a null node is reported as not fully read, the visible one still listed",
-              code == OK and "issues/3" in said and "not fully read" in said)
-        check("more blockers than the query returns is reported as not fully read",
-              "not fully read" in "\n".join(blocker_warnings(
-                  ("acme", "app", 7), lambda q, v: {"repository": {"issue": {"blockedBy": {
-                      "totalCount": 51, "nodes": [blocker(4, "CLOSED")] * 50}}}})))
+        # GitHub drops a hidden blocker from the nodes AND from totalCount: only the summary counts it.
+        for name, seen, open_count, hidden in [
+                ("an open blocker that is not visible, with an empty list", [], 1, 1),
+                ("an open blocker that is not visible, beside a visible closed one", [blocker(4, "CLOSED")], 1, 1),
+                ("an open blocker that is not visible, beside a visible open one", [blocker(3, "OPEN")], 3, 2),
+                ("an open blocker beyond the first 50", [blocker(4, "CLOSED")] * 50, 1, 1),
+                ("an open blocker returned as a null node", [None, blocker(3, "OPEN")], 2, 1),
+        ]:
+            board = FakeBoard(blockers=seen, open_count=open_count)
+            code, said = attempt(board, "ready")
+            check(f"{name}: moved, exit 0, {hidden} not fully read",
+                  code == OK and len(board.writes) == 1
+                  and f"warning: blockers not fully read: {hidden} open " in said
+                  and ("issues/3" in said) == (blocker(3, "OPEN") in seen) and "issues/4" not in said)
+        for name, seen, open_count in [
+                ("a closed blocker that is not visible", [], 0),
+                ("a closed blocker returned as a null node", [None], 0),
+                ("a summary that lags behind a visible open blocker", [blocker(3, "OPEN")], 0),
+        ]:
+            code, said = attempt(FakeBoard(blockers=seen, open_count=open_count), "ready")
+            check(f"{name} is not reported as unread", code == OK and "not fully read" not in said
+                  and said.count("blocked by") == len([b for b in seen if b]))
+
+        check("an answer without the summary says not fully read, and still lists the visible one",
+              [line.split(":")[1].split(" http")[0] for line in blocker_warnings(
+                  ("acme", "app", 7), lambda q, v: {"repository": {"issue": {
+                      "blockedBy": {"nodes": [blocker(3, "OPEN")]}}}})]
+              == [" blocked by", " blockers not fully read"])
         check("an answer without the blockedBy field says not read",
               "blockers not read" in "\n".join(blocker_warnings(
                   ("acme", "app", 7), lambda q, v: {"repository": {"issue": {}}})))
