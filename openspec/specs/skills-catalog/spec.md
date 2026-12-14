@@ -335,7 +335,9 @@ no permission; lowering one SHALL need the person. The level SHALL be confirmed 
 before the validations run.
 
 The plan and the pull request SHALL state the level, its reason, the checks that run and the checks left
-out, each by name and with its reason, and a check left out SHALL NOT be reported as passed. In `local` no
+out, each by name and with its reason, and a check left out SHALL NOT be reported as passed. The
+adversarial checklist items applied SHALL be named by their title: the bold lead of the item in the
+`bug-hunter` checklist, written whole, never a shortened form or a case that was checked. In `local` no
 adversarial review agent SHALL be dispatched. In `full` every discovered validation SHALL run. Checks that
 are fast and read the whole project SHALL run in every level, and so SHALL a check the project's own
 process makes mandatory. Where a level's tests cannot be told apart, the complete suite SHALL run.
@@ -483,7 +485,7 @@ absent. A closed blocker SHALL NOT be reported, visible or not.
 
 - **WHEN** an approved item changes a piece that no shared or sensitive part uses
 - **THEN** the plan states `local`, the tests that run and the checks left out with their reason
-- **AND** no adversarial review agent is dispatched, and the checklist items applied are named
+- **AND** no adversarial review agent is dispatched, and the checklist items applied are named by their title in the `bug-hunter` checklist
 
 #### Scenario: A one-line change to a public contract is checked in full
 

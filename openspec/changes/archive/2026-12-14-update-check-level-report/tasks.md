@@ -120,4 +120,4 @@
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
       README da raiz não muda: nenhuma skill entra ou sai, e `research/` já está descrito.
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
