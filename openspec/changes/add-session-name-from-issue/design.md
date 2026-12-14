@@ -18,12 +18,15 @@ sessões.
   só como exemplo datado.
 - **D3 — A conversa renomeia, nunca um agente.** Um subagente não renomeia a sessão em que roda.
 - **D4 — A pasta é a da sessão, não o repositório nem um worktree.** Numa pasta com vários repositórios o nome continua sendo a pasta.
-- **D5 — Nome escrito pela pessoa: quem decide é o app.** A leitura da sessão (`get_session`, lida em 2026-12-14) traz `title`, `cwd` e
-  `originCwd`, sem campo que diga se o título foi gerado; a pasta de abertura é `originCwd`, pois `cwd` pode mudar. Pela descrição da
-  ferramenta que troca o título, o app substitui o gerado sem perguntar e pede a aprovação da pessoa quando ela escreveu o atual. A skill
-  descreve esse comportamento e não adivinha quem escreveu. Diferença do critério "fica como está": a pessoa pode ser perguntada pelo app;
-  se recusa, o nome fica e a execução diz em uma linha, com `/rename`.
-- **D6 — Falha nunca para a execução.** Uma chamada, sem nova tentativa e sem pergunta da skill; sem a ferramenta, falha ou recusa, uma linha com
+- **D5 — A execução reconhece quem escreveu o nome, pela marca do registro.** A leitura da sessão (`get_session`, `list_sessions`, lidas em
+  2026-12-14, 21 sessões) traz `title`, `cwd`, `originCwd` e `label`; a pasta de abertura é `originCwd`, pois `cwd` pode mudar. O `label`
+  marca a origem do título: `(auto-generated title)` para o app, `(title set by an agent)` para um agente, e nada para a pessoa. O app não
+  conhece o nosso padrão; quem o reconhece é a execução. Regra: marca de gerado, ou título já no padrão sem diferenciar caixa, renomeia com uma
+  chamada; qualquer outro nome fica, sem chamada, com uma linha; marca ausente ou ilegível vale como nome da pessoa. Nome já certo: sem chamada.
+  Um nome no padrão escrito pela pessoa pode fazer o app pedir aprovação; recusa, falha ou ferramenta ausente dão a linha `/rename`.
+  A primeira versão desta change dizia que o app decidia e que não havia campo; estava errada, e a simulação em uma sessão real mostrou que
+  um nome da pessoa era trocado.
+- **D6 — Falha nunca para a execução.** Uma chamada, sem nova tentativa e sem pergunta da skill; sem a ferramenta, falha ou recusa da pessoa, uma linha com
   `/rename <nome>`.
 
 ## Canonical Home & Cross-Links (MANDATORY)

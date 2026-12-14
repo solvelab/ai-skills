@@ -9,10 +9,11 @@ escolher a issue, e os nomes saem diferentes: `AI-SKILLS-Issue-341`, `Ai-Skills-
 
 - `execute-backlog`, passo 4 (*Card to Ready*): quando a issue está confirmada como executável, a conversa dá à sessão o nome
   `<pasta>-issue-<número>`. A pasta é a de abertura da sessão, escrita como está no disco; o número é o da issue em execução, ou o da parte.
-- O app troca sozinho um nome que ele gerou e pergunta à pessoa antes de trocar um que ela escreveu. Se ela recusa, o nome fica e a execução diz
-  isso em uma linha com `/rename`. A skill não inventa um campo "gerado": a leitura da sessão traz título e pasta de abertura, e só.
+- A execução lê a sessão e só renomeia se o registro marca o título como gerado pelo app, ou se o título já segue o padrão sem diferenciar
+  maiúsculas. Qualquer outro nome, e uma marca ausente ou ilegível, conta como nome da pessoa: fica, sem chamada, com uma linha dizendo isso. Um
+  nome já certo não gera chamada.
 - A skill descreve o que a ferramenta faz e como achá-la, porque o nome dela é do app. Uma chamada, sem nova tentativa e sem pergunta.
-- Sem a ferramenta, ou se ela falhar ou for recusada, uma linha com `/rename <nome>` e a execução segue.
+- Sem a ferramenta, ou se ela falhar ou a pessoa recusar o que o app pedir, uma linha com `/rename <nome>` e a execução segue.
 
 ## Capabilities
 

@@ -21,15 +21,17 @@
       probed against the installed version; the command and a fragment of its output are recorded
 
       ```
-      get_session("self") -> title, cwd, originCwd (sem campo "gerado"; lido pelo coordenador em 2026-12-14)
+      get_session("self") e list_sessions (21 sessões, 2026-12-14, lidas pelo coordenador) -> `label`: "(auto-generated title)", "(title set by an agent)", ou nada
       openspec new change add-session-name-from-issue --schema skills-rite -> "Created change"
       ```
-      A descrição de `set_session_title` (app substitui o título gerado, pergunta quando a pessoa escreveu o atual) vem da issue e do coordenador.
+      A troca real foi feita pelo coordenador: `Renamed this session to "ai-skills-issue-363" (was "Fila paralela de issues #353 e a #361")`.
+
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Lacuna: o critério "um nome escrito pela pessoa fica como está, sem pergunta" não se cumpre à letra, porque quem decide é o app e ele pode
-      perguntar. Não há campo que diga se o título foi gerado. Uma troca real de nome ainda não foi tentada; vai para a simulação.
+      Lacuna: não provados ainda, a partir de um título gerado: pasta com vários repositórios, parte de um pai, recusa da pessoa e ferramenta
+      ausente. Na primeira rodada o `SKILL.md` foi editado antes da validação da change; a validação veio logo depois e ficou verde.
+      A primeira versão do texto dizia que não havia campo de origem do título; estava errada (o campo é `label`).
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
@@ -61,19 +63,27 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
 
-      Pendente: a simulação no app desktop, com o nome da sessão lido antes e depois, é do coordenador, depois do commit.
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+      Simulação do coordenador numa sessão real do app desktop, pasta `/home/diegops/ai-skills`, 2026-12-14. Antes: título "Fila paralela de
+      issues #353 e a #361", sem marca, `originCwd` /home/diegops/ai-skills.
+      ```
+      set_session_title "ai-skills-issue-363" -> Renamed this session to "ai-skills-issue-363" (was "Fila paralela de issues #353 e a #361")
+      get_session -> título novo, "(title set by an agent)"
+      set_session_title "ai-skills-issue-356" -> Renamed this session to "ai-skills-issue-356" (was "ai-skills-issue-363")
+      ```
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      Pendente, junto com S.1.
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+      Trocar o nome pela conversa 2/2; pasta de abertura dando o nome 1/1; segunda issue trocando o número 1/1. Não exercitados: partida de um
+      título gerado, pasta com vários repositórios, parte de um pai, recusa, ferramenta ausente (0 de 4 observados).
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
+      O texto da primeira rodada trocou um nome escrito pela pessoa, porque tomava o app como juiz e achava que não havia campo de origem. Foi
+      reescrito para ler o `label` antes. O texto reescrito ainda não foi seguido por uma execução; fica para a próxima em sessão nova.
 
-      Pendente, junto com S.1.
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
