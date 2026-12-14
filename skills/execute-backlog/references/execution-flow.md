@@ -108,8 +108,9 @@ A **finding** is anything the run meets that the approved plan does not cover: a
 defect, a text that now says the opposite of the change. It gets one destination when it appears, with one
 sentence of reason, from the approval of the plan until the merge and whoever found it: this loop, a slice,
 a validation, the adversarial review or the review of the pull request. Before the plan, what the analysis finds
-and belongs goes into the plan itself, and what is unrelated goes to the final list. A new request from the
-person is not a finding: it is a new item.
+and belongs goes into the plan itself, and what is unrelated goes to the final list. A correction the person
+asks for in what this item delivers is a finding, in the review included. Only a request for another result is
+a new item.
 
 Test in this order; the first that holds decides:
 
@@ -148,7 +149,8 @@ A finding that belongs stops the run only when solving it:
   *Include it*, the enlarged plan is the new base.
 
 It also stops when **the issue or the approved approach proved wrong**: a goal or criterion that cannot hold as
-written, or a solution of the plan that has to be swapped for another (`verify-before-claiming`, *Off-script guard*).
+written, or a swap that changes what the person approved: the result, the technology or the risk
+(`verify-before-claiming`, *Off-script guard*). Another way to write the same solution does not ask.
 
 Leave no half-applied refactor, go on with what does not depend on the answer, then ask everything pending in
 one question: what was found, why it belongs, which case it is, and a recommendation. The answers:
