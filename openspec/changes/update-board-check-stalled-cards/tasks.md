@@ -57,7 +57,9 @@
       Delivered anterior nas três formas, Delivered mudada por uma pessoa
 - [x] 2.5 `SKILL.md` (passos 2 e 9, versão), `board-readme.md`, `backlog-config.md` e `README.md`
 - [x] 2.6 Cópias geradas por `generate.sh`
-- [ ] 2.7 Filtro de Delivered corrigido nos onze quadros que estão no padrão, um por vez, cada um com a lista aprovada pelo mantenedor
+- [x] 2.7 Filtro de Delivered corrigido nos onze quadros que estão no padrão, um por vez, cada um com a lista aprovada pelo mantenedor.
+      `check-board.py --apply --approve <código>` em 2026-12-14 -> `applied: 1 change(s); refused: 0` em 11 de 11; `cards compared: ...,
+      nothing changed in them` em 11 de 11; configuração das views lida na página antes e depois, igual fora o filtro, em 11 de 11
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
