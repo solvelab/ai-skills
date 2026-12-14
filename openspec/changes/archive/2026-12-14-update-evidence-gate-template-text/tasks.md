@@ -133,4 +133,4 @@
 
       Nenhuma documentação de composição ou uso muda; o cabeçalho do script traz os limites 8 a 10.
 
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
