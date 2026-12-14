@@ -3350,7 +3350,11 @@ view, field, automation or visible field SHALL NOT be a deviation. When several 
 the closest to the standard SHALL be the one compared.
 
 What the API does not show SHALL be listed as "check by eye" in every report, never as approved: the Type field in a
-view, the order by closing date, the column limit and the sum of Estimate among them.
+view, the column limit and the sum of Estimate among them. The order and the grouping of a view the API does show, so the
+standard SHALL carry the order of Delivered (by closing date, newest first, not grouped) and the check SHALL compare it
+like that of any other view: a different order, or any grouping, is a *different* deviation that says where to click, and
+the order of Delivered SHALL NOT be on the "check by eye" list. The order of Delivered is marked in the standard as one the
+script never applies, because GitHub refuses the closing date when a view is created.
 
 The exit status SHALL separate in the standard, out of the standard and not checked. A missing configuration, a board
 that cannot be read and an answer cut by pagination SHALL be reported as not checked, with the reason. The check SHALL
@@ -3390,6 +3394,16 @@ write nothing to GitHub, and the self-test of the script SHALL run in CI without
 
 - **WHEN** the board has a view named as a standard one that the person changed, and another with that name in the standard
 - **THEN** the view is not a deviation
+
+#### Scenario: Delivered with another order
+
+- **WHEN** the Delivered view is sorted by another field, or in ascending order
+- **THEN** the report lists it as *different*, with the order found and where to click
+
+#### Scenario: Delivered grouped
+
+- **WHEN** the Delivered view is grouped by Status or by any field
+- **THEN** the report lists it as *different*, with the grouping found and where to click
 
 ### Requirement: A board can be brought to the standard
 
