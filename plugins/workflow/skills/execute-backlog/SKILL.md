@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.17.1
+  version: 1.18.0
   category: process
 license: MIT
 compatibility: >-
@@ -56,7 +56,7 @@ to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo 
 `backlog.yml` in workspace mode), follows the repo's own conventions, and runs the validations
 it can discover there (tests/lint/build/typecheck).
 
-- **Gates, plan format, dispatch by tier, scope changes, multi-repo**: `references/execution-flow.md`
+- **Gates, plan format, dispatch by tier, findings during the run, multi-repo**: `references/execution-flow.md`
 - **Spec-driven gate: detection, verdict, upgrade/downgrade, archive timing**: `references/spec-rite.md`
 - **Discovering each repo's validations, and the check level that says how many run**: `references/validation-matrix.md`
 - **Ticking the item's checkboxes + evidence table + completeness gate**: `references/acceptance-tracking.md`
@@ -69,10 +69,13 @@ it can discover there (tests/lint/build/typecheck).
 2. **Never merge. Never close the issue directly** — only the `Closes #n` reference on the primary
    PR closes it, and only when a human merges. The same holds for its parent.
 3. **Never commit to the default branch** — all work on `backlog/<issue-number>-<slug>`.
-4. **Scope is law** — the issue's Scope/Out of scope/Acceptance criteria bound the work. Any
-   deviation: stop, explain why, get explicit approval, record the approved deviation as an issue
-   comment (`references/execution-flow.md`). The restate-before-acting block and the generic
-   off-script guard are `verify-before-claiming`.
+4. **Scope is law, and what belongs to it is finished here** — the issue's Scope/Out of scope/Acceptance
+   criteria bound the work. Each finding of the run gets a destination when it appears: `belongs` is done in
+   this issue, without asking; `unrelated` goes to one list, shown at the end with one question; `dropped` is
+   one line. In doubt, it belongs. A few cases still stop and ask, and no issue is created without an answer.
+   **At the first finding, read *Findings during the run* in `references/execution-flow.md`**: the conditions
+   and the cases that ask are there. The restate-before-acting block and the generic off-script guard are
+   `verify-before-claiming`.
 5. **Run only discovered commands** — validations come from the repo's own manifests/docs; never
    invent commands, never run migrations/deploys/destructive steps without an explicit ask. When
    discovery finds no command, report the gap instead of inventing one (`verify-before-claiming`).
@@ -86,7 +89,7 @@ it can discover there (tests/lint/build/typecheck).
    params, DB tables and columns, enum values, event and topic names, config keys and log field keys
    are English even when the issue, the commits and the comments are not. Names come from the item's
    Glossary; a domain term with no faithful translation is kept only when that Glossary lists it. An
-   unlisted term is a stop-and-ask under rail 4, never an improvised translation (`code-locale`).
+   unlisted term always stops and asks, never an improvised translation (`code-locale`).
    A comment posted on the issue is prose: it follows the language the item is written in, never the
    language of the conversation.
 9. **The project's rite wins** — at every stage the card advances, discover and follow the target
@@ -189,7 +192,8 @@ it can discover there (tests/lint/build/typecheck).
    11 are dispatched slice by slice. **Before the first dispatch, read `references/execution-flow.md`
    (*Dispatch by tier*) and load `agent-delegation`.** State model and effort in each call, check each
    slice before accepting it, and count rejections per slice: the second one, from any check, sends
-   the slice one tier up, to a new agent. Without a binding, the steps run here. What goes into
+   the slice one tier up, to a new agent. What an agent found outside its slice gets its destination here
+   (rail 4). Without a binding, the steps run here. What goes into
    commits, the board, the issue and the PR is decided and worded only in this loop. With a binding,
    the **commands** leave it as a command batch, one `light` agent per batch: the validations after
    the last slice (step 11), and the closing commands (steps 13 and 14). One call with a short
@@ -204,30 +208,36 @@ it can discover there (tests/lint/build/typecheck).
     the default until they say so.
 11. **Validate** — confirm the check level against the real diff, raising it when the diff reached more
     than planned, then run the checks it calls for (`references/validation-matrix.md`) and the adversarial
-    review at the depth of the level (`bug-hunter`). After a fix, check again only what the fix touched.
+    review at the depth of the level (`bug-hunter`). What they find follows rail 4. After a fix, check again
+    only what the fix touched.
     No level ends without one complete run of the suite on the final version, in the pull request
     pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
     exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
     is running one of its own discovered commands — never invent one where none exists.
 12. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
-    and gate on the rest: unmet or manual-only criteria stop the run for a decision before any PR
-    is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
+    and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
+    back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
+    for a decision before any PR is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
     of the sweep, not a separate afterthought. On the last open part of a set, the parent's criteria are
     swept too, in the same gate (*The last part* in `references/split-sets.md`).
 13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, and a second closing line for
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
-    out, the simulation's measured counts when the item shipped a runtime artifact, and a **Known gaps** section when the sweep left anything unticked.
+    out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
+    run** section when a finding was solved here, and a **Known gaps** section when the sweep left anything
+    unticked or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
 14. **Sync & report** — move the card to the review column (`--to review`), and the parent's too when the PR
     closes it; for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
-    links to the PR(s); when a batch did it, read the PR and the card once before reporting. Where
+    links to the PR(s), the criteria table and the same **Included during the run** list; when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     what changed, validation evidence, the check level, the checklist items applied and where the complete run
-    happened, the criteria table with every verdict, the column moves the script confirmed, deviations
-    (if any, pre-approved), next human step (review/merge). For a part, also where the set stands: the part
+    happened, the criteria table with every verdict, the column moves the script confirmed, the lists of
+    findings (included, unrelated, what depends on something outside the run) with the one question about the
+    unrelated ones, next human step (review/merge). Until the merge, what a review finds and belongs goes to
+    the same branch. For a part, also where the set stands: the part
     that comes next, or that the set is done. For dispatched slices, also the model each
     one used, the escalations and the tokens the harness reported, or that it reported none. A change
     left active on purpose is reported as pending, naming what closes it.

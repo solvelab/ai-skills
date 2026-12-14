@@ -123,7 +123,9 @@ REMINDER = (
     "GitHub Project -> /execute-backlog <n> -> branch and PR with Closes #n. "
     "Diagnosing, reading and answering are free — the rite starts when code is going to change. "
     "Plan mode is NOT a shortcut: an approved plan still becomes an issue before the first edit. "
-    "The user may waive this explicitly; without a waiver, ask before coding."
+    "The user may waive this explicitly; without a waiver, ask before coding. "
+    "A finding that belongs to an item already being executed, its review included, stays in that "
+    "item (execute-backlog); a request for another result is still a new item."
 )
 
 # Appended only where the workflow exists. Naming a gate that is not there would teach a step the

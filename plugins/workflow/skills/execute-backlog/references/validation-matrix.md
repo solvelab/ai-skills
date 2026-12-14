@@ -28,7 +28,8 @@ Rules:
   report; do not silently skip.
 - Never run: migrations, deploys, `docker compose up` against shared infra, or anything mutating
   external state — unless the user explicitly asks.
-- Failures: fix and re-run. Unfixable within scope → report the exact output and stop for
+- Failures: fix and re-run; one already present on the base branch follows *Findings during the run*
+  (`references/execution-flow.md`). Unfixable within scope → report the exact output and stop for
   direction; never present a red check as green.
 - Record each command + outcome (pass/fail/skipped-not-present) for the final evidence summary.
 
@@ -96,7 +97,8 @@ run: pipeline, result not read, the merge waits for it". It is never reported as
 
 Check again only what the fix touched: the check that failed, and the tests of the files it changed. The
 complete run comes after the last fix, so repeating the whole set at each one proves nothing more. A
-second adversarial review happens only when the fix changed behavior, and it reads the diff of the fix.
+second adversarial review happens only when the fix changed behavior, and it reads the diff of the fix. A fix
+made with the pull request open is a new final version: read the pipeline again, or repeat the run made here.
 
 ### A check left out is named
 

@@ -87,7 +87,8 @@ gh project item-edit --project-id PROJECT_ID --id ITEM_ID \
 - Secondary repo PRs: `Relates to <issue-url>` — `Closes` across repos does not auto-close and
   misleads reviewers.
 - Final issue comment: list every PR, validation summary, the acceptance-criteria verdict table
-  (`references/acceptance-tracking.md`), and any approved scope deviations.
+  (`references/acceptance-tracking.md`), and what was included during the run (*What is recorded* in
+  `references/execution-flow.md`).
 
 ## Finding the item's PRs
 

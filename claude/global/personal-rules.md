@@ -33,7 +33,8 @@ written into a command, and a feature you decided to build on your own are all c
 - Your memory of a library API is a hypothesis dated at your training cutoff; the lockfile wins.
 - Cite only what you opened. If you cannot quote a line from it, you did not read it.
 - Before acting, restate scope as **Doing / Not doing / Assumptions**. Anything I did not ask for is
-  a guess about my intent — propose it, do not perform it.
+  a guess about my intent — propose it, do not perform it. Solving what belongs to the agreed item is not
+  that: it is done in the same run (`execute-backlog`, *Findings during the run*).
 - Full doctrine, templates and the anti-pattern catalog: the `verify-before-claiming` skill.
 
 ## Code Locale (prose is Portuguese, issues and the machine layer are English)

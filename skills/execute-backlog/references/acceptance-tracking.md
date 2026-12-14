@@ -26,7 +26,7 @@ part closed, this run sweeps the parent's criteria too, with the same verdicts, 
 | Verdict | Action |
 |---|---|
 | Met — proven by a command, test, or artifact | tick, record evidence |
-| Not met — out of what was implemented | leave unticked, list in the gate below |
+| Not met — out of what was implemented | leave unticked, back to implementation: the gate below |
 | Unverifiable here — needs runtime, staging, human eyes, third party | leave unticked, report as `manual` with the exact steps to verify |
 
 Evidence is a test name, a command output line, a migration result, a diff path. "Looks right",
@@ -70,12 +70,27 @@ Same table in the PR body and in the final issue comment:
 
 ## Gate before the PR
 
-Any criterion not met or `manual` → stop, present the list, ask:
+First, nothing that belongs may be left out. Walk the findings of the run (*Findings during the run* in
+`references/execution-flow.md`): each one that belongs has its check proven, or the person set it apart
+or left it out. Those two go in **Known gaps**, even with every criterion ticked, and are not asked again.
+Then the criteria:
 
-- implement the remainder (loop back to implementation), or
+- **Not met, and this run can still solve it** → go back and implement it, without offering it as a gap. When
+  the solution is one of *The cases that still ask*, ask first; a refusal is a gap by the person's decision.
+- **Not met or `manual`, because it depends on something the run does not have** → a gap. Four reasons are
+  accepted: an environment, a person, a decision, or time passing.
+
+A criterion this run tried and could not solve needs a decision: say what was tried and what came out.
+
+With a gap that the person has not decided yet → stop, present the list with the reason of each one, and ask:
+
 - open the PR with the gap documented — a **Known gaps** section in the PR body listing each
-  unticked criterion and why, plus the same list as an issue comment, or
+  unticked criterion, why this run cannot solve it and how to verify it, plus the same list in the
+  issue comment, or
 - abort.
+
+"It takes longer", "it is in another file" and "it can be a follow-up" are not reasons. A gap does not
+become an issue by itself.
 
 Never open a PR that implies completeness it cannot prove. The primary PR carries `Closes #n`, so a
 human merge auto-closes the issue with those boxes still empty — the gap has to be visible before
