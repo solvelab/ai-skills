@@ -143,6 +143,10 @@ one line when the board deviates, with the count of each level and the command t
 could not be checked SHALL be said to be not checked, never in the standard. The check SHALL NOT stop the run, and a
 configuration with `board_standard: off` SHALL produce no line.
 
+When the check counts stalled cards or closed issues outside Done, the preview SHALL carry one line with the two counts
+and the command of the full list, whether or not the board is in the standard. With both at zero it SHALL say nothing.
+Cards that the check could not read SHALL be said to be not checked, with the reason.
+
 The body SHALL open with a summary of up to three lines, with no file path and no acronym, followed by
 what the person decides on: problem, goal, scope, what stays out and acceptance criteria. Technical
 material SHALL come after it in collapsible blocks, and acceptance criteria SHALL NOT be inside one.
@@ -273,6 +277,17 @@ Each section SHALL have one name per language, taken from a table in the templat
 
 - **WHEN** the configuration has `board_standard: off`
 - **THEN** the preview says nothing about the board standard
+
+#### Scenario: The board has stalled cards
+
+- **WHEN** the check counts five stalled cards and no closed issue outside Done, on a board that is in the standard
+- **THEN** the preview has one line with both counts and the command that shows the list
+- **AND** no card is moved, closed or commented on
+
+#### Scenario: No card to report
+
+- **WHEN** the check counts no stalled card and no closed issue outside Done
+- **THEN** the preview says nothing about the cards
 
 ### Requirement: Backlog execution skill
 
@@ -3420,7 +3435,8 @@ repository's CI runs as a blocking step, and SHALL declare what it does not cove
 
 The `backlog` skill SHALL ship the board standard as a data file: the Status columns in order, the fields with type
 and options, the views with layout, filter, order, grouping and visible fields, the automations that must be on, and
-the presence of a description and a README. It SHALL be the only description of the standard.
+the presence of a description and a README. It SHALL be the only description of the standard. The Delivered view of the
+standard SHALL show only the issues closed as completed, never one closed as not planned or as duplicate.
 
 The skill SHALL ship a script that compares the configured board, or a board given by owner and number, with
 that file. For each deviation the report SHALL say what was expected, what was found and what it causes, in one of two
@@ -3437,6 +3453,17 @@ standard SHALL carry the order of Delivered (by closing date, newest first, not 
 like that of any other view: a different order, or any grouping, is a *different* deviation that says where to click, and
 the order of Delivered SHALL NOT be on the "check by eye" list. The order of Delivered is marked in the standard as one the
 script never applies, because GitHub refuses the closing date when a view is created.
+
+The check SHALL also read the cards of the board, with filters and never the whole board, and report two lists: the open
+cards that have been in the in-progress or in the review column for more days than the standard file sets, the oldest first,
+with number, title, column and days; and the closed issues outside the done column, whatever the time. The days SHALL count
+from the last change of the Status value of the card on that board, and a card whose date does not come SHALL be listed with
+the time unknown. The two counts SHALL be on the line right after the first one of the report. Neither list is a deviation:
+the exit status and the level of the board do not change. Column names changed in the configuration SHALL be respected.
+
+Cards that cannot be read, a filter that GitHub did not understand, or a board without one of the columns the reading needs,
+SHALL be reported as cards not checked, with the reason, never as zero, and the rest of the report SHALL still be shown. More cards than the report reads SHALL be said as such. The
+check SHALL NOT move, close or comment on a card, and `board_standard: off` SHALL turn this reading off too.
 
 The exit status SHALL separate in the standard, out of the standard and not checked. A missing configuration, a board
 that cannot be read and an answer cut by pagination SHALL be reported as not checked, with the reason. The check SHALL
@@ -3487,6 +3514,37 @@ write nothing to GitHub, and the self-test of the script SHALL run in CI without
 - **WHEN** the Delivered view is grouped by Status or by any field
 - **THEN** the report lists it as *different*, with the grouping found and where to click
 
+#### Scenario: A card stopped in a column
+
+- **WHEN** one open card has been in the in-progress column for 8 days and another for 6 days, with the limit at 7
+- **THEN** the first is listed with its number, title, column and days, and the second is not
+- **AND** a board that was in the standard is still reported as in the standard, with the same exit status
+
+#### Scenario: The date of a card does not come
+
+- **WHEN** GitHub returns an open card in the review column without the date of its Status value
+- **THEN** the card is listed with the time unknown
+
+#### Scenario: A closed issue outside Done
+
+- **WHEN** an issue was closed today and its card is still in the in-progress column
+- **THEN** it is in the list of closed issues outside Done, and not in the list of stalled cards
+
+#### Scenario: The cards cannot be read
+
+- **WHEN** GitHub returns the board and does not return its cards
+- **THEN** the report says the cards were not checked and why, and still compares the board with the standard
+
+#### Scenario: More cards than the report reads
+
+- **WHEN** a filter answers more cards than the report reads
+- **THEN** the report says how many were read and how many there are, never as a complete list
+
+#### Scenario: Delivered does not list what was cancelled
+
+- **WHEN** the Delivered view of a board shows every card in Done, with no condition on how the issue was closed
+- **THEN** the report lists it as *different*, with the filter expected and the one found
+
 ### Requirement: A board can be brought to the standard
 
 The script that checks a board SHALL also apply the board standard to one board, from the deviations the check found and
@@ -3498,7 +3556,9 @@ Before the first write it SHALL save a copy of the configuration of the board an
 repository, and report where. When the copy cannot be saved or the cards cannot be read, nothing SHALL be written.
 
 The script SHALL NOT delete a view, a field, a column or a card, and SHALL NOT change the options of a field that exists.
-A view that still has the original configuration of GitHub MAY be adjusted into a standard one; any other view SHALL be kept
+A view that still has the original configuration of GitHub MAY be adjusted into a standard one. A view that is still as a
+previous standard left it, described as data in the standard file, SHALL be corrected in place, writing only what the standard
+changed, so that its order, its fields and what the API does not show stay as they are. Any other view SHALL be kept
 as it is, and the standard one created beside it. A view outside the standard SHALL be reported as one that can be deleted
 by hand. A view that shows the right cards and differs only in order, grouping or visible fields SHALL go to the list for
 the screen. Running it again SHALL NOT add another copy of a view it already created. A missing field SHALL be
@@ -3551,6 +3611,17 @@ The skill SHALL offer the correction when the board is out of the standard and S
 
 - **WHEN** the board has a field with the name of a standard one and another type
 - **THEN** the field is not changed, and the report says what has to be decided by hand
+
+#### Scenario: Delivered as the previous standard left it
+
+- **WHEN** the standard is applied to a board whose Delivered view has the filter, the layout, the fields and the order of the
+  previous standard
+- **THEN** only the filter of that view changes, its order stays, and no second Delivered is created
+
+#### Scenario: A Delivered the person changed
+
+- **WHEN** the Delivered view has another filter, or the previous filter with an order or a grouping the person chose
+- **THEN** that view stays as it is
 
 ### Requirement: A split set is executed part by part
 
