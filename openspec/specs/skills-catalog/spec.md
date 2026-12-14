@@ -114,8 +114,10 @@ warning in the preview and SHALL NOT fail the creation.
 
 A dependency on another issue that prevents the work from starting SHALL be a native *blocked by* link.
 A related issue and one already delivered SHALL NOT be linked as blockers. The *Dependencies* section
-SHALL keep only what is not an issue. An idea split into three or more issues SHALL get a parent issue
-with the parts as sub-issues, and an idea split into two SHALL only use the dependency link.
+SHALL keep only what is not an issue. A new idea split into three or more issues SHALL get a parent issue
+with the parts as sub-issues, and a new idea split into two SHALL only use the dependency link. An issue that
+already exists and is split SHALL be the parent of its parts, even of two. It SHALL NOT be created again and
+its text SHALL NOT be changed by the split.
 
 Before drafting, the skill SHALL list the results the idea asks for, each in a sentence a person could check,
 and decide how many items the idea becomes. One item SHALL be one result that fits in one pull request per
@@ -222,6 +224,17 @@ Each section SHALL have one name per language, taken from a table in the templat
 - **WHEN** an idea becomes three or more issues
 - **THEN** a parent issue is created first and each part is its sub-issue
 - **AND** each issue has exactly one card on the board
+
+#### Scenario: An existing issue split into two is the parent
+
+- **WHEN** the person asks to split an issue that already exists and it becomes two parts
+- **THEN** the preview shows that issue as the parent of both, and only the parts are created
+- **AND** the text of that issue stays as it was
+
+#### Scenario: A new idea that becomes two items has no parent
+
+- **WHEN** an idea with no issue of its own becomes two items
+- **THEN** neither has a parent, and one is linked as blocked by the other only when it waits for it
 
 #### Scenario: An account without issue types
 
