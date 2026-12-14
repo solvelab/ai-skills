@@ -253,8 +253,9 @@ artifacts:
       API name or version probed against the installed version with the command
       and a fragment of its raw output recorded; anything unprobeable written
       down as an open question instead of stated as fact; and a scope check that
-      adjacent improvements were listed as follow-ups rather than performed. The
-      position is part of the gate — `scripts/validate-rite.sh` requires this to
+      what belongs to the proposal was done here and only unrelated findings were
+      listed as follow-ups. The position is part of the gate —
+      `scripts/validate-rite.sh` requires this to
       be the first `## ` group, the mirror of the last-group constraint on
       Validation & Closure. Evidence is a command plus its output, never a
       conclusion: a row a reviewer can re-run in two seconds is the only kind

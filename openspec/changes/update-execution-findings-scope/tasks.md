@@ -34,19 +34,24 @@
 
       Lacuna: nenhuma execução real rodou ainda com a regra nova. As duas simulações da issue esperam a aprovação do custo, e o grupo 3
       fica aberto até lá.
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
-      along the way are listed here as follow-ups, not performed
+- [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
+      Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
+
+      Acompanhamento, sem relação com esta change: `scripts/validate-rite-evidence.py` aceita E.3, E.4 e S.3 marcados só com o texto do
+      modelo, sem nada escrito pela pessoa. Já era assim antes: o texto do modelo passa do limite de 120 caracteres ou traz "nothing".
 
 ## 2. Destino dos achados
 
-- [ ] 2.1 `execute-backlog/references/execution-flow.md`: os três destinos, os casos que perguntam e o registro, no lugar do protocolo de
+- [x] 2.1 `execute-backlog/references/execution-flow.md`: os três destinos, os casos que perguntam e o registro, no lugar do protocolo de
       mudança de escopo; o que o agente de uma fatia devolve
-- [ ] 2.2 `execute-backlog/references/acceptance-tracking.md`: conferência antes do pull request e quais lacunas são aceitas
-- [ ] 2.3 `execute-backlog/references/split-sets.md`: seguir com um achado separado na mesma sessão
-- [ ] 2.4 `execute-backlog/SKILL.md`: regra 4 e passos 9, 11, 12, 13 e 14
-- [ ] 2.5 `verify-before-claiming/SKILL.md`, item E.4 do schema `skills-rite` e uma linha nas regras globais
-- [ ] 2.6 Busca no repositório por texto que contradiga a regra nova
-- [ ] 2.7 Versões das duas skills e cópias geradas
+- [x] 2.2 `execute-backlog/references/acceptance-tracking.md`: conferência antes do pull request e quais lacunas são aceitas
+- [x] 2.3 `execute-backlog/references/split-sets.md`: seguir com um achado separado na mesma sessão
+- [x] 2.4 `execute-backlog/SKILL.md`: regra 4 e passos 9, 11, 12, 13 e 14
+- [x] 2.5 `verify-before-claiming/SKILL.md`, item E.4 do schema `skills-rite` e uma linha nas regras globais
+- [x] 2.6 Busca no repositório por texto que contradiga a regra nova
+- [x] 2.7 Os três textos que a busca achou: a frase de escopo em `claude/global/hooks/verify-rite.py`, a exceção em
+      `claude/global/hooks/backlog-rite.py` e o comentário final em `execute-backlog/references/board-sync.md`
+- [x] 2.8 Versões das duas skills e cópias geradas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 

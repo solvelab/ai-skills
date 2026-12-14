@@ -18,8 +18,8 @@
       probed against the installed version; the command and a fragment of its output are recorded
 - [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does only what the proposal asked. Adjacent improvements noticed
-      along the way are listed here as follow-ups, not performed
+- [ ] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
+      Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
 ## 2. <!-- Task Group Name -->
 

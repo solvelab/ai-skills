@@ -108,7 +108,7 @@ REMINDER = (
     "If the fact is not found, say so and list the commands you ran and the rungs you could not "
     "reach — never substitute a plausible answer. "
     "Your memory of a library API is a hypothesis dated at your cutoff; the lockfile wins. "
-    "Scope: do only what was asked; adjacent improvements are proposed, not performed."
+    "Scope: do what was asked and what belongs to it; unrelated improvements are proposed, not performed."
 )
 
 

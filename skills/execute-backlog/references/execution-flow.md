@@ -66,11 +66,12 @@ stop and ask, never commit, stash or discard them.
 **The agent receives** its slice of the plan, the acceptance criteria it serves, the files, the
 Glossary, the validation commands, and what is off limits to a slice: commits; the board, the issue, the PR and
 any other outward-facing write; migrations, deploys and destructive steps; git commands that discard
-work (`stash`, `reset`, `checkout --`, `restore`, `clean`); other slices' files; and any deviation
-from the plan, which it returns instead of making.
+work (`stash`, `reset`, `checkout --`, `restore`, `clean`); other slices' files; and anything the plan
+does not cover, which it returns instead of doing.
 
-**The agent returns** what changed per file, the raw output of the validations, and what it could not
-do. A deviation it returns goes through the *Scope-change protocol*, not up a tier.
+**The agent returns** what changed per file, the raw output of the validations, what it could not
+do, and what it found outside its slice, with no destination: the calling loop gives it one (*Findings
+during the run*). A finding is not a rejection and does not go up a tier.
 
 **The calling loop checks** by reading the diff and running the slice's validations, without
 re-reading the tree. The agent's account is a claim, not evidence (`verify-before-claiming`).
@@ -100,15 +101,74 @@ With `light` unbound, both run in the calling loop and the plan says so. Merging
 skill never merges. A batch that stops halfway returns what already ran, and the calling loop continues
 from there. It never sends the same batch again, because a pull request or a comment would be duplicated.
 
-## Scope-change protocol
+## Findings during the run
 
-Deviation discovered mid-implementation (hidden dependency, wrong assumption in the item):
+A **finding** is anything the run meets that the approved plan does not cover: a hidden dependency, a
+defect, a text that now says the opposite of the change. It gets one destination when it appears, with one
+sentence of reason, from the approval of the plan until the merge and whoever found it: this loop, a slice,
+a validation, the adversarial review or the review of the pull request. What the analysis finds before the
+plan goes into the plan itself.
 
-1. Stop at a safe point (no half-applied refactors).
-2. Present: what was found, why the planned path is wrong/insufficient, proposed scope change,
-   impact on acceptance criteria.
-3. On approval: comment on the issue documenting the approved change, then continue.
-4. On rejection: revert uncommitted deviation work, continue inside original scope or abort.
+Test in this order; the first that holds decides:
+
+| Destination | When | What happens |
+|---|---|---|
+| `dropped` | no concrete effect can be described | one line in the report, no issue |
+| `belongs` | the goal is not really reached without it; **or** this change caused it, exposed it or left something else contradicting it; **or** it is the same defect in another place of the same flow | done now, in this issue and this branch, without stopping to ask |
+| `unrelated` | it would exist without this issue, and the goal is reached without it | not touched; one list at the end |
+
+**In doubt between `belongs` and `unrelated`, it belongs.** An old defect that this change exposed belongs,
+although it would exist without it. The calling loop decides the destination, never an agent.
+
+The issue itself proved wrong, its goal or a criterion that cannot hold as written, is not a finding: stop and
+report it (`verify-before-claiming`, *Off-script guard*).
+
+### A finding that belongs
+
+1. It enters the plan as one more step, with its own acceptance check: the test, command or reading that
+   proves it is solved. With a binding, it is a slice like the others.
+2. In a repo with a spec rite, when it goes beyond what the change registers, update the change and validate
+   it strict again **before** the code. A written waiver that no longer holds is raised first
+   (`references/spec-rite.md`).
+3. It follows the check level of the item. When it reaches further than the plan, the level goes up
+   (`references/validation-matrix.md`).
+4. Solve the cause for every caller, not only the place where it showed (`lean-code`), and go on.
+
+### The cases that still ask
+
+A finding that belongs stops the run only when solving it:
+
+- contradicts what the issue says is out of scope;
+- changes a public contract or stored data that the plan did not mention;
+- adds a dependency;
+- cannot be undone;
+- would at least double the work of the plan, **counted together with what was already included**.
+
+Leave no half-applied refactor, go on with what does not depend on the answer, then ask everything pending in
+one question: what was found, why it belongs, which case it is, and a recommendation. The answers:
+
+- **Include it** → it follows the steps above.
+- **Set it apart** → it becomes an item of its own: *A finding set apart* in `references/split-sets.md`. The
+  person may also ask this for a finding that needed no question.
+- **Leave it out** → revert only the uncommitted work done for it, and write the decision in the pull request.
+
+### What is recorded
+
+- **Pull request**: an **Included during the run** section, one line per finding: what was found, which
+  condition makes it belong, where it was solved.
+- **Issue**: the same list, with the answers given to the cases that ask, inside the one comment that links
+  the pull request. The text of the issue is not rewritten.
+- **Final report**: three short lists: included; unrelated, each with its effect and where it is; and what
+  depends on something outside the run. An empty list is not shown. What was dropped is one line.
+- **Unrelated findings** are shown once, at the end, with one question for the whole list: which of them
+  become items. Nothing is created without the answer, and what is chosen goes through the `backlog` skill,
+  with its preview and approval.
+
+### Until the merge
+
+What a review or a check finds after the pull request is open follows the same table, and what belongs goes
+to the same branch. Check what the fix touched, then update the pull request body and that same comment
+instead of posting another.
 
 ## Per-stage rite discovery (respect the project's own process)
 

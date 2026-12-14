@@ -151,6 +151,22 @@ One line at the end of the run of any part:
 - **None free after this one** → what the others wait for.
 - **This was the last** → the set is done once the pull request is merged, or what keeps the parent open.
 
+## A finding set apart
+
+A finding that belongs (*Findings during the run* in `references/execution-flow.md`) and that the person
+prefers to separate becomes an item of its own, through the `backlog` skill, with its preview and its approval:
+
+- **The issue being executed is a part of a set** → the new item is another part of the same parent. This part
+  is then not the last one, and the parent stays open: with the pull request already open, take the parent's
+  closing line out of its body.
+- **It stands alone** → the new item stands beside it and names it in its context. The issue does not become
+  a parent: its text was not split, and its own criteria are checked in this run. A criterion that depends on
+  what was set apart is a gap by the person's decision, and the pull request names the new item beside it.
+
+Once the pull request of this run is open, offer to execute the new item **in this same session**. It starts
+at step 1, as any issue. When it needs the code of that pull request, it takes the blocker link, and the
+offer says that it starts after the merge.
+
 ## An item that proved too large
 
 Found in the re-analysis (step 5), before the spec change and the plan. The signals are those of

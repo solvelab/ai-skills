@@ -31,8 +31,13 @@ Nenhuma.
 
 ## Impact
 
-- Skill `execute-backlog`: `SKILL.md`, `references/execution-flow.md`, `references/acceptance-tracking.md`, `references/split-sets.md`.
+- Skill `execute-backlog`: `SKILL.md`, `references/execution-flow.md`, `references/acceptance-tracking.md`, `references/split-sets.md`,
+  `references/board-sync.md`.
 - Skill `verify-before-claiming`: `SKILL.md`.
 - `openspec/schemas/skills-rite/schema.yaml` e `templates/tasks.md`, item E.4.
 - `claude/global/personal-rules.md`, uma linha em *Grounding*.
+- Três arquivos que a #361 não listava e que contradiriam a regra nova. Muda uma frase em cada um, e quando os hooks disparam não muda:
+  - `claude/global/hooks/verify-rite.py`: o lembrete manda fazer só o que foi pedido;
+  - `claude/global/hooks/backlog-rite.py`: o lembrete manda todo pedido de código virar item novo, até a correção de uma revisão em andamento;
+  - `skills/execute-backlog/references/board-sync.md`: descreve o comentário final pela regra antiga.
 - As cópias geradas das duas skills. Nenhuma skill entra, sai ou muda de nome.

@@ -14,7 +14,7 @@ description: >-
   for the plan-approval gate of a backlog item (that is execute-backlog).
 metadata:
   author: solvelab
-  version: 1.2.0
+  version: 1.3.0
   category: process
 license: MIT
 compatibility: >-
@@ -178,6 +178,10 @@ Delivering work nobody asked for is the same defect: an unverified claim about i
   claim about what the user wanted, and gets the same treatment as an unverified API.
 - **Drive-by fixes are off-script even when they are correct.** Unrelated defects found during the
   work are reported, not fixed, unless the user says otherwise.
+- **What belongs to the agreed item is not off-script.** Finishing what its goal needs, or correcting what
+  your own change broke or left contradicting it, is part of what was agreed: do it and say so. In a backlog
+  item, what belongs, what does not and which cases still ask is `execute-backlog`
+  (`skills/execute-backlog/references/execution-flow.md`, *Findings during the run*).
 - **Deliverable shape is part of the scope.** Asked for an analysis, do not deliver code. Asked
   about one file, do not touch five. Delivering more than was asked buries the answer.
 - **When implementation proves the scope wrong**, stop at a safe point — never a half-applied
@@ -206,7 +210,7 @@ When a guess ships and someone catches it, add the row **and** the incident that
 - `bug-hunter` — the adversarial rite that runs *after* a change; this skill runs before it, because
   a test written against a guessed contract passes for the wrong reason.
 - `documentation` — the same read-first discipline applied to what goes on a page.
-- `execute-backlog` — the backlog-rite bookkeeping for an approved scope deviation.
+- `execute-backlog` — what belongs to an item under execution, and the bookkeeping of what was included.
 - `backlog` — the GitHub-metadata instance of *No invention*.
 - `agent-delegation` — where a delegated researcher's output contract is required to point at this
   skill's ladder and not-found report instead of reproducing them, so a subagent's answer arrives
