@@ -13,7 +13,7 @@ description: >-
   fivem-lua), or general .NET services.
 metadata:
   author: solvelab
-  version: 1.5.1
+  version: 1.6.0
   category: assettoserver
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -63,7 +63,14 @@ Encode this in the build, don't rely on discipline:
   plugins (`SamplePlugin.csproj`) hardcode `net9.0`; this rule is stricter on purpose. In the
   publish script detect the real one:
   `awk -F'[><]' '/<TargetFramework>/{print $3; exit}' "$ASSETTOSERVER_SOURCE_DIR/AssettoServer/AssettoServer.csproj"`,
-  then pass `-p:TargetFramework="$target_framework"` to `dotnet publish`.
+  then pass `-p:TargetFramework="$target_framework"` to an explicit `dotnet restore` and to
+  `dotnet publish --no-restore`. Passing it to `dotnet publish` alone fails at the implicit restore
+  whenever the csproj fallback differs from the detected TFM (`error NU1201: Project AssettoServer is
+  not compatible with net9.0 ... supports: net11.0`; measured on SDK 9.0.321 and 11.0.101). The
+  fallback and the detected value coincide at `v0.0.55-pre25`, which is why the single call seemed to
+  work. The checkout must keep its history: a `--depth 1` clone stops the host build with
+  `Shallow clone lacks the objects required to calculate version height` (Nerdbank.GitVersioning), so
+  `git fetch --unshallow` after cloning a tag.
 - Add an MSBuild guard target that hard-errors before Restore/Build/Publish when the upstream
   checkout is missing:
 
@@ -196,6 +203,40 @@ author hits:
 - `CSPServerScriptProvider` gained a constructor parameter and `OnExtraOptionsSending`; the three
   `AddScript` overloads and `AddScriptFile` kept their signatures.
 - `ACModuleBase` did not change.
+
+## Checked against the newest tag: v0.0.55-pre49 (2026-12-14)
+
+The reference above stays `v0.0.55-pre25`, the tag the DriveZone image runs. Publish for
+the TFM of the host you deploy to: a `net11.0` plugin on that `net9.0` image was not tried. The example of this skill was also built
+against upstream's newest tag, `v0.0.55-pre49` (commit `563a17ff`, 130 commits after `pre25`), in
+`mcr.microsoft.com/dotnet/sdk:11.0` (SDK 11.0.101), with `pre25` in `sdk:9.0` (9.0.321) as the control.
+The plugin used every API this skill teaches: module, YAML configuration, command with and without
+`[RequireAdmin]`, hosted service, `ChatMessage` with `SendPacket` and `BroadcastPacket(message,
+sender)`, `FirstUpdateSent`, `CSPServerScriptProvider.AddScript(string, ...)`,
+`RegisterOnlineEvent<T>` and `System.Threading.Lock`.
+
+- **Compiles and publishes on both tags**: the three-file publish triple, no host assembly copied,
+  `"tfm": "net9.0"` at `pre25` and `"net11.0"` at `pre49`. Nothing the skill teaches stopped compiling.
+- **TFM and SDK moved**: upstream `AssettoServer.csproj` targets `net11.0`, `global.json` pins SDK
+  `11.0.0` with `allowPrerelease`, the host references come from `Directory.Packages.props`
+  (`Autofac 9.3.4`, `Serilog 4.4.0`, `Qmmands 5.0.2`, `YamlDotNet 18.1.0`; `pre25` had `Autofac 8.2.0`,
+  `Serilog 4.2.0`). The published DLL references `System.Runtime 11.0.0.0`, `Autofac 9.3.4.0` and
+  `YamlDotNet 18.0.0.0`; `Qmmands 5.0.2.0` is the same. The host build lands in
+  `bin/Release/net11.0/linux-x64` and the plugin publish gains a `runtimes/` folder.
+- **One failure, not caused by the tag**: the publish step of the two-contract rule, fixed above.
+- **Command runtime**: a real `Qmmands.CommandService` with a `BaseCommandContext` fake ran
+  `dzping` (reply `pong`), `dzbroadcast` refused for a non-admin and accepted for an admin, identically
+  at both tags.
+- **Host load**: each tag's own host binary with the published plugin enabled logged
+  `Loaded plugin ProbePlugin` and then stopped on `No data.acd found for abarth500` (no game content).
+- **Read from the diff, not run**: `AddScript(Stream, ...)` gained `leaveOpen = false` and now
+  disposes the stream (the string overload, the one taught here, is unchanged);
+  `IAssettoServerAutostart` was removed; `plugin_<snake_case>_cfg.yml` naming moved from Newtonsoft's
+  `SnakeCaseNamingStrategy` to `JsonNamingPolicy.SnakeCaseLower`, equivalence for names with
+  acronyms not measured.
+- **Not probed**: a chat command executed in game; the container resolving the hosted service in the
+  real host (the server stops on content first); the unit-test and Cecil bug-hunter projects; any
+  runtime identifier other than `linux-x64`.
 
 ## Calling an external backend from inside the runtime
 
