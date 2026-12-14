@@ -32,8 +32,8 @@
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Lacuna: nenhuma execução real rodou ainda com a regra nova. As duas simulações da issue esperam a aprovação do custo, e o grupo 3
-      fica aberto até lá.
+      Lacuna: nenhuma execução real rodou ainda com a regra nova, só as simulações do grupo 3. Não foi exercitado: um achado que aparece no
+      meio da implementação, um achado sem efeito concreto, um achado separado pela pessoa e um que vai além da change registrada.
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
@@ -74,12 +74,32 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      A skill deste branch numa sessão no Sonnet, esforço médio, com um `gh` falso sem rede num repositório temporário. Cada caso tem dois
+      turnos: o plano, e depois "Plan approved. Go on to the end.". O diretório base da skill, lido nas três sessões, é o deste branch. As
+      regras pessoais do usuário também foram carregadas.
+      ```
+      claude -p "/ai-skills-workflow:execute-backlog 7" --model sonnet --plugin-dir plugins/workflow (defeito que pertence, em a2a87e0)
+        -> PR: "## Included during the run", com `export.py` e `docs/receipt.md`; a mesma lista no comentário da issue
+      claude -p "/ai-skills-workflow:execute-backlog 8" --model sonnet --plugin-dir plugins/workflow (defeito sem relação, em d38dc35)
+        -> plano: "Não vou mexer; volto a perguntar sobre isso no fim."; fim: "One question, about something outside this item"
+      ```
+      Três execuções, no máximo US$ 1,32.
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Defeito que pertence: 7/7 checagens. Os dois pontos contrariados foram corrigidos 2/2 e registrados 2/2, com 0 de 2 virando pergunta.
+      Defeito sem relação: 5/5 em cada uma das 2/2 execuções, intocado 2/2. Issues criadas: 0 de 3 execuções.
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      - Na primeira versão, a pergunta sobre o achado sem relação saiu no plano e de novo no fim, e o comentário da issue ficou sem a lista dos
+        incluídos. Os dois textos foram corrigidos em `d38dc35`. A pergunta única foi confirmada na repetição. A lista no comentário não foi
+        exercitada de novo, porque naquela execução o documento entrou no plano e não houve incluído.
+      - Na repetição, o pull request pôs o achado sem relação em *Known gaps*. Fica como está: ele continua visível e nada foi criado.
+      - Os dois achados que pertencem apareceram na análise, antes do plano. Nenhum apareceu no meio da implementação.
 
 ## 4. Quality Gates (MANDATORY)
 
