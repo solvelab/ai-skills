@@ -13,8 +13,9 @@ que os bloqueios abertos visíveis. Três tinham bloqueio aberto oculto, e numa 
 
 - **D1 — A conta é a mesma de `split-sets.md`:** abertos no resumo menos abertos que foram lidos. `hidden_blockers` acima de zero é aviso.
   Cobre de uma vez o bloqueio invisível e o aberto além dos 50 primeiros.
-- **D2 — Com o resumo na resposta, só ele decide.** Um bloqueio fechado que não aparece não impede nada e não é dito. Sem o resumo na
-  resposta, vale a comparação de hoje, do total com o que foi lido.
+- **D2 — Só o resumo decide.** Um bloqueio fechado que não aparece não impede nada e não é dito. A comparação antiga, do total com o que foi
+  lido, sai: o total nunca conta o que a conta não vê. No esquema do GitHub o resumo não pode vir nulo, e uma resposta sem ele é dita como
+  não lida por inteiro.
 - **D3 — O passo 2 troca `gh issue view` por uma consulta GraphQL.** O `gh issue view` não devolve o resumo de dependências. A consulta traz
   também o pai e o número de partes, e continua sendo um comando só.
 - **D4 — Bloqueio aberto oculto para e pergunta, como um visível.** Antes, "lido em parte" deixava a execução seguir.
