@@ -179,8 +179,8 @@ out with a new commit that reverts it. Both go in **Known gaps**.
 
 What a review or a check finds after the pull request is open follows the same table, and what belongs goes
 to the same branch. Check what the fix touched and the complete run (*After a fix* in
-`references/validation-matrix.md`), then update the pull request body and that same comment instead of
-posting another.
+`references/validation-matrix.md`), then update the pull request body and that same comment, the
+**Included during the run** list in both, instead of posting another.
 
 ## Per-stage rite discovery (respect the project's own process)
 
