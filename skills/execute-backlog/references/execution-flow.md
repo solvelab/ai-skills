@@ -28,7 +28,7 @@ the written waiver and its reason (omit the whole line in a repo with no spec ri
 **Slices**: only with a binding (*Dispatch by tier*) — | Slice | Tier | Model | Effort | Reason |
 **Tests**: what will be added/updated, framework, where
 **Check level**: `local` / `area` / `full` — the reason; the commands that run; the adversarial review, with
-its checklist items by name (`bug-hunter`, *Depth by check level*); what is left out, each with its reason; where the complete run happens (`references/validation-matrix.md`, *Check level*)
+its checklist items by title (`bug-hunter`, *Depth by check level*); what is left out, each with its reason; where the complete run happens (`references/validation-matrix.md`, *Check level*)
 **Risks**: item risks + anything new found in re-analysis
 **Out of scope (respected)**: restate the issue's exclusions
 ```
@@ -179,8 +179,8 @@ out with a new commit that reverts it. Both go in **Known gaps**.
 
 What a review or a check finds after the pull request is open follows the same table, and what belongs goes
 to the same branch. Check what the fix touched and the complete run (*After a fix* in
-`references/validation-matrix.md`), then update the pull request body and that same comment instead of
-posting another.
+`references/validation-matrix.md`), then update the pull request body and that same comment, the
+**Included during the run** list in both, instead of posting another.
 
 ## Per-stage rite discovery (respect the project's own process)
 

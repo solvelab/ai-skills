@@ -40,7 +40,7 @@ contract is `full`, and three hundred isolated lines can be `local`.
 
 | Level | The change | Tests | Adversarial review |
 |---|---|---|---|
-| `local` | isolated: every direct user of it was found and read, the effect ends there, and no shared piece is touched | of the changed files and of whatever uses them directly | in the conversation, only the checklist items that fit, each one named; no review agent |
+| `local` | isolated: every direct user of it was found and read, the effect ends there, and no shared piece is touched | of the changed files and of whatever uses them directly | in the conversation, only the checklist items that fit, each one named by its title; no review agent |
 | `area` | behavior changed inside one module, and the effect goes past the direct users or through several files of it | of the module and of whatever depends on it | one, limited to the diff and to the lines of attack that fit |
 | `full` | a shared or sensitive piece | every discovered validation | complete |
 
@@ -103,5 +103,5 @@ made with the pull request open is a new final version: read the pipeline again,
 ### A check left out is named
 
 The plan, the report and the pull request list each check left out by name, with the reason, and the
-checklist items the adversarial review applied with what each one found. "Reviewed here" names nothing. Left out is
+checklist items the adversarial review applied, each by its title in `bug-hunter` (*Depth by check level*), with what each one found. "Reviewed here" names nothing. Left out is
 not passed, and not "skipped, not present" either.
