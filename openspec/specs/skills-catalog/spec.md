@@ -323,11 +323,14 @@ say where it ran, and a pipeline result that was not read SHALL be reported as n
 what the fix touched SHALL be checked again before that run, and a second adversarial review SHALL happen
 only when the fix changed behaviour.
 
-Before moving the card to the ready column, the skill SHALL read the native blockers of the issue. With an
-open blocker it SHALL stop, name each one and ask, before any plan is presented. The transition script
-SHALL list the open blockers when the target is the ready or the in-progress column. The list is a warning:
-it SHALL NOT refuse the move or change the exit status, and blockers that could not be read SHALL be
-reported as not read, never as absent.
+Before moving the card to the ready column, the skill SHALL read the native blockers of the issue and the
+count of open blockers in its dependency summary. With an open blocker it SHALL stop, name each one and ask,
+before any plan is presented. An open blocker that the summary counts and the list does not show SHALL be
+reported as not read, and SHALL stop the run with the same question. The transition script SHALL list the open
+blockers when the target is the ready or the in-progress column, and SHALL say that they were not fully read
+when the summary counts more open blockers than the list shows. The list is a warning: it SHALL NOT refuse the
+move or change the exit status, and blockers that could not be read SHALL be reported as not read, never as
+absent. A closed blocker SHALL NOT be reported, visible or not.
 
 #### Scenario: Plan approval gates implementation
 
@@ -432,6 +435,21 @@ reported as not read, never as absent.
 
 - **WHEN** the script moves to the ready or the in-progress column a card whose issue has one open and one closed blocker
 - **THEN** the card is moved, the open blocker is listed and the closed one is not
+
+#### Scenario: An open blocker the account cannot see stops the run
+
+- **WHEN** the list of blockers is empty or shows only closed ones, and the dependency summary counts one open blocker
+- **THEN** the skill says that one open blocker was not read and asks how to proceed, with the card still in its column
+
+#### Scenario: The script warns about a blocker the account cannot see
+
+- **WHEN** the script moves to the ready or the in-progress column a card whose issue has one open blocker that is not visible
+- **THEN** the card is moved with the same exit status, and the output says the blockers were not fully read
+
+#### Scenario: A hidden closed blocker is not reported
+
+- **WHEN** every blocker of the issue is closed and one of them is not visible
+- **THEN** neither the skill nor the script reports a blocker
 
 #### Scenario: Blockers that cannot be read do not stop the move
 
