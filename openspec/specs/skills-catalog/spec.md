@@ -899,6 +899,14 @@ Where a shape rule accepts a box on a proxy — a length threshold standing in f
 self-test SHALL carry an explicit case for it whose expected result is silence, so that the escape
 is measured on every run rather than remembered.
 
+A gap box (E.3, E.4 or S.3) SHALL be judged by what was written beyond the sentence of the task template, never by the sentence itself:
+the sentence already carries a negative word or exceeds the length threshold, so a box ticked with only that sentence answers nothing and
+SHALL be refused. The sentence SHALL be read from the schema's task template when the gate runs, not copied into the script, so that rewording
+the template moves the check with it. A template the gate cannot read, or in which it cannot find the sentence of one of these boxes, SHALL be
+a finding and never a silent skip, because a rule whose reference vanished would otherwise switch itself off. A ticked gap box that does not carry
+the current sentence, such as one with a superseded wording, is judged by the looser length rule; that escape SHALL be declared in the known
+limits, measured by the self-test, and made visible with a report-only line that never changes the exit code, so a reviewer looks at the box.
+
 The mandatory groups that are **not** gated on shape SHALL have their evidence density reported
 without affecting the exit code, so that a group whose boxes carry no probe is visible to a reviewer
 without reading the diff.
@@ -972,6 +980,25 @@ without reading the diff.
 - **WHEN** a new mandatory group is added while a change is already open
 - **THEN** the open change is backfilled with the group in the same change that introduces the gate,
   rather than being added to an exemption list
+
+#### Scenario: A box ticked with only the template sentence fails
+
+- **WHEN** E.3, E.4 or S.3 is ticked carrying the sentence of the task template and nothing written beyond it
+- **THEN** the gate fails, naming the box and saying that the sentence repeats the template and the gap, follow-up or escape, or the
+  statement that there is none, is missing
+- **AND** the same box with the sentence and a real answer, or an explicit statement that there is none, passes
+
+#### Scenario: Rewording the template does not switch the check off
+
+- **WHEN** the sentence of one of these boxes is reworded in the task template, or the template cannot be read, or no longer has the box
+- **THEN** a box ticked with the reworded sentence alone is still refused, and an unreadable or incomplete template is reported as a finding
+
+#### Scenario: A superseded wording is a declared escape, and visible
+
+- **WHEN** a box is ticked with a superseded wording of the sentence and nothing else
+- **THEN** the gate raises no finding and keeps its exit code, the script's known limits name the reason, and the self-test reports the case
+  under its known escapes
+- **AND** the gate prints a report-only line saying the box does not carry the current template sentence and was judged by the looser rule
 
 ### Requirement: The grounding rite is carried into context on correction
 
@@ -1619,6 +1646,9 @@ an observed output fragment; a case matrix expressed as counts; and what escaped
 statement that nothing did. A change that touches no runtime artifact SHALL satisfy the group by
 stating that explicitly, so that documentation-only work is never pushed into inventing a simulation.
 
+The box that records what escaped SHALL be judged like the other gap boxes: a box ticked with only the sentence of the task template, which
+already contains the word "nothing", states neither what escaped nor that nothing did, and SHALL be refused.
+
 The gate SHALL declare, in its own header, that it proves the record's shape and never its honesty —
 a box filled with invented output passes it, and the reviewer is what judges the content.
 
@@ -1655,6 +1685,11 @@ a box filled with invented output passes it, and the reviewer is what judges the
   own validator
 - **THEN** the step fails the build on a finding, and pins the validator's version, so that a gate is
   neither silently disabled nor broken by an upstream release
+
+#### Scenario: What escaped is not answered by the template sentence
+
+- **WHEN** S.3 is ticked with only the sentence of the task template
+- **THEN** the evidence gate reports a file-specific finding naming the box and what is missing
 
 ### Requirement: The identifier-locale check asks whether the word is English
 
