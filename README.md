@@ -736,8 +736,9 @@ routed run cost more, so it stays off by default:
 [`research/execution-routing/`](research/execution-routing/README.md).
 
 The `backlog` skill also warns, in the preview, when the board is out of the standard it ships
-([`check-board.py`](skills/backlog/references/check-board.py) shows the full report). The
-[`board_standard: off` key](skills/backlog/references/backlog-config.md) turns the warning off.
+([`check-board.py`](skills/backlog/references/check-board.py) shows the full report). It also counts the open cards
+that have been in *In progress* or *In review* for more than 7 days and the closed issues outside *Done*; it never moves
+them. The [`board_standard: off` key](skills/backlog/references/backlog-config.md) turns both warnings off.
 With `--apply` the same script corrects the board. It first shows the list of changes and a code, and only
 writes when it is run again with `--approve <code>`. It saves a copy of the board, compares the cards before
 and after, never deletes anything, and ends with the clicks that only the GitHub screen allows.

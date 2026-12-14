@@ -140,11 +140,14 @@ execution:
 The skill compares the configured board with the standard in
 [`board-standard.json`](board-standard.json), using [`check-board.py`](check-board.py).
 
-- **Key absent** ⇒ the check runs and only warns.
-- **`board_standard: off`** ⇒ no warning, for a project that chose another board.
+- **Key absent** ⇒ the check runs and only warns: how the board differs from the standard, the open cards that have
+  been in the in-progress or review column for more than 7 days (`stalled_after_days` in the standard file), and the
+  closed issues outside Done.
+- **`board_standard: off`** ⇒ none of these warnings, for a project that chose another board.
 - `check-board.py --apply` corrects the board after an approval; the flow is in SKILL.md, *Bring the board to the
   standard*.
-- Names changed in `columns`, `defaults.status` and `fields` are respected.
+- Names changed in `columns`, `defaults.status` and `fields` are respected, in the reading of the cards too. Without the
+  in-progress, review or Done column the cards are reported as not checked, never as zero.
 - **Which file answers** follows *Precedence* above, file by file.
 - Without the `execute-backlog` skill beside this one the check answers "not checked": it reuses that
   skill's config reader, `skills/execute-backlog/references/move-card.py` (in the `execute-backlog` skill).

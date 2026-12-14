@@ -17,6 +17,12 @@ fields, automations, visible fields) are never a deviation. Column and field nam
 are respected, inside the filters of the views too. When several views have the name of a standard one,
 the one with the fewest differences is judged.
 
+The second line of the report counts the cards: open ones in the in-progress or review column for more than
+`stalled_after_days` (in the standard), and closed issues outside Done. Both are listed, oldest first, with the
+time since the Status value of the card last changed. They are a warning: never a deviation, never in the exit
+status. It reads up to 100 cards of each list and says so when there are more. Cards that cannot be read are
+"not checked", never zero, and the rest of the report still stands.
+
 The report ends with a fixed "check by eye" list, each item with where to click: what the API cannot
 show is never approved. The order and grouping of a view are read, so a wrong one is a deviation; the order of
 Delivered (Closed, newest first) is marked `by_hand` in the standard: compared, never written by --apply.
@@ -27,6 +33,7 @@ Only `--apply --approve CODE` writes, and only when the board and the list are s
 was made from. Before the first write it saves a copy of the board and of the values of its cards in
 ${XDG_STATE_HOME:-~/.local/state}/ai-skills/boards/ and, after the last, reads the cards again.
 It never deletes a view, a field, a column or a card, and never changes the options of a field that exists.
+A view still as a previous standard left it (`previous_views`) gets only its new filter, so its order stays.
 `board_standard: off` makes --apply behave as the check does.
 
 EXIT STATUS (without --apply)
@@ -47,6 +54,7 @@ EXIT STATUS (with --apply)
 
 WHAT IT DOES NOT COVER
     - What the API does not return (see the "check by eye" list printed in every report).
+    - Moving, closing or commenting on a card, and cards that wait in Backlog or Ready. --apply lists no cards.
     - A view that shows the right cards and differs only in sort, grouping, column field or visible fields: it goes
       to the list for the screen, and a new view is never created for that alone.
     - Automations: the API cannot turn them on.
@@ -68,7 +76,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 IN_STANDARD, OUT, USAGE, NOT_CHECKED, PARTIAL = 0, 1, 2, 3, 4
@@ -108,6 +116,13 @@ fieldValues(first:50){totalCount nodes{__typename
  ... on IssueFieldSingleSelectValue{issueOption:value} ... on IssueFieldNumberValue{issueNumber:value}
  ... on IssueFieldTextValue{issueText:value} ... on IssueFieldMultiSelectValue{issueMulti:value}}}}}}}}}}
 fragment F on ProjectV2FieldCommon{name}"""
+
+WORK_QUERY = """query($project:ID!,$field:String!,$known:String!,$open:String!,$closed:String!){node(id:$project){
+... on ProjectV2{all:items(first:1){totalCount} known:items(first:1,query:$known){totalCount}
+stalled:items(first:100,query:$open){...L} closed_outside_done:items(first:100,query:$closed){...L}}}}
+fragment L on ProjectV2ItemConnection{totalCount nodes{
+content{__typename ... on Issue{title url} ... on PullRequest{title url} ... on DraftIssue{title}}
+fieldValueByName(name:$field){... on ProjectV2ItemFieldSingleSelectValue{name updatedAt}}}}"""
 
 VIEW_SHOWS = "projectV2View{name layout filter fields(first:50){totalCount nodes{... on ProjectV2FieldCommon{name}}}}"
 MUTATIONS = {
@@ -380,6 +395,86 @@ def audit(standard: dict, names: dict, board: dict) -> list:
     return broken + different
 
 
+# ── cards: a warning beside the deviations ─────────────────────────────────
+
+def days_in_column(value: dict, now: datetime) -> "timedelta | None":
+    """Time since the Status value changed; None when its date is missing or unreadable."""
+    try:
+        return max(now - datetime.fromisoformat(value["updatedAt"].replace("Z", "+00:00")), timedelta())
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return None
+
+
+def card_name(content: "dict | None") -> str:
+    if not content:
+        return "a card this account cannot see"
+    found = re.search(r"([\w.-]+/[\w.-]+)/(?:issues|pull)/(\d+)", content.get("url") or "")
+    return (f"{found[1]}#{found[2]}" if found else "draft") + f' "{content.get("title")}"'
+
+
+def read_work(run, standard: dict, names: dict, board: dict, now: datetime) -> tuple:
+    """(the line with the two counts, the lines of both lists); BoardError when the cards cannot be trusted."""
+    field = next((n for n in nodes_of(board.get("fields"))
+                  if (n.get("name") or "").casefold() == names["status"].casefold()), {})
+    options = [o["name"] for o in field.get("options") or []]
+    for key in ("in_progress", "review", "done"):
+        if names[key].casefold() not in {o.casefold() for o in options}:
+            raise BoardError(f"the board has no column named {names[key]}")
+    # GitHub answers zero cards, and no error, to a filter it does not understand: `known` tells zero from that
+    qualifier = re.sub(r"\s+", "-", names["status"].strip()).casefold()
+
+    def inside(*columns):
+        return f"{qualifier}:" + ",".join(quote(c) for c in columns)
+
+    data = run(WORK_QUERY, {"project": board["id"], "field": names["status"], "known": inside(*options),
+                            "open": inside(names["in_progress"], names["review"]) + " is:open",
+                            "closed": f'is:issue is:closed -{inside(names["done"])}'})
+    node = (data or {}).get("node") or {}
+    total = {}
+    for key in ("all", "known", "stalled", "closed_outside_done"):
+        total[key] = (node.get(key) or {}).get("totalCount")
+        if not isinstance(total[key], int):
+            raise BoardError("the answer lacks part of the cards")
+    if total["all"] and not total["known"]:
+        raise BoardError(f"GitHub found no card with the filter {qualifier}:, so a zero would prove nothing")
+
+    limit, rows, read = standard["stalled_after_days"], {}, {}
+    for key in ("stalled", "closed_outside_done"):
+        items = node[key].get("nodes")
+        if not isinstance(items, list) or None in items or not items and total[key]:
+            raise BoardError("the answer lacks part of the cards")
+        read[key], rows[key] = len(items), []
+        for item in items:
+            value = item.get("fieldValueByName") or {}
+            spent = days_in_column(value, now)
+            if key == "stalled" and spent is not None and spent <= timedelta(days=limit):
+                continue
+            since = "time unknown" if spent is None else f"{spent.days} day" + "s" * (spent.days != 1)
+            rows[key].append((spent is None, -(spent or timedelta()),
+                              f'  - {card_name(item.get("content"))}, {value.get("name") or "no column"}, {since}'))
+
+    partial = total["stalled"] > read["stalled"]
+    count = ("at least " if partial else "") + f'{len(rows["stalled"])} stalled'
+    details = []
+    for key, title in (("stalled", f'stalled (open, in {names["in_progress"]} or {names["review"]} '
+                                   f"for more than {limit} days):"),
+                       ("closed_outside_done", f'closed outside {names["done"]}:')):
+        more = total[key] > read[key]
+        if rows[key] or more:
+            details += [title] + [line for *_, line in sorted(rows[key])]
+        if more:
+            details.append(f"  only {read[key]} of {total[key]} cards were read; this list is not complete")
+    return f'cards: {count}, {total["closed_outside_done"]} closed outside {names["done"]}', details
+
+
+def work_lines(run, standard: dict, names: dict, board: dict, now: datetime) -> tuple:
+    """read_work(), or the line that says the cards were not checked: it never stops the report."""
+    try:
+        return read_work(run, standard, names, board, now)
+    except (BoardError, Refused, mover().BoardError) as error:
+        return f"cards: not checked: {error}", []
+
+
 def eye_lines(standard: dict, names: dict, prefix: str = "") -> list:
     """The "check by eye" items as lines: what, then where to click."""
     out = []
@@ -388,15 +483,17 @@ def eye_lines(standard: dict, names: dict, prefix: str = "") -> list:
     return out
 
 
-def report(board: dict, where: str, deviations: list, standard: dict, names: dict, say) -> int:
+def report(board: dict, where: str, deviations: list, standard: dict, names: dict, say, work: tuple) -> int:
     head = f'{where} "{board.get("title")}" ({board.get("url")}): '
-    if not deviations:
-        say(head + "in the standard")
-    else:
-        broken = sum(d[0] == "broken" for d in deviations)
-        say(head + f"out of the standard: {broken} broken, {len(deviations) - broken} different")
-        for level, what, expected, found, causes, _ in deviations:
-            say(f"{level}: {what}\n    expected: {expected}\n    found: {found}\n    causes: {causes}")
+    broken = sum(d[0] == "broken" for d in deviations)
+    say(head + (f"out of the standard: {broken} broken, {len(deviations) - broken} different" if deviations
+                else "in the standard"))
+    counts, details = work
+    say(counts)  # the second line: the backlog skill reads only the first two
+    for level, what, expected, found, causes, _ in deviations:
+        say(f"{level}: {what}\n    expected: {expected}\n    found: {found}\n    causes: {causes}")
+    for line in details:
+        say(line)
     say("check by eye (the API cannot show these):")
     for line in eye_lines(standard, names):
         say(line)
@@ -521,6 +618,24 @@ def make_plan(standard: dict, names: dict, board: dict, kind: "str | None", owne
         if not key:
             continue
         same = [i for i, n in enumerate(nodes) if (n.get("name") or "").casefold() == spec["name"].casefold()]
+        before = [p for p in standard["previous_views"] if p["name"] == spec["name"]]
+        old = next((i for i in same if any(not view_differences(p, nodes[i], names, standard["visible"])
+                                           for p in before)), None)
+        if old is not None and not set(key[4]) <= BY_HAND:
+            # only the filter is sent: the order cannot be written back, and Type is not even in the answer
+            node = nodes[old]
+            taken.add(old)
+            adjusts.append({"op": "view", "filter_only": True, "id": node.get("id"), "number": node.get("number"),
+                            "from": {"name": node.get("name"), "layout": node.get("layout"),
+                                     "filter": node.get("filter") or "", "visible": names_in(node.get("fields"))},
+                            "to": desired(spec, standard, names)})
+            left = [a for a, _, _ in view_differences(spec, node, names, standard["visible"]) if a in BY_HAND]
+            if left:
+                plan["screen"].append({"text": f'view {spec["name"]} differs in ' + ", ".join(left),
+                                       "where": where_of("view", spec["name"], node.get("number"))})
+            if old != key[3]:
+                beside.add(key[3])
+            continue
         # a second view with the name is the most this makes: whatever GitHub answers, a new run adds no third one
         if key[2] == "differs" and (set(key[4]) <= BY_HAND or len(same) > 1 and not any(
                 untouched(nodes[i], g, own) for i in same for g in standard["github_views"])):
@@ -534,10 +649,11 @@ def make_plan(standard: dict, names: dict, board: dict, kind: "str | None", owne
         else:
             # the name alone proves nothing: only a view exactly as this script leaves it halfway is finished
             to = desired(spec, standard, names)
-            half = {"name": spec["name"] + UNFINISHED, "layout": to["layout"], "filter": to["filter"],
+            half = {"name": spec["name"] + UNFINISHED, "layout": to["layout"],
                     "visible": [f for f in to["visible"] if f not in to["extra"]],
                     "sort": [" ".join(x) for x in to["sort"]], "group": to["group"], "columns": to["columns"]}
-            target = free(lambda i, n: untouched(n, half))
+            filters = [to["filter"], *(desired(p, standard, names)["filter"] for p in before)]
+            target = free(lambda i, n: any(untouched(n, {**half, "filter": f}) for f in filters))
             for gh in standard["github_views"]:
                 if target is not None:
                     break
@@ -556,7 +672,7 @@ def make_plan(standard: dict, names: dict, board: dict, kind: "str | None", owne
     for change in adjusts + creates:  # an order GitHub refuses (Closed) is never written: it is a click afterwards
         spec = next(s for s in standard["views"] if s["name"] == change["to"]["name"])
         hand = [f'{names.get(s["field"], s["field"])} {s["direction"]}' for s in spec.get("sort", []) if s.get("by_hand")]
-        if hand:
+        if hand and not change.get("filter_only"):
             plan["notes"].append(f'view {spec["name"]}: its order ({", ".join(hand)}) and its grouping are not written, '
                                  "because GitHub refuses them; they are set on the screen afterwards")
 
@@ -610,6 +726,9 @@ def describe(change: dict) -> str:
                     f'accept {", ".join(to["extra"])} when a view is created') if to["extra"] else ""
             return f'create the view "{to["name"]}" ({body}){late}'
         old = change["from"]
+        if change.get("filter_only"):
+            return (f'change only the filter of the view "{old["name"]}", from {old["filter"]} to {to["filter"]}; '
+                    "its layout, fields and order are not written")
         return (f'change the view "{old["name"]}" ({layout_word(old["layout"])}, filter: {old["filter"] or "none"}, '
                 f'fields: {", ".join(old["visible"])}) into "{to["name"]}" ({body})')
     label = "description" if op == "description" else "README"
@@ -708,6 +827,14 @@ def apply_change(post, change: dict, board: dict, kind: "str | None", owner: str
             raise Refused("GitHub accepted the change and shows something else")
         return f"the {'description' if op == 'description' else 'README'} is written"
     to = change["to"]
+    if change.get("filter_only"):
+        old = change["from"]
+        node = shown(graphql_write(post, "view", {"viewId": change["id"], "filter": to["filter"]}),
+                     "updateProjectV2View", "projectV2View")
+        if (node.get("name"), node.get("layout"), normal(node.get("filter"))) != (
+                old["name"], old["layout"], normal(to["filter"])) or names_in(node.get("fields")) != old["visible"]:
+            raise Refused("GitHub accepted the change and shows something else")
+        return f'the filter of the view "{old["name"]}" is corrected'
     if not change.get("create"):
         finish_view(post, board, change["id"], to)
         old = change["from"]["name"]
@@ -929,7 +1056,8 @@ def run_apply(owner, number, names: dict, standard: dict, approve: "str | None",
 # ── run ───────────────────────────────────────────────────────────────────
 
 def run_check(board_arg: "str | None", start: Path, run=None, say=print, apply: bool = False,
-              approve: "str | None" = None, post=None, sleep=time.sleep, state_dir: "Path | None" = None) -> int:
+              approve: "str | None" = None, post=None, sleep=time.sleep, state_dir: "Path | None" = None,
+              now: "datetime | None" = None) -> int:
     if approve is not None and not apply:
         say("usage: --approve only goes with --apply")
         return USAGE
@@ -967,7 +1095,8 @@ def run_check(board_arg: "str | None", start: Path, run=None, say=print, apply: 
     except BoardError as error:
         say(f"not checked: {error}")
         return NOT_CHECKED
-    return report(board, where, deviations, standard, names, say)
+    work = work_lines(run or mover().graphql, standard, names, board, now or datetime.now(timezone.utc))
+    return report(board, where, deviations, standard, names, say, work)
 
 
 # ── selftest ──────────────────────────────────────────────────────────────
@@ -1029,6 +1158,33 @@ def finish(board: dict) -> dict:
     return board
 
 
+def work_answer(cards: list, variables: dict, field: str = "Status") -> dict:
+    """What GitHub answers to WORK_QUERY over `cards`, as measured on 2026-12-14: a filter by a field that
+    does not exist selects nothing, negated or not, and a draft counts as an open issue."""
+    def connection(filter_, first=100):
+        chosen = []
+        for card in cards:
+            hits = []
+            for sign, qualifier, values in normal(filter_):
+                if qualifier == "is":
+                    hits.append(values[0] in ("issue", card.get("state", "open")))
+                elif qualifier == re.sub(r"\s+", "-", field).casefold():
+                    hits.append(((card.get("column") or "").casefold() in values) != bool(sign))
+                else:
+                    hits.append(False)
+            if all(hits):
+                chosen.append(card)
+        return {"totalCount": len(chosen), "nodes": [{
+            "content": c.get("content", {"__typename": "Issue", "title": f'Card {c["n"]}',
+                                         "url": f'https://github.com/acme/app/issues/{c["n"]}'}),
+            "fieldValueByName": c.get("value", {"name": c["column"], "updatedAt": c.get("moved")} if c.get("column")
+                                      else None)} for c in chosen[:first]]}
+
+    return {"node": {"all": connection("", 1), "known": connection(variables["known"], 1),
+                     "stalled": connection(variables["open"]),
+                     "closed_outside_done": connection(variables["closed"])}}
+
+
 class FakeGitHub:
     """A GitHub in memory behind post(): holds a board and cards, applies the writes it is sent to itself."""
 
@@ -1065,6 +1221,8 @@ class FakeGitHub:
             if self.org_refused:
                 raise Refused("Could not resolve to an Organization")
             return {"organization": {"issueFields": {"nodes": self.org_fields}}}
+        if "closed_outside_done" in query:
+            return work_answer([], variables)
         if "items(first" in query:
             if self.cards_down:
                 raise BoardError("gh did not answer")
@@ -1118,9 +1276,10 @@ class FakeGitHub:
         query, given = body["query"], body["variables"]["input"]
         if "updateProjectV2View(" in query:
             view = next(v for v in board["views"]["nodes"] if v["id"] == given["viewId"])
-            names = self.names_of_ids(given["configuration"]["visibleFieldIds"])
-            view.update(name=given["name"], layout=given["layout"], filter=given["filter"],
-                        fields={"totalCount": len(names), "nodes": [{"name": n} for n in names]})
+            view.update({k: given[k] for k in ("name", "layout", "filter") if k in given})
+            if "configuration" in given:
+                names = self.names_of_ids(given["configuration"]["visibleFieldIds"])
+                view["fields"] = {"totalCount": len(names), "nodes": [{"name": n} for n in names]}
             shown_keys = ("name", "layout", "filter", "fields")
             return {"updateProjectV2View": {"projectV2View": {k: view[k] for k in shown_keys}}}
         if "updateProjectV2(" in query:
@@ -1165,13 +1324,18 @@ def selftest() -> int:
     class Fake:
         """Answers `graphql` from memory and counts the queries."""
 
-        def __init__(self, board=None, owner=True, down=False):
+        def __init__(self, board=None, owner=True, down=False, cards=(), work=None, field="Status"):
             self.board, self.owner, self.down, self.queries = board, owner, down, 0
+            self.cards, self.work, self.field = list(cards), work, field
 
         def __call__(self, query, variables):
             self.queries += 1
             if self.down:
                 raise move.BoardError("gh did not answer")
+            if "closed_outside_done" in query:
+                if isinstance(self.work, Exception):
+                    raise self.work
+                return self.work if self.work is not None else work_answer(self.cards, variables, self.field)
             return {"repositoryOwner": {"projectV2": self.board} if self.owner else None}
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -1180,12 +1344,13 @@ def selftest() -> int:
         (root / ".github").mkdir()
         config = root / ".github" / "backlog.yml"
         base = "version: 1\nrepo: acme/app\nproject:\n  owner: acme\n  number: 1\n"
+        noon = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
 
         def attempt(board, arg=None, extra="", start=root, write=True, **flags):
             if write:
                 config.write_text(base + extra, encoding="utf-8")
             lines, fake = [], Fake(board, **flags)
-            code = run_check(arg, start, fake, lines.append)
+            code = run_check(arg, start, fake, lines.append, now=noon)
             return code, "\n".join(lines), fake
 
         def bent(change):
@@ -1367,13 +1532,98 @@ def selftest() -> int:
                   code == 3 and "turned off in the configuration" in said and fake.queries == 0
                   and "in the standard" not in said)
         code, said, fake = attempt(build(standard, plain), arg="acme/1", extra="board_standard: off\n")
-        check("the off key is ignored with --board", code == 0 and fake.queries == 1)
+        check("the off key is ignored with --board", code == 0 and fake.queries == 2)
         code, said, fake = attempt(build(standard, plain), extra="board_standard: on\n")
         check("any other value of the key checks", code == 0)
 
         for bad in ("acme", "acme/x", "acme/1/2", "/3", ""):
             code, said, fake = attempt(build(standard, plain), arg=bad)
             check(f"malformed --board '{bad}' is a usage error", code == 2 and fake.queries == 0)
+
+        # ── cards ──
+        def card(n, column, days=0, state="open", **more):
+            moved = (noon - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return {"n": n, "column": column, "state": state, "moved": moved, **more}
+
+        def second(said):
+            return said.splitlines()[1]
+
+        clean = build(standard, plain)
+        idle = [card(1, "Backlog", 90), card(2, "Ready", 90), card(3, "Done", 90, "closed")]
+        code, said, fake = attempt(clean, cards=idle)
+        check("no card to report: the second line says zero and zero, there is no list, and the cards cost one query",
+              code == 0 and second(said) == "cards: 0 stalled, 0 closed outside Done" and "  - acme/app" not in said
+              and "stalled (open" not in said and fake.queries == 2)
+        code, said, _ = attempt(clean, cards=idle + [card(8, "In progress", 8), card(6, "In progress", 6),
+                                                     card(40, "In review", 40)])
+        check("8 days in a column is listed and 6 is not, the oldest first, with number, title, column and days",
+              "cards: 2 stalled, 0 closed" in second(said) and "app#6 " not in said
+              and said.index('  - acme/app#40 "Card 40", In review, 40 days')
+              < said.index('  - acme/app#8 "Card 8", In progress, 8 days'))
+        check("stalled cards leave the board in the standard, with exit 0",
+              code == 0 and said.splitlines()[0].endswith("in the standard"))
+        check("the limit is 7 days sharp: not at it, yes one minute past it",
+              "cards: 1 stalled" in attempt(clean, cards=[card(1, "In review", 7),
+                                                          card(2, "In review", 7 + 1 / 1440)])[1])
+        for label, value in (("no date", {"name": "In review"}), ("a date that is not one", {
+                "name": "In review", "updatedAt": "soon"}), ("a date with no zone", {
+                    "name": "In review", "updatedAt": "2026-12-14T00:00:00"}), ("no value at all", None)):
+            code, said, _ = attempt(clean, cards=[card(1, "In review", value=value), card(2, "In review", 9)])
+            check(f"a card with {label} is listed with the time unknown, after the dated ones",
+                  code == 0 and "cards: 2 stalled" in second(said) and "time unknown" in said
+                  and said.index("app#2 ") < said.index("app#1 "))
+        code, said, _ = attempt(clean, cards=[card(1, "In progress", 0, "closed"), card(2, "In review", 30, "closed"),
+                                              card(3, None, 0, "closed")])
+        check("a closed issue outside Done has its own list, whatever the time and with no column, and is not stalled",
+              code == 0 and second(said) == "cards: 0 stalled, 3 closed outside Done"
+              and "closed outside Done:" in said and "app#1 " in said and "no column, time unknown" in said)
+        code, said, _ = attempt(clean, cards=[
+            card(1, "In progress", 9, content={"__typename": "DraftIssue", "title": "An idea"}),
+            card(2, "In progress", 9, content={"__typename": "PullRequest", "title": "A change",
+                                               "url": "https://github.com/acme/app/pull/2"}),
+            card(3, "In progress", 9, content=None)])
+        check("a draft, a pull request and a card this account cannot see are listed, with no traceback",
+              "cards: 3 stalled" in second(said) and 'draft "An idea"' in said and 'acme/app#2 "A change"' in said
+              and "a card this account cannot see, In progress, 9 days" in said)
+        moved_names = {**plain, "in_progress": "Doing now", "review": "Check", "default": "Todo"}
+        moved_extra = 'columns:\n  in_progress: "Doing now"\n  review: Check\ndefaults:\n  status: Todo\n'
+        code, said, _ = attempt(build(standard, moved_names), extra=moved_extra,
+                                cards=[card(1, "Doing now", 9), card(2, "Check", 9), card(3, "Todo", 9)])
+        check("renamed columns are the ones read, with a name that needs quotes",
+              code == 0 and "cards: 2 stalled" in second(said) and "Doing now, 9 days" in said)
+        stage_names, stage_extra = {**plain, "status": "Work Stage"}, 'fields:\n  status: "Work Stage"\n'
+        stage_cards = [card(1, "In progress", 9)]
+        code, said, _ = attempt(build(standard, stage_names), extra=stage_extra, cards=stage_cards, field="Work Stage")
+        check("a renamed Status field gives its name to the filter", "cards: 1 stalled" in second(said))
+        code, said, _ = attempt(build(standard, stage_names), extra=stage_extra, cards=stage_cards, field="Status")
+        check("a filter GitHub does not understand is not checked, never zero, and the board is still compared",
+              code == 0 and second(said).startswith("cards: not checked: ") and "0 stalled" not in said
+              and "in the standard" in said.splitlines()[0])
+        for label, answer in (("gh down", move.BoardError("gh did not answer")), ("no node", {"node": None}),
+                              ("a list that is missing", {"node": {"all": {"totalCount": 1}, "known": {"totalCount": 1}}}),
+                              ("a null card", {"node": {**work_answer(stage_cards, {
+                                  "known": "", "open": "", "closed": ""})["node"],
+                                  "stalled": {"totalCount": 1, "nodes": [None]}}})):
+            code, said, _ = attempt(bent(empty), work=answer)
+            check(f"cards not read ({label}): it says so, and the rest of the report and its exit status stand",
+                  code == 1 and second(said).startswith("cards: not checked: ") and "0 broken, 2 different" in said
+                  and "check by eye" in said and "the board has no README" in said)
+        for name in ("In progress", "In review", "Done"):
+            code, said, _ = attempt(bent(lambda b, name=name: field_of(b, "Status").update(
+                options=[o for o in field_of(b, "Status")["options"] if o["name"] != name])), cards=stage_cards)
+            check(f"a board with no column {name}: the cards are not checked, never zero",
+                  code == 1 and second(said) == f"cards: not checked: the board has no column named {name}")
+        check("a date ahead of this clock is zero days, not a negative number",
+              "Ready, 0 days" in attempt(clean, cards=[card(1, "Ready", -2, "closed")])[1])
+        code, said, _ = attempt(clean, cards=[card(n, "In review", 9) for n in range(1, 131)]
+                                + [card(n, "Ready", 1, "closed") for n in range(200, 340)])
+        check("more cards than one page: at least, and both lists say they are not complete",
+              second(said) == "cards: at least 100 stalled, 140 closed outside Done"
+              and "only 100 of 130 cards were read" in said and "only 100 of 140 cards were read" in said)
+        code, said, _ = attempt(clean, cards=[card(n, "In review", 1) for n in range(1, 131)])
+        check("a cut list with nothing stalled in it is never a plain zero",
+              "at least 0 stalled" in second(said) and "only 100 of 130" in said)
+        check("the limit is the one in the standard file", standard["stalled_after_days"] == 7)
 
         # ── --apply ──
         check("two views with the name of a standard one: the closest to the standard is judged",
@@ -1519,6 +1769,92 @@ def selftest() -> int:
               and "keeps its name" in t1 and recheck(fake)[0] == 0)
         w = fake.writes
         check("a second run does not create another one", go(fake)[0] == 0 and fake.writes == w)
+
+        # Delivered as a previous standard left it: only its filter is written
+        def left_by(index):
+            """Bend Delivered into previous_views[index], with Labels visible too, which is never a change."""
+            def bend(board):
+                spec, view = standard["previous_views"][index], view_of(board, "Delivered")
+                view["filter"] = spec["filter"].format_map(plain)
+                view["sortByFields"] = {"totalCount": len(spec["sort"]), "nodes": [
+                    {"direction": s["direction"], "field": {"name": s["field"]}} for s in spec["sort"]]}
+                view["groupByFields"] = {"totalCount": len(spec["group"]), "nodes": [
+                    {"name": plain[g]} for g in spec["group"]]}
+            return bend
+
+        def delivered(fake):
+            return [v for v in fake.board["views"]["nodes"] if v["name"] == "Delivered"]
+
+        fake = made(bent(left_by(0)))
+        was = copy.deepcopy(delivered(fake)[0])
+        c0, t0 = recheck(fake)
+        c1, t1, c2, t2 = both(fake)
+        check("the previous Delivered is different only in its filter",
+              c0 == 1 and "0 broken, 1 different" in t0 and "view Delivered differs in filter" in t0)
+        check("it is corrected in place: one Delivered, the new filter, the same order, fields and layout, in the standard",
+              c2 == 0 and delivered(fake) == [{**was, "filter": "status:Done reason:completed"}]
+              and recheck(fake)[0] == 0)
+        check("the write carries the view and the filter, and nothing else",
+              [set(body["variables"]["input"]) for _, body in fake.requests] == [{"viewId", "filter"}])
+        check("the list names the two filters, and does not send the order to the screen",
+              "from status:Done to status:Done reason:completed" in t1 and "its order (" not in t1
+              and "view Delivered differs" not in t1)
+        w = fake.writes
+        check("a second run after it has nothing to write", go(fake)[0] == 0 and fake.writes == w)
+        for index, label, groups in ((1, "with no order yet", []), (2, "still grouped by Status", ["status"])):
+            check(f"the standard describes a Delivered {label}", (standard["previous_views"][index]["sort"],
+                                                                  standard["previous_views"][index]["group"]) == ([], groups))
+            fake = made(bent(left_by(index)))
+            c1, t1, c2, t2 = both(fake)
+            check(f"a Delivered --apply left {label}: filter corrected, no second one, the rest goes to the screen",
+                  c1 == 1 and c2 == 0 and len(delivered(fake)) == 1 and order_only(fake)
+                  and "view Delivered differs in sort" in t1 and "/views/4: View button" in t1)
+        for label, bend in (("another filter", lambda v: v.update(filter="status:Done label:x")),
+                            ("another order", lambda v: v["sortByFields"]["nodes"].__setitem__(
+                                0, {"direction": "ASC", "field": {"name": "Closed"}})),
+                            ("a grouping", lambda v: v["groupByFields"].update(
+                                totalCount=1, nodes=[{"name": "Size"}])),
+                            ("a field hidden", lambda v: v.update(fields={
+                                "totalCount": 1, "nodes": [{"name": "Title"}]}))):
+            board = bent(left_by(0))
+            bend(view_of(board, "Delivered"))
+            fake = made(board)
+            was = copy.deepcopy(delivered(fake)[0])
+            c1, t1, c2, t2 = both(fake)
+            check(f"a Delivered the person changed ({label}) is not touched",
+                  c2 == 0 and delivered(fake)[0] == was and len(delivered(fake)) == 2 and "keeps its name" in t1)
+        board = bent(left_by(0))
+        board["views"]["nodes"].insert(0, {**copy.deepcopy(view_of(board, "Delivered")), "filter": "label:mine"})
+        board["views"]["totalCount"] += 1
+        for number, node in enumerate(board["views"]["nodes"], 1):
+            node.update(id=f"PVTV_{number}", number=number)
+        fake = made(board)
+        c1, t1, c2, t2 = both(fake)
+        check("beside a Delivered of the person, the previous one is the one corrected, and none is added",
+              c2 == 0 and [v["filter"] for v in delivered(fake)] == ["label:mine", "status:Done reason:completed"]
+              and recheck(fake)[0] == 0 and t1.count('view "Delivered" keeps its name') == 1
+              and 'view "Delivered": kept' not in t1)
+        board = bent(lambda b: view_of(b, "Delivered")["sortByFields"].update(nodes=[], totalCount=0))
+        other = bent(left_by(0))
+        board["views"]["nodes"].append({**view_of(other, "Delivered"), "id": "PVTV_90", "number": 90})
+        board["views"]["totalCount"] += 1
+        fake = made(board)
+        c1, t1 = go(fake)
+        check("a Delivered of this standard that only lacks its order goes to the screen, with a previous one beside it",
+              c1 == 0 and fake.writes == 0 and "view Delivered differs in sort" in t1 and "changes:" not in t1)
+        for label, spoil in (("another filter", {"filter": "is:open"}), ("another name", {"name": "X"}),
+                             ("fewer fields", {"fields": {"totalCount": 0, "nodes": []}})):
+            fake = made(bent(left_by(0)))
+            real = fake.write
+
+            def spoiled_update(path, body, real=real, spoil=spoil):
+                answer = real(path, body)
+                answer["updateProjectV2View"]["projectV2View"].update(spoil)
+                return answer
+            fake.write = spoiled_update
+            c1, t1, c2, t2 = both(fake)
+            check(f"GitHub answering the correction with {label}: refused, exit 4",
+                  c2 == 4 and "shows something else" in t2)
 
         # only the order, grouping or column field differs: the screen, never a write
         for label, bend in (("sort", lambda b: view_of(b, "Backlog")["sortByFields"]["nodes"].append(
@@ -1722,6 +2058,16 @@ def selftest() -> int:
               'change the view "Delivered (unfinished)"' in t1 and c2 == 0 and "Delivered" in names_now
               and "Delivered (unfinished)" not in names_now and order_only(fake))
 
+        fake = made(bent(lambda b: without(b, "Delivered")))
+        fake.down_at = 2
+        both(fake)
+        fake.down_at = None
+        next(v for v in fake.board["views"]["nodes"] if v["name"] == "Delivered (unfinished)")["filter"] = "status:Done"
+        c1, t1, c2, t2 = both(fake)
+        check("an (unfinished) Delivered of the previous standard is finished with the new filter, with none beside it",
+              c2 == 0 and order_only(fake) and [v["filter"] for v in delivered(fake)] == ["status:Done reason:completed"]
+              and "Delivered (unfinished)" not in {v["name"] for v in fake.board["views"]["nodes"]})
+
         # a refusal does not stop the others; a fall does
         fake = made(bent(lambda b: (without(b, "Up next", "Delivered"), empty_text(b))))
         fake.refuse = ['"Up next"']
@@ -1837,7 +2183,7 @@ def selftest() -> int:
               classify(0, '{"data":{"x":{"readme":"abuse and rate limit"}}}', "")["data"]["x"]["readme"][:5] == "abuse")
         check("every query and mutation closes the braces and parentheses it opens",
               all(q.count("{") == q.count("}") and q.count("(") == q.count(")")
-                  for q in (QUERY, ORG_QUERY, CARDS_QUERY, *MUTATIONS.values())))
+                  for q in (QUERY, ORG_QUERY, CARDS_QUERY, WORK_QUERY, *MUTATIONS.values())))
         check("no request ever carried a delete, nor updateProjectV2Field", not any(f.forbidden for f in fakes))
         check("every write went through POST bodies of graphql or views",
               all(path == "graphql" or path.endswith("/views") for f in fakes for path, _ in f.requests))
