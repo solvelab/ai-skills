@@ -72,17 +72,17 @@ Same table in the PR body and in the final issue comment:
 
 First, nothing that belongs may be left out. Walk the findings of the run (*Findings during the run* in
 `references/execution-flow.md`): each one that belongs has its check proven, or the person set it apart
-or left it out.
+or left it out. Those two go in **Known gaps**, even with every criterion ticked, and are not asked again.
 Then the criteria:
 
-- **Not met, and this run can still solve it** → go back and implement it. It is not offered as a gap, and
-  it does not need a question.
+- **Not met, and this run can still solve it** → go back and implement it, without offering it as a gap. When
+  the solution is one of *The cases that still ask*, ask first; a refusal is a gap by the person's decision.
 - **Not met or `manual`, because it depends on something the run does not have** → a gap. Four reasons are
   accepted: an environment, a person, a decision, or time passing.
 
 A criterion this run tried and could not solve needs a decision: say what was tried and what came out.
 
-With a gap → stop, present the list with the reason of each one, and ask:
+With a gap that the person has not decided yet → stop, present the list with the reason of each one, and ask:
 
 - open the PR with the gap documented — a **Known gaps** section in the PR body listing each
   unticked criterion, why this run cannot solve it and how to verify it, plus the same list in the

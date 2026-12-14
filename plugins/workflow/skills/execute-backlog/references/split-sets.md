@@ -158,7 +158,8 @@ prefers to separate becomes an item of its own, through the `backlog` skill, wit
 
 - **The issue being executed is a part of a set** → the new item is another part of the same parent. This part
   is then not the last one, and the parent stays open: with the pull request already open, take the parent's
-  closing line out of its body.
+  closing line out of its body. The script refuses to go back, so a parent's card already in review is
+  reported, for the person to move it back to in progress.
 - **It stands alone** → the new item stands beside it and names it in its context. The issue does not become
   a parent: its text was not split, and its own criteria are checked in this run. A criterion that depends on
   what was set apart is a gap by the person's decision, and the pull request names the new item beside it.

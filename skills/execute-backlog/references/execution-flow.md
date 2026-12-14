@@ -79,8 +79,9 @@ Accepted → commit, then dispatch the next slice, so the uncommitted diff is al
 Rejected → the escalation of `agent-delegation`. A rejection is any check that sends the slice back:
 the diff, a validation or an outside service, including one that reveals a rule nobody had stated.
 Count them per slice, and write the count in the message that sends it back. An outage, a flaky test
-or a failure that already exists on the base branch is not the slice's: report it as a blocker and do
-not count it. A slice that can only go green with a later one is badly cut: join the two.
+or a failure that already exists on the base branch is not the slice's: do not count it. The last one
+follows *Findings during the run*; the others are reported as blockers. A slice that can only go green with
+a later one is badly cut: join the two.
 
 The next agent starts from the rejected diff and is told so; it may rewrite it. When the run stops at
 the ceiling, or because the next tier is unbound, that diff stays uncommitted and the report says it.
@@ -106,8 +107,9 @@ from there. It never sends the same batch again, because a pull request or a com
 A **finding** is anything the run meets that the approved plan does not cover: a hidden dependency, a
 defect, a text that now says the opposite of the change. It gets one destination when it appears, with one
 sentence of reason, from the approval of the plan until the merge and whoever found it: this loop, a slice,
-a validation, the adversarial review or the review of the pull request. What the analysis finds before the
-plan goes into the plan itself.
+a validation, the adversarial review or the review of the pull request. Before the plan, what the analysis finds
+and belongs goes into the plan itself, and what is unrelated goes to the final list. A new request from the
+person is not a finding: it is a new item.
 
 Test in this order; the first that holds decides:
 
@@ -117,11 +119,10 @@ Test in this order; the first that holds decides:
 | `belongs` | the goal is not really reached without it; **or** this change caused it, exposed it or left something else contradicting it; **or** it is the same defect in another place of the same flow | done now, in this issue and this branch, without stopping to ask |
 | `unrelated` | it would exist without this issue, and the goal is reached without it | not touched; one list at the end |
 
-**In doubt between `belongs` and `unrelated`, it belongs.** An old defect that this change exposed belongs,
-although it would exist without it. The calling loop decides the destination, never an agent.
-
-The issue itself proved wrong, its goal or a criterion that cannot hold as written, is not a finding: stop and
-report it (`verify-before-claiming`, *Off-script guard*).
+**In doubt between `belongs` and `unrelated`, it belongs.** An effect not proven yet is not `dropped`: check it
+first. Exposed means made reachable, not merely noticed: an old defect this change made reachable belongs,
+and a test already red on the base branch is judged by the table like any other finding. The calling loop
+decides the destination, never an agent.
 
 ### A finding that belongs
 
@@ -140,35 +141,44 @@ A finding that belongs stops the run only when solving it:
 
 - contradicts what the issue says is out of scope;
 - changes a public contract or stored data that the plan did not mention;
+- reaches a repository that the plan did not list;
 - adds a dependency;
 - cannot be undone;
-- would at least double the work of the plan, **counted together with what was already included**.
+- would at least double the work of the plan, **counted together with what was already included**. After
+  *Include it*, the enlarged plan is the new base.
+
+It also stops when **the issue or the approved approach proved wrong**: a goal or criterion that cannot hold as
+written, or a solution of the plan that has to be swapped for another (`verify-before-claiming`, *Off-script guard*).
 
 Leave no half-applied refactor, go on with what does not depend on the answer, then ask everything pending in
 one question: what was found, why it belongs, which case it is, and a recommendation. The answers:
 
-- **Include it** → it follows the steps above.
+- **Include it**, or change the approach → comment the approved deviation on the issue, then follow the steps above.
 - **Set it apart** → it becomes an item of its own: *A finding set apart* in `references/split-sets.md`. The
   person may also ask this for a finding that needed no question.
-- **Leave it out** → revert only the uncommitted work done for it, and write the decision in the pull request.
+- **Leave it out** → it is not done.
+
+The last two take the work done for it out of the branch, and nothing else; what was already committed comes
+out with a new commit that reverts it. Both go in **Known gaps**.
 
 ### What is recorded
 
 - **Pull request**: an **Included during the run** section, one line per finding: what was found, which
   condition makes it belong, where it was solved.
-- **Issue**: the same list, with the answers given to the cases that ask, inside the one comment that links
-  the pull request. The text of the issue is not rewritten.
+- **Issue**: the same list, inside the one comment that links the pull request. The text of the issue is not
+  rewritten.
 - **Final report**: three short lists: included; unrelated, each with its effect and where it is; and what
   depends on something outside the run. An empty list is not shown. What was dropped is one line.
-- **Unrelated findings** are shown once, at the end, with one question for the whole list: which of them
-  become items. Nothing is created without the answer, and what is chosen goes through the `backlog` skill,
+- **Unrelated findings** are shown once, at the end, also when the run stops before the pull request, with
+  one question for the whole list: which of them become items. Nothing is created without the answer, and what is chosen goes through the `backlog` skill,
   with its preview and approval.
 
 ### Until the merge
 
 What a review or a check finds after the pull request is open follows the same table, and what belongs goes
-to the same branch. Check what the fix touched, then update the pull request body and that same comment
-instead of posting another.
+to the same branch. Check what the fix touched and the complete run (*After a fix* in
+`references/validation-matrix.md`), then update the pull request body and that same comment instead of
+posting another.
 
 ## Per-stage rite discovery (respect the project's own process)
 

@@ -72,9 +72,9 @@ it can discover there (tests/lint/build/typecheck).
 4. **Scope is law, and what belongs to it is finished here** — the issue's Scope/Out of scope/Acceptance
    criteria bound the work. Each finding of the run gets a destination when it appears: `belongs` is done in
    this issue, without asking; `unrelated` goes to one list, shown at the end with one question; `dropped` is
-   one line. In doubt, it belongs. Five cases still stop and ask, and no issue is created without an answer.
+   one line. In doubt, it belongs. A few cases still stop and ask, and no issue is created without an answer.
    **At the first finding, read *Findings during the run* in `references/execution-flow.md`**: the conditions
-   and the five cases are there. The restate-before-acting block and the generic off-script guard are
+   and the cases that ask are there. The restate-before-acting block and the generic off-script guard are
    `verify-before-claiming`.
 5. **Run only discovered commands** — validations come from the repo's own manifests/docs; never
    invent commands, never run migrations/deploys/destructive steps without an explicit ask. When
@@ -217,14 +217,15 @@ it can discover there (tests/lint/build/typecheck).
 12. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
-    back to step 9, and only what depends on something outside the run is a gap, which stops for a decision
-    before any PR is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
+    back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
+    for a decision before any PR is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
     of the sweep, not a separate afterthought. On the last open part of a set, the parent's criteria are
     swept too, in the same gate (*The last part* in `references/split-sets.md`).
 13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, and a second closing line for
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
     out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
-    run** section when a finding was solved here, and a **Known gaps** section when the sweep left anything unticked.
+    run** section when a finding was solved here, and a **Known gaps** section when the sweep left anything
+    unticked or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
