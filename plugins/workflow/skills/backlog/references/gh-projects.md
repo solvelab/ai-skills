@@ -160,12 +160,63 @@ can and lists the rest for the screen.
 | Change the sort or the grouping of a view that exists | No input for it in `updateProjectV2View`; only a new view created by REST takes them |
 | Create a view that shows or sorts by Closed | REST: `400`, `unsupported_ids`. The mutation then adds Closed as a visible field; the sort is a click |
 | Turn an automation on | No mutation. Only reading and `deleteProjectV2Workflow` |
-| Column limit, sum of a field | Neither read nor written |
+| Read Type in a view, the column limit, the sum of a field | Not in the answer; neither written |
+| Read the sort and the grouping of a saved view | Answered: `sortByFields` and `groupByFields` of the view. On 2026-12-13 Delivered answered `Closed DESC` and no grouping on 11 of 11 boards; `check-board.py` compares them. The answer may lag behind a save on the screen: the delay was not measured |
 
+- A view's sort by Closed is the one order the script never writes: it is `by_hand` in `board-standard.json`, so `--apply`
+  neither tries it nor fails to converge because of it, and the check reports it as *different* until it is set on the screen.
 - REST creates views at `orgs/OWNER/projectsV2/NUM/views` and `users/LOGIN/projectsV2/NUM/views`. GitHub's
   docs name `user_id` in the second one, but the numeric id answered 404 and the login worked.
 - `createProjectV2IssueField` links an issue field of the organization (such as Priority) to a board that lacks it.
 - GitHub accepts two views with the same name on one board.
+
+## Create a board from the template
+
+The template is the board with `template` true (the standard is taken from it):
+
+```bash
+gh api graphql -f query='query{organization(login:"OWNER"){projectsV2(first:50){nodes{number title template}}}}' \
+  --jq '.data.organization.projectsV2.nodes[] | select(.template) | "\(.number) \(.title)"'
+gh project copy TEMPLATE_NUM --source-owner OWNER --target-owner OWNER --title "TITLE" --format json --jq '.number,.url'
+gh project edit NEW_NUM --owner OWNER --visibility PRIVATE      # a copy is not public unless you say so
+```
+
+The copy brings the columns, fields, automations, views (with Type, order, limit and sum) and no cards, but **not the
+description and the README**: GitHub does not copy them. Complete it with one run of the standard (the first call writes
+nothing and prints a code):
+
+```bash
+python3 skills/backlog/references/check-board.py --board OWNER/NEW_NUM                 # expect: 0 broken, 2 different
+python3 skills/backlog/references/check-board.py --board OWNER/NEW_NUM --apply         # the list and a code
+python3 skills/backlog/references/check-board.py --board OWNER/NEW_NUM --apply --approve CODE
+python3 skills/backlog/references/check-board.py --board OWNER/NEW_NUM                 # expect: in the standard
+```
+
+A view the run cannot finish is listed with where to click. Point the `project` of the backlog config at the new board when it
+is the board of a repository.
+
+## Set the options of a view through the address, and confirm them
+
+What the API cannot write (Type in a view, the order by Closed, the grouping) is set on the page of the view. Opening the page
+with the options in the address puts them in the view as *unsaved*; the **View** button then offers **Save changes**. Observed on
+2026-12-13 (#346), not described in GitHub's documentation, so the names may change:
+
+```
+https://github.com/orgs/OWNER/projects/NUM/views/VIEW_NUMBER
+  ?sortedBy[direction]=desc&sortedBy[columnId]=Closed&groupedBy[columnId]=
+  &visibleFields=["Title","Status","Linked pull requests","Parent issue","Sub-issues progress","Closed",FIELD_ID,"Type"]
+```
+
+(brackets and quotes percent-encoded in the real address.) `sortedBy` is the order, an empty `groupedBy[columnId]` is no
+grouping, and `visibleFields` lists the built-in fields by name and the fields of the board by number (`databaseId` from
+`gh project field-list`, or `fields.nodes[].databaseId` of the query in `check-board.py`). The view number is the one in the
+address of the view, shown by `check-board.py` in each *where*.
+
+**Confirm; a save is not proved by the page looking right.** In #346 two views looked saved and were not. After **Save changes**,
+open the view again in a new load and read what the page itself carries: the JSON in `#memex-views` (each view's `visibleFields`,
+`sortBy`, `groupBy`) with `#memex-columns-data` to turn field numbers into names. Then run
+`check-board.py --board OWNER/NUM`: the order and the grouping are read by the API, but a save made seconds ago may not show yet,
+so ask again before calling it unsaved. Type, the limit and the sum are confirmed only on the page.
 
 ## Duplicate check
 

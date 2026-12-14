@@ -34,6 +34,7 @@
      "causes": "what can be picked up now cannot be read",
      "filter_causes": "the view does not show exactly what can be picked up"},
     {"name": "Delivered", "layout": "TABLE_LAYOUT", "filter": "status:{done}", "visible_extra": ["Closed"],
+     "sort": [{"field": "Closed", "direction": "DESC", "by_hand": true}], "group": [],
      "causes": "what has shipped has no place to be read",
      "filter_causes": "the view does not show exactly what has shipped"}
   ],
@@ -72,8 +73,6 @@
   "eye": [
     {"what": "Type is shown in the four views",
      "where": "in each view: the View button beside the search bar > Fields > Type, then Save changes"},
-    {"what": "Delivered is sorted by closing date, newest first, and is not grouped (the API still shows the old grouping)",
-     "where": "Delivered: View button > Sort > Closed, descending; Group by > No grouping; then Save changes"},
     {"what": "the limit of the {in_progress} column",
      "where": "each board view: the menu of the {in_progress} column > Set column limit"},
     {"what": "the sum of {estimate} on the columns",

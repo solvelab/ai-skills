@@ -18,7 +18,8 @@ are respected, inside the filters of the views too. When several views have the 
 the one with the fewest differences is judged.
 
 The report ends with a fixed "check by eye" list, each item with where to click: what the API cannot
-show is never approved.
+show is never approved. The order and grouping of a view are read, so a wrong one is a deviation; the order of
+Delivered (Closed, newest first) is marked `by_hand` in the standard: compared, never written by --apply.
 
 --apply corrects the board from those deviations, and from no other description of the standard. The first
 call writes nothing: it prints the changes, what is left for the screen, the views it keeps and a code.
@@ -450,7 +451,7 @@ def desired(spec: dict, standard: dict, names: dict) -> dict:
             "filter": spec["filter"].format_map({k: quote(v) for k, v in names.items()}),
             "visible": [name(f) for f in standard["visible"] + spec.get("visible_extra", [])],
             "extra": [name(f) for f in spec.get("visible_extra", [])],
-            "sort": [[name(s["field"]), s["direction"]] for s in spec.get("sort", [])],
+            "sort": [[name(s["field"]), s["direction"]] for s in spec.get("sort", []) if not s.get("by_hand")],
             "group": [name(g) for g in spec.get("group", [])],
             "columns": [name(c) for c in spec.get("columns", [])]}
 
@@ -552,6 +553,12 @@ def make_plan(standard: dict, names: dict, board: dict, kind: "str | None", owne
             if key[2] == "differs":
                 beside.add(key[3])
     plan["changes"] += adjusts + creates
+    for change in adjusts + creates:  # an order GitHub refuses (Closed) is never written: it is a click afterwards
+        spec = next(s for s in standard["views"] if s["name"] == change["to"]["name"])
+        hand = [f'{names.get(s["field"], s["field"])} {s["direction"]}' for s in spec.get("sort", []) if s.get("by_hand")]
+        if hand:
+            plan["notes"].append(f'view {spec["name"]}: its order ({", ".join(hand)}) and its grouping are not written, '
+                                 "because GitHub refuses them; they are set on the screen afterwards")
 
     for index, node in enumerate(nodes):
         if index in taken or (index in judged and index not in beside):
@@ -1292,7 +1299,20 @@ def selftest() -> int:
         check("a missing visible field is different", code == 1 and "lacks Closed" in said)
         code, said, _ = attempt(bent(lambda b: view_of(b, "Delivered")["groupByFields"]["nodes"].append(
             {"name": "Status"})))
-        check("Delivered grouped by Status passes (the API cannot show it)", code == 0)
+        check("Delivered grouped by Status is different, with the lag note and where to click",
+              code == 1 and "view Delivered differs in grouping" in said and "grouping: none" in said
+              and "may lag" in said)
+        code, said, _ = attempt(bent(lambda b: view_of(b, "Delivered")["sortByFields"]["nodes"].__setitem__(
+            0, {"direction": "ASC", "field": {"name": "Closed"}})))
+        check("Delivered in ascending order is different: expected Closed DESC, found Closed ASC",
+              code == 1 and "view Delivered differs in sort" in said and "sort: Closed DESC" in said
+              and "sort: Closed ASC" in said)
+        code, said, _ = attempt(bent(lambda b: view_of(b, "Delivered")["sortByFields"].update(nodes=[], totalCount=0)))
+        check("Delivered with no order at all is different", code == 1 and "sort: none" in said)
+        code, said, _ = attempt(bent(lambda b: None))
+        check("the order of Delivered is not on the check-by-eye list, and Type, the limit and the sum stay",
+              code == 0 and "closing date" not in said and "Type is shown" in said and "limit of the" in said
+              and "sum of" in said)
         code, said, _ = attempt(bent(lambda b: field_of(b, "Priority").update(options=[])))
         check("Priority with no options passes", code == 0)
 
@@ -1388,6 +1408,12 @@ def selftest() -> int:
             code = run_check("acme/1", root, lambda q, v: fake("graphql", {"query": q, "variables": v}), lines.append)
             return code, "\n".join(lines)
 
+        def order_only(fake):
+            """True when the only deviation left is the order (and grouping) of Delivered: the click the script never makes."""
+            code, text = recheck(fake)
+            return (code == 1 and "0 broken, 1 different" in text and "view Delivered differs in" in text
+                    and "differs in sort" in text)
+
         def made(board, **kw):
             fake = FakeGitHub(board, **kw)
             fakes.append(fake)
@@ -1447,7 +1473,23 @@ def selftest() -> int:
         # GitHub's default views, applied
         fake = made(bent(lambda b: github_default(b, "Backlog", "Priority board", "Team items")))
         c1, t1, c2, t2 = both(fake)
-        check("the default views are corrected: exit 0, and the check then passes", c2 == 0 and recheck(fake)[0] == 0)
+        check("the default views are corrected: exit 0, and only the order of Delivered is left for the screen",
+              c2 == 0 and order_only(fake) and "its order (Closed DESC)" in t1)
+        missing = made(bent(lambda b: without(b, "Delivered")))
+        both(missing)
+        closed_id = next(f["databaseId"] for f in missing.board["fields"]["nodes"] if f["name"] == "Closed")
+        check("a missing Delivered is created without an order by Closed, which GitHub refuses",
+              any(body["name"].startswith("Delivered") for _, body in missing.requests)
+              and not any(closed_id in [s[0] for s in body.get("sort_by", [])] for _, body in missing.requests))
+        for label, bend in (("another order", lambda b: view_of(b, "Delivered")["sortByFields"]["nodes"].__setitem__(
+                                 0, {"direction": "ASC", "field": {"name": "Closed"}})),
+                            ("a grouping", lambda b: view_of(b, "Delivered")["groupByFields"]["nodes"].append(
+                                 {"name": "Status"}))):
+            wrong = made(bent(bend))
+            c1, t1 = go(wrong)
+            check(f"Delivered with {label}: --apply writes nothing and sends it to the screen with the view address",
+                  c1 == 0 and wrong.writes == 0 and "nothing the API can correct" in t1
+                  and "differs in" in t1 and "/views/" in t1)
         check("Roadmap and My items are kept as they were",
               {"Roadmap", "My items"} <= {v["name"] for v in fake.board["views"]["nodes"]})
         check("a view is adjusted, never replaced: Team items became Delivered, with Closed",
@@ -1676,9 +1718,9 @@ def selftest() -> int:
         fake.down_at = None
         c1, t1, c2, t2 = both(fake)
         names_now = {v["name"] for v in fake.board["views"]["nodes"]}
-        check("the next run adjusts the (unfinished) view into Delivered, with Closed, and the check passes",
+        check("the next run adjusts the (unfinished) view into Delivered, with Closed; only its order is left",
               'change the view "Delivered (unfinished)"' in t1 and c2 == 0 and "Delivered" in names_now
-              and "Delivered (unfinished)" not in names_now and recheck(fake)[0] == 0)
+              and "Delivered (unfinished)" not in names_now and order_only(fake))
 
         # a refusal does not stop the others; a fall does
         fake = made(bent(lambda b: (without(b, "Up next", "Delivered"), empty_text(b))))
