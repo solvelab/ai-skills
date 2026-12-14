@@ -40,11 +40,12 @@ the higher one. Asked for the whole hunt, do the whole hunt.
 
 | Level | Checklist items | How |
 |---|---|---|
-| `local` | *Regression* and *Boundaries*; *Shape* and *Fragmented input* when the change reads input | in the conversation, no review agent |
-| `area` | the items the diff can trigger: it takes an id or an owner, *Forged input*; it writes, *Idempotency*, *Distinctness* and *Partial failure*; it calls something outside, *Dependency down* and *Observable degradation*; plus the `local` ones | one review, limited to the diff and to those items |
+| `local` | *Regression* and *Boundaries*; *Shape, not just size* and *Fragmented input* when the change reads input | in the conversation, no review agent |
+| `area` | the items the diff can trigger: it takes an id or an owner, *Forged input*; it writes, *Idempotency / replay*, *Distinctness* and *Partial failure*; it calls something outside, *Dependency down* and *Observable degradation*; plus the `local` ones | one review, limited to the diff and to those items |
 | `full` | all of them; one that cannot apply is named, with the reason | complete review |
 
-Name the items applied and the items left out. A hunt that meets something always `full` stops being
+Name the items applied and the items left out by their title: the bold lead of the item in the checklist below, written whole
+(*Idempotency / replay*, never *Idempotency*). *Enumerate*, *generate* and *score* are layers, not items. A hunt that meets something always `full` stops being
 `local` or `area`: raise the level and say so.
 
 ## Universal checklist (any stack)

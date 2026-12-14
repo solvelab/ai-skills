@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.19.0
+  version: 1.19.1
   category: process
 license: MIT
 compatibility: >-
@@ -242,7 +242,7 @@ it can discover there (tests/lint/build/typecheck).
     closes it; for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
     links to the PR(s), the criteria table and the same **Included during the run** list; when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
-    what changed, validation evidence, the check level, the checklist items applied and where the complete run
+    what changed, validation evidence, the check level, the checklist items applied by title and where the complete run
     happened, the criteria table with every verdict, the column moves the script confirmed, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
     unrelated ones, next human step (review/merge). Until the merge, what a review finds and belongs goes to

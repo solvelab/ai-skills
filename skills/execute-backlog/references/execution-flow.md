@@ -28,7 +28,7 @@ the written waiver and its reason (omit the whole line in a repo with no spec ri
 **Slices**: only with a binding (*Dispatch by tier*) — | Slice | Tier | Model | Effort | Reason |
 **Tests**: what will be added/updated, framework, where
 **Check level**: `local` / `area` / `full` — the reason; the commands that run; the adversarial review, with
-its checklist items by name (`bug-hunter`, *Depth by check level*); what is left out, each with its reason; where the complete run happens (`references/validation-matrix.md`, *Check level*)
+its checklist items by title (`bug-hunter`, *Depth by check level*); what is left out, each with its reason; where the complete run happens (`references/validation-matrix.md`, *Check level*)
 **Risks**: item risks + anything new found in re-analysis
 **Out of scope (respected)**: restate the issue's exclusions
 ```

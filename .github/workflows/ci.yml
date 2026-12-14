@@ -201,6 +201,10 @@ jobs:
         # Reads invented transcripts in a temporary directory; no network and no real session (#317).
         run: python3 research/execution-routing/measure.py --selftest
 
+      - name: Check-level time report self-test (the shipped script is itself gated)
+        # Reads invented transcripts in a temporary directory; no network and no real session (#356).
+        run: python3 research/check-levels/measure.py --selftest
+
       - name: Board rite hook self-test (the shipped hook is itself gated)
         run: python3 claude/global/hooks/board-rite.py --selftest
 
