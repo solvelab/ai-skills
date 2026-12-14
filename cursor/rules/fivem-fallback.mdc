@@ -10,14 +10,21 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 # FiveM fallback & resilience (Lua adaptation)
 
 > **Verified against**: `Lua 5.4.8` · `citizenfx/fivem` at commit `6fd665a3` (2026-09-02) ·
-> `citizenfx/natives` at `7263f211` (2026-08-17). Probed on 2026-12-12: all 6 fenced Lua blocks in
-> this skill and its reference load on Lua 5.4; the HTTP client and the NUI round trip ran over a stub
-> of the runtime (no answer, 5xx, 4xx, lost answer). Probed on 2026-09-05: `PerformHttpRequest`,
-> `GetConvar`, `GetGameTimer`, `CreateThread`, `Wait` and `RegisterNUICallback` resolve in
-> `ext/native-decls/`, `data/shared/citizen/scripting/lua/scheduler.lua` or `natives/MISC/`. Not
-> probed: no FXServer
-> build ran this code, and no backend was called from a resource — the retry and negative-cache
-> behaviour was observed on the DriveZone servers and carries no artifact number here.
+> `citizenfx/natives` at `7263f211` (2026-08-17). Probed on 2026-12-14 on a test FXServer,
+> `FXServer-master v1.0.0.35245 linux`: the blocks of this skill, extracted verbatim (only export and
+> event names prefixed), ran on the real runtime — `SetTimeout`, net-event handlers, a cross-resource
+> export, `promise`/`Await` and `PerformHttpRequest` against an HTTP service served by a resource.
+> Substituted, because they need a game client: `RegisterNUICallback`, `TriggerServerEvent` and
+> `TriggerClientEvent` (looped through local events). Observed: ok 1 answer after 1 request; 503,503,200
+> 1 answer after 3; 422 1 answer after 1; 500 1 answer after 10 attempts; refused connection 1 answer
+> after 10 attempts at status `0`. A service that accepts and never answers still returned no
+> callback after 200 s (the 5 s timeout is checked only on an active connection), and the `SetTimeout` deadline
+> in the client ended it at status `0` in about 5 s. Not probed: the client half inside a game client
+> (the NUI callback registration and the two event triggers), and the backend behaviour was observed
+> on the DriveZone servers and carries no artifact number here. Probed on 2026-12-12: all 6 fenced Lua
+> blocks load on Lua 5.4. Probed on 2026-09-05: `PerformHttpRequest`, `GetConvar`, `GetGameTimer`,
+> `CreateThread`, `Wait` and `RegisterNUICallback` resolve in `ext/native-decls/`,
+> `data/shared/citizen/scripting/lua/scheduler.lua` or `natives/MISC/`.
 
 **Doctrine lives in `backend-resilience`** — read it first: safe defaults, one shared helper,
 response-shape validation, clamping, bounded retries, negative cache (never negative-cache a real 404),
@@ -124,9 +131,10 @@ end)
 ## Shared HTTP client (retry only on 5xx or no response)
 
 All Lua→backend traffic goes through ONE shared wrapper: bounded retry **only on 5xx or status
-`0`** (how FXServer reports a refused connection, a DNS failure or its 5 s timeout) — a 4xx is an
+`0`** (how FXServer reports a refused connection or a DNS failure) — a 4xx is an
 answer, not a transport failure (same doctrine as the 404 negative-cache exception) — service-token
-header injected without overwriting the caller's, and a loud-fail placeholder hostname so misconfig
+header injected without overwriting the caller's, a 5 s deadline per attempt (`SetTimeout`: the runtime's own
+timeout does not fire on a connection that accepts and never answers), and a loud-fail placeholder hostname so misconfig
 breaks visibly instead of silently hitting localhost. Production-extracted implementation:
 `references/http-client-retry.md`.
 

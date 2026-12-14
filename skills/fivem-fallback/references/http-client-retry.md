@@ -4,9 +4,17 @@ Battle-tested wrapper for every Lua→backend call (extracted from a ~65-resourc
 names generalized). Design points, each earned by a real incident:
 
 - **Retry ONLY on 5xx or status 0, bounded (10×)** — FXServer reports a request that got no response
-  (refused, DNS, its hardcoded 5 s timeout) as status `0`, not as a 5xx. A 4xx is an *answer*
+  (refused, DNS) as status `0`, not as a 5xx. A 4xx is an *answer*
   (validation, auth, not-found), not a transport failure; retrying it just repeats the rejection. Same doctrine as the negative-cache
   rule in the skill: only the path that indicates a *server/transport* fault retries.
+- **Each attempt carries its own 5 s deadline** — FXServer sets a 5 s no-response timeout but checks it
+  only while the connection is active, so a service that accepts and never answers never calls back
+  (measured on a test FXServer: still no callback after 200 s; one that answers after 8 s returns 200 at
+  8 s). `SetTimeout` after the request resolves the promise with status `0`; a late callback resolves
+  it again with no error and no effect. The abandoned request keeps its
+  connection open: of 10 attempts on a silent service only 8 reached it, one more reason to keep the
+  attempts few. The abandoned attempt may still reach the backend, so a write
+  is retried only with the idempotency key `SKILL.md` requires.
 - **Blocking via promise + `Citizen.Await`** — callers get a plain return value; no callback
   pyramids in 30+ consumer modules.
 - **Service-token header injected without overwriting** — if the caller set the header explicitly,
@@ -58,6 +66,8 @@ function HttpRequest:call(source, headers, path, method, payload)
         resultHeaders = resultHeaders,
       })
     end, method, json.encode(payload), headers)
+    -- Deadline: the runtime's own timeout does not fire on a silent connection (see above).
+    SetTimeout(5000, function() prom:resolve({ resultCode = 0 }) end)
     local result = Citizen.Await(prom)
 
     resultRequest = HttpRequest:validateResponse(source, result, payload, fullPath, method, countRequest)

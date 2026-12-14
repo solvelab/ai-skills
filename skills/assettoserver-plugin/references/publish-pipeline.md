@@ -23,15 +23,21 @@ script checks for the rite proof (below) before copying.
 ## Publish script essentials
 
 ```bash
-# TFM comes from upstream, never hardcoded (reads net9.0 at v0.0.55-pre25, net8.0 at v0.0.54):
+# TFM comes from upstream, never hardcoded (reads net11.0 at v0.0.55-pre49, net9.0 at v0.0.55-pre25, net8.0 at v0.0.54):
 target_framework="$(awk -F'[><]' '/<TargetFramework>/{print $3; exit}' \
   "$ASSETTOSERVER_SOURCE_DIR/AssettoServer/AssettoServer.csproj")"
 
-dotnet publish "$PROJECT_PATH" --configuration Release --output "$OUTPUT_DIR" \
+# The property must reach the restore too: `dotnet publish -p:TargetFramework=...` alone fails with
+# NU1201 when the csproj fallback differs from the detected TFM (measured at v0.0.55-pre49).
+dotnet restore "$PROJECT_PATH" \
+  -p:AssettoServerSourceDir="$ASSETTOSERVER_SOURCE_DIR" \
+  -p:TargetFramework="$target_framework"
+dotnet publish "$PROJECT_PATH" --no-restore --configuration Release --output "$OUTPUT_DIR" \
   -p:AssettoServerSourceDir="$ASSETTOSERVER_SOURCE_DIR" \
   -p:TargetFramework="$target_framework"
 
-# Copy upstream third-party deps, excluding host + self:
+# Copy upstream third-party deps, excluding host + self (the build dir is bin/Release/<tfm>/ at
+# v0.0.55-pre25 and bin/Release/<tfm>/linux-x64/ at v0.0.55-pre49):
 find "$upstream_build_dir" -maxdepth 1 -type f -name '*.dll' \
   ! -name 'AssettoServer.dll' ! -name 'AssettoServer.Shared.dll' \
   ! -name '<YourPlugin>.dll'
@@ -43,8 +49,10 @@ find "$upstream_build_dir" -maxdepth 1 -type f -name '*.dll' \
 ```
 
 Dispatch policy: default is a reproducible containerized publish
-(`docker compose run --rm plugin-publisher`, image = `mcr.microsoft.com/dotnet/sdk:9.0` with the
-repo bind-mounted at `/workspace` and the upstream checkout at `/upstream/AssettoServer`);
+(`docker compose run --rm plugin-publisher`, image = the SDK that matches the detected TFM —
+`mcr.microsoft.com/dotnet/sdk:9.0` for `net9.0`, `sdk:11.0` for `net11.0` — with the repo bind-mounted at
+`/workspace` and the upstream checkout at `/upstream/AssettoServer`; the checkout keeps its history,
+because the host build refuses a shallow clone);
 `USE_HOST_DOTNET=1` is the explicit host-SDK fallback.
 
 ## Bug-hunter script + rite proof
