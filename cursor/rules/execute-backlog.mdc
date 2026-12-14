@@ -231,8 +231,9 @@ it can discover there (tests/lint/build/typecheck).
     happened, the criteria table with every verdict, the column moves the script confirmed, the line of
     the check that nothing that belongs was left out, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
-    unrelated ones, next human step (review/merge). Until the merge, what a review finds and belongs goes to
-    the same branch. For a part, also where the set stands: the part
+    unrelated ones, for each finding set apart the offer to execute its item now, in this session
+    (*A finding set apart* in `references/split-sets.md`), next human step (review/merge).
+    Until the merge, what a review finds and belongs goes to the same branch. For a part, also where the set stands: the part
     that comes next, or that the set is done. For dispatched slices, also the model each
     one used, the escalations and the tokens the harness reported, or that it reported none. A change
     left active on purpose is reported as pending, naming what closes it.

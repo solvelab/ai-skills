@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.20.0
+  version: 1.20.1
   category: process
 license: MIT
 compatibility: >-
