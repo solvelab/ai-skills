@@ -3752,6 +3752,10 @@ person; the last two SHALL be listed as known gaps, even with every criterion pr
 solved, unless solving it is a case that asks; a refusal makes it a gap by the person's decision. A gap SHALL be accepted in the pull request only when it depends on an environment, a person, a decision or time passing, with that reason
 written, and SHALL NOT become an issue by itself.
 
+The result of that check SHALL be written as one line in the pull request and in the final report: how many findings belong, how
+many were solved here, and how many the person separated or left out. The line SHALL be present also when no finding belongs, and
+SHALL be written after the check, from the findings of the run.
+
 What was included SHALL be recorded in the pull request and in one comment of the issue: what was found, why it belongs and where it
 was solved. The text of the issue SHALL NOT be rewritten. The final report SHALL carry three lists, each omitted when empty:
 included, unrelated, and what depends on something outside the run; and one line for what was dropped. Unrelated findings SHALL be
@@ -3826,6 +3830,16 @@ After a correction made with the pull request open, the complete run SHALL be re
 
 - **WHEN** a review finds, before the merge, a defect the change caused
 - **THEN** it is corrected in the same branch, and the pull request and the comment of the issue are updated
+
+#### Scenario: The check before the pull request is shown
+
+- **WHEN** the run checked that nothing that belongs was left out and opens the pull request
+- **THEN** the pull request and the final report carry one line with how many findings belong, how many were solved and how many the person separated or left out
+
+#### Scenario: No finding belongs
+
+- **WHEN** the run met no finding that belongs
+- **THEN** the line is still written and says that none belongs
 
 ### Requirement: Game skills record the newest version they were checked against
 
