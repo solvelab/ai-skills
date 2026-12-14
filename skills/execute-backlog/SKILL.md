@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.18.0
+  version: 1.19.0
   category: process
 license: MIT
 compatibility: >-
@@ -155,6 +155,16 @@ it can discover there (tests/lint/build/typecheck).
    ```
 
    A parent's card follows its first part, here and in step 8 (*The parent's card* in `references/split-sets.md`).
+
+   **Name the session** in the same step, from the conversation, never from an agent (a subagent cannot rename the session it runs in):
+   `<folder>-issue-<number>`, where `<folder>` is the folder the session was opened in, as the app reports it and as it is on disk (not the
+   repository, not a worktree, not a folder the session moved to) and `<number>` is the issue being executed, the part's own on a split set.
+   In the Claude desktop app the session-management tools are deferred: find through the tool search the one that sets the session title (today
+   `mcp__ccd_session_mgmt__set_session_title`) and the one that reads the session, which returns its title and opening folder
+   (`mcp__ccd_session_mgmt__get_session`); the names belong to the app and may change. Make one call, no retry, no question of your own: the app
+   replaces a title it generated, or one already in this pattern in any letter case, and asks the person before replacing one they wrote. If they
+   refuse, or the tool is absent or fails, print one line with `/rename <name>` (and, on a refusal, that the name was kept) and go on; the name
+   never stops the run.
 
 5. **Context re-analysis** — re-read the affected repo(s) (issue's Affected repositories section in
    workspace mode; verify local clones, offer `gh repo clone` for missing ones), starting from the
