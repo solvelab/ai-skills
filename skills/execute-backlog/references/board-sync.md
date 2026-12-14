@@ -22,9 +22,10 @@ goes back, writes, and reads the status back. Its exit status is the answer:
 | 3 | not determined: no config, network, card or Status field | report it and continue |
 
 On a move to Ready or In progress the script also prints one `warning: blocked by <url> "<title>"` per
-open blocker, or says the blockers were not read. The exit status stays the same: the stop belongs to
-the completeness gate, before the first move. A blocker the user already accepted there is not asked
-about again; one that shows up only here goes back to that question before the work continues.
+open blocker, and says when the blockers were not read, or not fully: an open one that the account cannot
+see is counted, not named. The exit status stays the same: the stop belongs to the completeness gate,
+before the first move. A blocker the user already accepted there is not asked about again; one that shows
+up only here goes back to that question before the work continues.
 
 An issue that is not on the board exits 3 and prints the `gh project item-add` command; run it, then
 retry. From a workspace root, pass the URL unless the config sets `workspace.issues_repo`.

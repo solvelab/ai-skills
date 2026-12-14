@@ -14,7 +14,7 @@ description: >-
   PRs, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.17.0
+  version: 1.17.1
   category: process
 license: MIT
 compatibility: >-
@@ -41,8 +41,8 @@ compatibility: >-
 > that child, while the same `openspec validate` run from the workspace root answered `Unknown item
 > '<id>'.` Probed on 2026-12-12 with `gh 2.106.0`: `references/move-card.py` read real cards, and
 > refused Backlog → In progress and In progress → Ready on the AI-SKILLS board without writing. Probed
-> on 2026-12-13 with the same client: `gh issue view --json blockedBy` returned the number, title, state
-> and URL of each blocker, closed ones included, and a `totalCount`. `gh pr checks --help` states exit status 8 for pending checks.
+> on 2026-12-13 with the same client: the query of step 2 counted one open blocker in public issues whose
+> `blockedBy` list, and its `totalCount`, left it out; `gh issue view` has no field for that summary. `gh pr checks --help` states exit status 8 for pending checks.
 > Probed the same day in a private repository with a board whose built-in workflows were on: closing the only
 > part of a parent left the parent open, with its card where it was, and merging a pull request with one
 > closing reference to the last part and one to the parent closed both.
@@ -118,10 +118,17 @@ it can discover there (tests/lint/build/typecheck).
    links too; they count, whatever the body says:
 
    ```bash
-   gh issue view <n> --json blockedBy,parent,subIssuesSummary --jq '{blockers: (.blockedBy | {total: .totalCount,
-     read: (.nodes | length), open: [.nodes[] | select(.state == "OPEN") | {title, url}]}),
-     parent: .parent.url, parts: .subIssuesSummary.total}'
+   gh api graphql -f o=OWNER -f r=REPO -F n=<n> -f query='
+   query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) {
+     parent { url } subIssuesSummary { total } issueDependenciesSummary { blockedBy }
+     blockedBy(first: 50) { nodes { title url state } } } } }' --jq '.data.repository.issue
+     | [.blockedBy.nodes[] | select(.state == "OPEN") | {title, url}] as $open
+     | {open_blockers: $open, hidden_blockers: (.issueDependenciesSummary.blockedBy - ($open | length)),
+       parent: .parent.url, parts: .subIssuesSummary.total}'
    ```
+
+   `hidden_blockers` above zero: open blockers this account cannot see, or past the first 50. GitHub leaves
+   them out of the list and of its total.
 
    **A parent, or any part → read `references/split-sets.md` before step 3 and run its query**, the only one
    that returns the priority of the parts. An issue with parts is never planned itself: the run shows the parts with their state, proposes the next free one, waits for the
@@ -133,9 +140,9 @@ it can discover there (tests/lint/build/typecheck).
    risk), refine first (point to `/backlog`), or abort. Never guess missing scope. A code-producing
    item with no Glossary is a soft signal, not a gap — flag it and derive the rows in step 5.
    **An open blocker stops the run here**, with the card where it is: name each one and ask — go ahead
-   anyway, work on the blocker instead (it starts at step 1), or stop. Blockers that could not be read,
-   or fewer read than the total, are reported as not read, never as absent; with no open one among
-   those read, the run goes on.
+   anyway, work on the blocker instead (it starts at step 1), or stop. `hidden_blockers` above zero stops
+   it too: say how many open blockers were counted and not listed, and ask. A query that fails is reported
+   as blockers not read, never as absent, and the run goes on, unless the output it printed shows an open one.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
