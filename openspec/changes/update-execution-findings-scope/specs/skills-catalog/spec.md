@@ -12,7 +12,7 @@ with one sentence of reason:
 
 Exposed means made reachable by the change, not merely noticed: a failure already present on the base branch is judged by this
 same rule. What the analysis finds before the plan and belongs SHALL enter the plan, and what is unrelated SHALL go to the final
-list. A correction the person asks for in what the item delivers is a finding, in the review included; only a request for another
+list; the plan MAY name it, without a question. A correction the person asks for in what the item delivers is a finding, in the review included; only a request for another
 result is a new item.
 
 A finding in doubt between `belongs` and `unrelated` SHALL belong. The destination SHALL be decided by the calling loop: an agent
@@ -46,7 +46,7 @@ written, and SHALL NOT become an issue by itself.
 What was included SHALL be recorded in the pull request and in one comment of the issue: what was found, why it belongs and where it
 was solved. The text of the issue SHALL NOT be rewritten. The final report SHALL carry three lists, each omitted when empty:
 included, unrelated, and what depends on something outside the run; and one line for what was dropped. Unrelated findings SHALL be
-shown once, each with its effect and its place, with one question for all of them, also when the run stops before the pull request,
+listed at the end, each with its effect and its place, with one question for all of them, asked only there, also when the run stops before the pull request,
 and no issue SHALL be created without the answer.
 
 After a correction made with the pull request open, the complete run SHALL be read again in the pipeline, or repeated when it was local.
