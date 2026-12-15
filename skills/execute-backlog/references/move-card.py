@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Move an issue's GitHub Project card one column forward, and prove it moved.
 
-    python3 move-card.py <issue> --to ready|in_progress|review
+    python3 move-card.py <issue> --to ready|in_progress|review|done
 
 `<issue>` is a number, `owner/repo#n` or an issue URL. The board, the column names and the mirrors come
 from the `backlog` skill's config (schema: skills/backlog/references/backlog-config.md): inside a
@@ -9,7 +9,7 @@ repository its `.github/backlog.yml`, else the `backlog.yml` beside the reposito
 the `backlog.yml` there. A bare number is resolved against `workspace.issues_repo`, then `repo`, then
 the repository's `origin` remote.
 
-The card walks Backlog -> Ready -> In progress -> In review. The script refuses a move that skips a
+The card walks Backlog -> Ready -> In progress -> In review -> Done. The script refuses a move that skips a
 column, naming the one that comes next, and a move backwards. After writing, it reads the status back
 and reports what the board says. A column the board does not have leaves the sequence.
 
@@ -34,8 +34,8 @@ field cannot break a move or the hook.
 `claude/global/hooks/board-rite.py` imports this file for `read_card`, so the sequence has one home.
 
 WHAT IT DOES NOT COVER
-    - It never adds the issue to a board and never sets Done: the first is `gh project item-add`, the
-      second is the board's own workflow when the issue closes.
+    - It never adds the issue to a board (that is `gh project item-add`). It moves to Done only a closed
+      issue, and only from In review: the skill does it in its closing check after the merge.
     - The config reader understands the subset the schema uses (indented maps, scalars, lists of maps,
       `[a, b]`), not YAML: anchors, block scalars and tabs are not read.
     - An issue on more than 20 Projects is read only up to the twentieth.
@@ -55,8 +55,9 @@ from pathlib import Path
 
 OK, REFUSED, UNDETERMINED = 0, 1, 3
 GH_TIMEOUT = 7                         # seconds; below the timeout the hook's wiring gives it
-TARGETS = ("ready", "in_progress", "review")
+TARGETS = ("ready", "in_progress", "review", "done")
 DEFAULT_COLUMNS = {"ready": "Ready", "in_progress": "In progress", "review": "In review"}
+FIXED_DONE = "Done"  # lean: fixed name "Done" -> read columns.done when a board names it otherwise
 
 QUERY = """query($owner:String!,$repo:String!,$number:Int!,$field:String!){
 repository(owner:$owner,name:$repo){issue(number:$number){number url title state
@@ -225,7 +226,8 @@ class Card:
         self.status = (item.get("fieldValueByName") or {}).get("name")
         names = {**DEFAULT_COLUMNS, **section(config, "columns")}
         first = default or section(config, "defaults").get("status") or "Backlog"
-        walk = [("default", first), *((t, names[t]) for t in TARGETS), ("done", "Done")]
+        walk = [("default", first), *((t, names[t]) for t in TARGETS if t != "done"),
+                ("done", FIXED_DONE)]
         self.walk = [(key, self.options[str(name).casefold()][1]) for key, name in walk
                      if str(name).casefold() in self.options]
 
@@ -282,6 +284,9 @@ def decide(card: Card, target: str) -> "tuple[str, str]":
     if goal is None:
         raise BoardError(f"board {card.board} has no column for '{target}'")
     wanted = card.walk[goal][1]
+    if target == "done" and card.is_open:
+        return "refuse", (f"refused: issue #{card.number} is still open. "
+                          "Done only follows a closed issue")
     if here is None:
         raise BoardError(f"the card is in '{card.status}', a column the config does not name")
     if here == goal:
@@ -531,6 +536,17 @@ def selftest() -> int:
         check("an answer without the blockedBy field says not read",
               "blockers not read" in "\n".join(blocker_warnings(
                   ("acme", "app", 7), lambda q, v: {"repository": {"issue": {}}})))
+        for status, state, target, code, wrote, text in [
+                ("In review", "CLOSED", "done", OK, 1, "'In review' -> 'Done' (read back)"),
+                ("In review", "OPEN", "done", REFUSED, 0, "is still open"),
+                ("In progress", "CLOSED", "done", REFUSED, 0, "--to review"),
+                ("Done", "CLOSED", "done", OK, 0, "already in 'Done'"),
+        ]:
+            board = FakeBoard(status, state=state)
+            got, said = attempt(board, target)
+            check(f"{status} ({state}) -> {target}: exit {code}, {wrote} write(s)",
+                  got == code and len(board.writes) == wrote and text in said
+                  and (code != OK or board.status[("acme", 1)] == "Done"))
         for status, target in [("In progress", "review"), ("Backlog", "in_progress"), ("Done", "ready")]:
             board = FakeBoard(status, blockers=[blocker(3, "OPEN")])
             code, said = attempt(board, target)
