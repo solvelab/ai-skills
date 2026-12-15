@@ -248,7 +248,8 @@ it can discover there (tests/lint/build/typecheck).
     left active on purpose is reported as pending, naming what closes it.
     **While the pull request is open the item is not finished**, and the report says so in those words: no
     "done", no offer to archive the session. Its last line is one question with two answers — **review and
-    merge**, or **I review it myself**. In a repository with a spec rite the question says in full that the
+    merge**, or **I review it myself**. A repository that runs no checks on pull requests is named in the
+    question. In a repository with a spec rite the question says in full that the
     same yes also covers the merge of the pull request that archives the change. On a part, it offers the
     merge of that part.
 15. **Merge & closing check** — the yes is for this pull request and the head commit it had when the
@@ -259,13 +260,14 @@ it can discover there (tests/lint/build/typecheck).
       ```bash
       gh api graphql -F n=<pr> -f query='query($n:Int!){repository(owner:"OWNER",name:"REPO"){pullRequest(number:$n){
         mergeable mergeStateStatus reviewDecision headRefOid reviewThreads(first:100){totalCount nodes{isResolved}}}}}'
-      gh pr checks <pr>        # 0 passed; 8 pending; any other exit, "no checks reported" included, is not clean
+      gh pr checks <pr>        # 0 passed; 8 pending; any other exit is not clean, "no checks reported" included
       ```
 
       Clean: the same `headRefOid` the question was asked on; `mergeable` is `MERGEABLE` (`UNKNOWN` right
       after a push: read again after a few seconds, at most three times); `mergeStateStatus` is not
       `BLOCKED`, `BEHIND` or `DIRTY`; `reviewDecision` is not `CHANGES_REQUESTED`; no thread with
-      `isResolved: false`, and `totalCount` within the 100 read; `gh pr checks` exits 0. An open pull request
+      `isResolved: false`, and `totalCount` within the 100 read; `gh pr checks` exits 0 — or reports no
+      checks in a repository that runs none, which the question said before the yes. An open pull request
       whose base is this branch (`gh pr list --base <branch>`) is named and the merge waits for the person:
       deleting the base closes it for good, and its base is not changed here. Then
       `gh pr merge <pr> --<method> --match-head-commit <headRefOid>`, with the repository's method: the only

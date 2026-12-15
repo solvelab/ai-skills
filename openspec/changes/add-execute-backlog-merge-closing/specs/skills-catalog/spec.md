@@ -271,7 +271,7 @@ On review and merge, the calling loop SHALL read the checks, the review threads,
 the mergeable state of the pull request, and SHALL merge only when the checks passed, no thread is
 unresolved, no change is requested and the state is mergeable, with the merge method of the repository
 and pinned to the head commit the yes was given on. A pull request with no checks SHALL NOT count as
-passed. Any of them failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
+passed, unless the question said, before the yes, that the repository runs none. Any of them failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
 the calling loop, never in a command batch nor through auto-merge. A merge the harness refuses SHALL be
 reported with the command for the person, never worked around. An open pull request whose base is the
 branch about to be deleted SHALL be named before the merge, and the merge SHALL wait for the person.
