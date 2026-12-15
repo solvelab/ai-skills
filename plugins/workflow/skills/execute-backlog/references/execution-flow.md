@@ -98,9 +98,9 @@ the issue flow there are two, and neither takes a row in the slice table unless 
 | Validation | every command the check level calls for, on the final tree | the list, in order, and which ones may be missing | exit codes and failing lines; a fix is decided here, and what it touched is checked again (`references/validation-matrix.md`, *After a fix*) |
 | Closing | commit, push, `gh pr create --body-file`, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree; the exact paths to stage | one call that reads the PR, its files and the card |
 
-With `light` unbound, both run in the calling loop and the plan says so. Merging is in neither: this
-skill never merges. A batch that stops halfway returns what already ran, and the calling loop continues
-from there. It never sends the same batch again, because a pull request or a comment would be duplicated.
+With `light` unbound, both run in the calling loop and the plan says so. Merging is in neither: the merge
+of step 15 runs in the calling loop, after the person's yes (`agent-delegation` keeps it out of every batch).
+A batch that stops halfway returns what already ran, and the calling loop continues from there. It never sends the same batch again, because a pull request or a comment would be duplicated.
 
 ## Findings during the run
 
@@ -189,7 +189,8 @@ What a review or a check finds after the pull request is open follows the same t
 to the same branch. Check what the fix touched and the complete run (*After a fix* in
 `references/validation-matrix.md`), then update the pull request body and that same comment, the
 **Included during the run** list in both, and with it the line of the check before the pull request, instead
-of posting another.
+of posting another. The run ends at the merge and its closing check (step 15 in SKILL.md), not at the open
+pull request.
 
 ## Per-stage rite discovery (respect the project's own process)
 
