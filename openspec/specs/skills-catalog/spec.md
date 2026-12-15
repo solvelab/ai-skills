@@ -295,19 +295,25 @@ The catalog SHALL provide an `execute-backlog` skill that takes an existing GitH
 URL or search term), validates it is executable, presents an implementation plan for approval
 before any code change, implements it on a dedicated branch following the target repo's
 conventions, runs the repo's discoverable validations, opens pull request(s) linking the issue,
-and updates the configured GitHub Project item — without ever merging, closing the issue directly,
-or committing to the default branch.
+and updates the configured GitHub Project item — without ever merging without the person's yes in
+this session, closing the issue directly, or committing to the default branch.
 
 The Project item SHALL advance one configured column per lifecycle event and SHALL NOT skip one: to
 the ready column once the item is found executable, before the context re-analysis and the plan; to
 the in-progress column once the plan is approved, before the branch is created and the first file is
-edited; to the review column once the pull request is open. Each of the first two SHALL be a numbered
+edited; to the review column once the pull request is open; to the done column only once the issue is
+closed, in the closing check after the merge. Each of the first two SHALL be a numbered
 step of its own in the skill, and the sequence SHALL hold for every issue executed in a session,
 including one created moments earlier in it. The skill SHALL ship a script that performs a
 transition, refuses one that skips or goes back, names the column that is missing, reads the status
 back after writing it, and applies the same transition to the configured mirror boards. A refusal
 SHALL be distinguishable from a board that could not be read: the first stops the run, the second is
 reported and never fails the execution.
+
+The move to the review column SHALL happen only after the pull request exists, and the column SHALL be
+read again once the board's own workflows had time to act. A card a workflow pulled back SHALL be moved
+once more and the pull back reported; a second pull back SHALL be reported and left, because changing the
+board's workflows is the person's decision.
 
 Where a binding from tier to model exists — the `execution` key of the config, or the user's own
 rules — the plan SHALL show every slice with its tier, model, effort and a one-line reason, which the
@@ -417,6 +423,16 @@ absent. A closed blocker SHALL NOT be reported, visible or not.
   behind the current one
 - **THEN** it writes nothing, exits with the refusal status and names the current column and, for a
   skip, the column that comes next
+
+#### Scenario: The script refuses Done for an open issue
+
+- **WHEN** the script is asked to move to the done column the card of an issue that is still open
+- **THEN** it writes nothing, exits with the refusal status and says that the issue is open
+
+#### Scenario: A board workflow pulls the card back after the pull request
+
+- **WHEN** the card was moved to the review column and, seconds later, a workflow of the board moves it back to in progress
+- **THEN** the second reading finds it, the card is moved to the review column once more, and the report names the workflow
 
 #### Scenario: A board that cannot be read does not fail the execution
 
@@ -3882,4 +3898,71 @@ que segue sem prova, e SHALL NOT ser coberto pela conferência de build.
 - **WHEN** uma skill afirma que o runtime encerra uma chamada em um prazo fixo
 - **THEN** a afirmação traz a medição de uma conexão sem atividade, e o exemplo da skill impõe o prazo por conta própria quando a medição
   mostra que o runtime não o impõe
+
+### Requirement: An execution ends at the merge
+
+While the pull request of a run of `execute-backlog` is open, the final report SHALL say that the item
+is not finished, SHALL NOT offer to archive the session, and SHALL end with one question with two
+answers: review and merge, or the person reviews it. In a repository with a spec rite the question
+SHALL say in full that the same yes also covers the merge of the pull request that archives the change.
+The yes SHALL be given for that pull request and the head commit it had when asked, in that session, and
+SHALL NOT be inferred from an earlier one; a commit pushed after it SHALL ask again. A pull request the run did not open SHALL
+NOT be merged.
+
+On review and merge, the calling loop SHALL read the checks, the review threads, the review decision and
+the mergeable state of the pull request, and SHALL merge only when the checks passed, no thread is
+unresolved, no change is requested and the state is mergeable, with the merge method of the repository
+and pinned to the head commit the yes was given on. A pull request with no checks SHALL NOT count as
+passed, unless the question said, before the yes, that the repository runs none. Any of them failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
+the calling loop, never in a command batch nor through auto-merge. A merge the harness refuses SHALL be
+reported with the command for the person, never worked around. An open pull request whose base is the
+branch about to be deleted SHALL be named before the merge, and the merge SHALL wait for the person.
+
+After a merge, by the session or by the person who says it is merged, the run SHALL perform a closing
+check that reads and reports: the state of the issue, the column of its card, the release where the
+repository publishes one on merge, the remote branch, and the local default branch brought up to date.
+A closed issue whose card is not in the done column SHALL have the card walk the columns still ahead, one
+by one, with the transition script, and each move SHALL be reported. In a repository with a spec rite, the archive of the change SHALL
+be opened as a pull request of its own after the merge, and merged in the same closing with the same
+checks, or reported as pending with its reason. Only a closing check in which every reading is in place
+SHALL let the report say that the item is finished and that the session can be archived.
+
+On a part of a split set, the question SHALL offer the merge of that part, and the closing check SHALL
+name the part that the merge left free, or that the set is done.
+
+#### Scenario: An open pull request ends with the merge question
+
+- **WHEN** a run opened its pull request and the card is in the review column
+- **THEN** the report says the item is not finished and ends with the question offering review and merge or the person's own review
+- **AND** it does not say the item is finished nor that the session can be archived
+
+#### Scenario: A failing check stops the merge
+
+- **WHEN** the person answers review and merge and one check failed, a review thread is unresolved or the state is not mergeable
+- **THEN** the report names what blocks and no merge runs
+
+#### Scenario: The person reviews it
+
+- **WHEN** the person answers that they review it, and later says it is merged
+- **THEN** no merge runs in the meantime, and the closing check runs once the person says it is merged
+
+#### Scenario: A card left in review after the issue closed
+
+- **WHEN** the closing check finds the issue closed and the card in the review column
+- **THEN** the card is moved to the done column with the transition script and the report says so
+
+#### Scenario: The spec change is archived in the same closing
+
+- **WHEN** the merged pull request delivered an active spec change
+- **THEN** the archive of the change is opened as its own pull request and merged with the same checks, or reported as pending with the reason
+
+#### Scenario: A commit after the yes asks again
+
+- **WHEN** the person answered review and merge and a fix was pushed before the merge
+- **THEN** no merge runs on the new head commit until the person answers the question again
+
+#### Scenario: The item is finished only after the closing check
+
+- **WHEN** the release of a repository that publishes on merge failed
+- **THEN** the report names the failed release and does not say the item is finished
 
