@@ -8,7 +8,7 @@ same runtime-ID discipline: resolve project/field/option/item IDs fresh each run
 
 ```bash
 # from the repository, or from the workspace root; <issue> = number, owner/repo#n or URL
-python3 <this-skill>/references/move-card.py <issue> --to ready        # then in_progress, then review
+python3 <this-skill>/references/move-card.py <issue> --to ready        # then in_progress, then review; done only after the merge
 ```
 
 The script reads the config, resolves every ID in one query, refuses a move that skips a column or
@@ -20,6 +20,8 @@ goes back, writes, and reads the status back. Its exit status is the answer:
 | 1 | refused: the message names the current column and, for a skip, the one that comes next | stop; make the missing move at its own moment, never two in a row to get past the refusal (a parent catching up with its part is the one exception: `references/split-sets.md`) |
 | 2 | wrong usage | fix the command |
 | 3 | not determined: no config, network, card or Status field | report it and continue |
+
+`--to done` is refused while the issue is open, and only follows In review.
 
 On a move to Ready or In progress the script also prints one `warning: blocked by <url> "<title>"` per
 open blocker, and says when the blockers were not read, or not fully: an open one that the account cannot
@@ -41,7 +43,7 @@ late column:
 | Completeness gate passed (item is executable) | config `columns.ready` (default: option named like "Ready") |
 | Plan approved, implementation starting | config `columns.in_progress` (default: "In progress") |
 | PR(s) opened | config `columns.review` (default: "In review") |
-| PR merged by a human (issue auto-closed via `Closes #n`) | "Done" — **never set by the skill**; enable the board's built-in workflow *Item closed → Done* |
+| PR merged (issue closed via `Closes #n`) | "Done" — the board's workflow *Item closed → Done* may set it; the closing check of step 15 in SKILL.md reads the card and, still in review with the issue closed, runs `move-card.py <n> --to done` |
 
 If a run starts with the card already past a column (e.g. resumed work, card manually moved),
 apply only the transitions that are still ahead of its current position — never move a card
