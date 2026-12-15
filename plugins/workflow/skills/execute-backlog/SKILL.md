@@ -14,7 +14,7 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.21.0
+  version: 1.21.1
   category: process
 license: MIT
 compatibility: >-
@@ -306,4 +306,7 @@ it can discover there (tests/lint/build/typecheck).
     - **Split set**: the check names the part the merge left free, or that the set is done
       (`references/split-sets.md`).
     Only when every line is in place does the report say the item is finished and the session can be
-    archived. A line out of place is named, with what fixes it.
+    archived. A line out of place is named, with what fixes it. A state this check allows is in place: the
+    remote branch left (`git push origin --delete <branch>`), the local default branch not updated, with the
+    reason (`git checkout <default> && git pull --ff-only`). Each is named with its command and does not hold
+    back "finished"; the branch is never deleted here.
