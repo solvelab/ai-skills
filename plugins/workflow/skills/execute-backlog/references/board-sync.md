@@ -84,6 +84,24 @@ gh project item-edit --project-id PROJECT_ID --id ITEM_ID \
   --field-id STATUS_FIELD_ID --single-select-option-id OPTION_ID
 ```
 
+## A workflow that pulls the card back
+
+A board's built-in workflows act on their own, seconds after the event, and can undo a move the script
+already read back. Measured on #387 (2026-12-15, issue timeline): the pull request opened at 11:35:10, the
+script moved the card to In review at 11:35:16, and `github-project-automation` moved it back to In
+progress at 11:35:24 — the board had *Pull request linked to issue* enabled. Which column a workflow sets is
+not in the API (`ProjectV2Workflow` exposes only its name, number and `enabled`), so the board is read, not
+predicted:
+
+- Move to review only after the pull request exists, never before.
+- Read the column again at least 30 seconds after the pull request was opened (`move-card.py <n> --to review`
+  answers `already in` when it held). Pulled back → run the same move once more, and report that the board's
+  workflow did it, naming the workflow when the issue timeline shows the actor `github-project-automation`.
+- Pulled back a second time → stop moving it and report the column and the workflow; changing a board's
+  workflows is the person's decision, never the skill's.
+
+The same holds for any other move the skill makes right after an event the board reacts to, Done included.
+
 ## PR ↔ issue linking
 
 - Primary repo PR body: `Closes #<n>` (auto-closes on merge — the skill itself never closes).

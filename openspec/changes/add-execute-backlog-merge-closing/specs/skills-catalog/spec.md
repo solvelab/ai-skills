@@ -21,6 +21,11 @@ back after writing it, and applies the same transition to the configured mirror 
 SHALL be distinguishable from a board that could not be read: the first stops the run, the second is
 reported and never fails the execution.
 
+The move to the review column SHALL happen only after the pull request exists, and the column SHALL be
+read again once the board's own workflows had time to act. A card a workflow pulled back SHALL be moved
+once more and the pull back reported; a second pull back SHALL be reported and left, because changing the
+board's workflows is the person's decision.
+
 Where a binding from tier to model exists — the `execution` key of the config, or the user's own
 rules — the plan SHALL show every slice with its tier, model, effort and a one-line reason, which the
 user may change at approval, and the implementation, test and validation steps SHALL dispatch each
@@ -134,6 +139,11 @@ absent. A closed blocker SHALL NOT be reported, visible or not.
 
 - **WHEN** the script is asked to move to the done column the card of an issue that is still open
 - **THEN** it writes nothing, exits with the refusal status and says that the issue is open
+
+#### Scenario: A board workflow pulls the card back after the pull request
+
+- **WHEN** the card was moved to the review column and, seconds later, a workflow of the board moves it back to in progress
+- **THEN** the second reading finds it, the card is moved to the review column once more, and the report names the workflow
 
 #### Scenario: A board that cannot be read does not fail the execution
 

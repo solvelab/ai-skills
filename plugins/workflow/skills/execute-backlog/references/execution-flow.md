@@ -96,7 +96,7 @@ the issue flow there are two, and neither takes a row in the slice table unless 
 | Batch | Commands | Written here first | Read here after |
 |---|---|---|---|
 | Validation | every command the check level calls for, on the final tree | the list, in order, and which ones may be missing | exit codes and failing lines; a fix is decided here, and what it touched is checked again (`references/validation-matrix.md`, *After a fix*) |
-| Closing | commit, push, `gh pr create --body-file`, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree; the exact paths to stage | one call that reads the PR, its files and the card |
+| Closing | commit, push, `gh pr create --body-file`, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree; the exact paths to stage | one call that reads the PR, its files and the card, at least 30 seconds after the PR opened (`references/board-sync.md`, *A workflow that pulls the card back*) |
 
 With `light` unbound, both run in the calling loop and the plan says so. Merging is in neither: the merge
 of step 15 runs in the calling loop, after the person's yes (`agent-delegation` keeps it out of every batch).

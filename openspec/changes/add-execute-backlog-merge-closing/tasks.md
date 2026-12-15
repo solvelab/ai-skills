@@ -31,6 +31,9 @@
       gh api graphql (reviewThreads sem first, pelo bug-hunter) -> "MISSING_PAGINATION_BOUNDARIES"
       gh api repos/solvelab/ai-skills --jq ... -> {"allow_squash_merge":true,...,"delete_branch_on_merge":true}
       gh release list -R solvelab/ai-skills --limit 2 -> "v3.24.1	Latest	v3.24.1	2026-12-14T05:51:52Z"
+      gh api graphql (projectV2 3 workflows) -> {"enabled":true,"name":"Pull request linked to issue","number":11}
+      gh api graphql (issue 387 timelineItems) -> "11:35:16Z In progress -> In review (didevlab)", "11:35:24Z In review -> In progress (github-project-automation)"
+      gh api graphql (__type ProjectV2Workflow) -> ["createdAt","enabled","fullDatabaseId","id","name","number","project","updatedAt"]
       ```
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
@@ -58,6 +61,8 @@
 - [x] 3.4 `references/split-sets.md`: pergunta da parte e parte livre na conferência
 - [x] 3.5 `references/execution-flow.md`: "this skill never merges" troca pelo merge no laço principal
 - [x] 3.6 `README.md`: as duas linhas da tabela; `generate.sh` e cópias geradas
+- [x] 3.7 Revisão do Diego no #388: `references/acceptance-tracking.md` alinhado ao passo 15; card puxado de volta pelo fluxo do
+      quadro tratado em `references/board-sync.md` (*A workflow that pulls the card back*), passo 14 e lote de fechamento
 
 ## 4. Simulation & Field Proof (MANDATORY)
 
