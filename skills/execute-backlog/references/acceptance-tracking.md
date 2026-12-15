@@ -92,9 +92,10 @@ With a gap that the person has not decided yet → stop, present the list with t
 "It takes longer", "it is in another file" and "it can be a follow-up" are not reasons. A gap does not
 become an issue by itself.
 
-Never open a PR that implies completeness it cannot prove. The primary PR carries `Closes #n`, so a
-human merge auto-closes the issue with those boxes still empty — the gap has to be visible before
-the merge, not discovered after it.
+Never open a PR that implies completeness it cannot prove. The primary PR carries `Closes #n`, so its
+merge — by the session after the person's yes (step 15 in SKILL.md), or by the person — auto-closes the
+issue with those boxes still empty: the gap has to be visible before the merge, and named in the
+question of step 14, not discovered after it.
 
 ## Recovery
 

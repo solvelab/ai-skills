@@ -8,7 +8,7 @@ same runtime-ID discipline: resolve project/field/option/item IDs fresh each run
 
 ```bash
 # from the repository, or from the workspace root; <issue> = number, owner/repo#n or URL
-python3 <this-skill>/references/move-card.py <issue> --to ready        # then in_progress, then review
+python3 <this-skill>/references/move-card.py <issue> --to ready        # then in_progress, then review; done only after the merge
 ```
 
 The script reads the config, resolves every ID in one query, refuses a move that skips a column or
@@ -20,6 +20,11 @@ goes back, writes, and reads the status back. Its exit status is the answer:
 | 1 | refused: the message names the current column and, for a skip, the one that comes next | stop; make the missing move at its own moment, never two in a row to get past the refusal (a parent catching up with its part is the one exception: `references/split-sets.md`) |
 | 2 | wrong usage | fix the command |
 | 3 | not determined: no config, network, card or Status field | report it and continue |
+
+`--to done` is refused while the issue is open, and only follows In review: a closed issue whose card was
+left in progress takes `--to review`, then `--to done`, in the closing check — the events already
+happened, so this is catching up, not getting past a refusal. The name "Done" is fixed: a board without a
+column of that name exits 3, reported.
 
 On a move to Ready or In progress the script also prints one `warning: blocked by <url> "<title>"` per
 open blocker, and says when the blockers were not read, or not fully: an open one that the account cannot
@@ -41,7 +46,7 @@ late column:
 | Completeness gate passed (item is executable) | config `columns.ready` (default: option named like "Ready") |
 | Plan approved, implementation starting | config `columns.in_progress` (default: "In progress") |
 | PR(s) opened | config `columns.review` (default: "In review") |
-| PR merged by a human (issue auto-closed via `Closes #n`) | "Done" — **never set by the skill**; enable the board's built-in workflow *Item closed → Done* |
+| PR merged (issue closed via `Closes #n`) | "Done" — the board's workflow *Item closed → Done* may set it; the closing check of step 15 in SKILL.md reads the card and, still in review with the issue closed, runs `move-card.py <n> --to done` |
 
 If a run starts with the card already past a column (e.g. resumed work, card manually moved),
 apply only the transitions that are still ahead of its current position — never move a card
@@ -78,6 +83,24 @@ is one `item-edit` per board, followed by reading the status back:
 gh project item-edit --project-id PROJECT_ID --id ITEM_ID \
   --field-id STATUS_FIELD_ID --single-select-option-id OPTION_ID
 ```
+
+## A workflow that pulls the card back
+
+A board's built-in workflows act on their own, seconds after the event, and can undo a move the script
+already read back. Measured on #387 (2026-12-15, issue timeline): the pull request opened at 11:35:10, the
+script moved the card to In review at 11:35:16, and `github-project-automation` moved it back to In
+progress at 11:35:24 — the board had *Pull request linked to issue* enabled. Which column a workflow sets is
+not in the API (`ProjectV2Workflow` exposes only its name, number and `enabled`), so the board is read, not
+predicted:
+
+- Move to review only after the pull request exists, never before.
+- Read the column again at least 30 seconds after the pull request was opened (`move-card.py <n> --to review`
+  answers `already in` when it held). Pulled back → run the same move once more, and report that the board's
+  workflow did it, naming the workflow when the issue timeline shows the actor `github-project-automation`.
+- Pulled back a second time → stop moving it and report the column and the workflow; changing a board's
+  workflows is the person's decision, never the skill's.
+
+The same holds for any other move the skill makes right after an event the board reacts to, Done included.
 
 ## PR ↔ issue linking
 

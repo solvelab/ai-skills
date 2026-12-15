@@ -120,10 +120,13 @@ waiver; a version that goes **down** is never waived. The default is to bump —
 the sweep that adds one cross-reference to twelve skills, not for the PR that changes what one of
 them does.
 
-## Archive is not part of this run
+## Archive after the merge
 
 `openspec archive` syncs the delta into the main specs. Doing it in the implementation PR would move
-the specs before a human approved the code they describe. Leave the change **active**, and report it
-as pending in the final summary, naming the follow-up that closes it. Repos that separate the two
-carry the precedent in their history — look for an archive-only commit or PR before assuming
-otherwise.
+the specs before a human approved the code they describe, so the change stays **active** in that PR.
+Once that PR is merged, the closing check (step 15 in SKILL.md) archives it on its own branch,
+`backlog/<n>-archive`, cut from the default branch just fetched, and its own pull request, whose body
+carries `Relates to #<n>` — never a closing keyword. A gate that accepts a diff archiving a change needs no
+waiver line (this catalog's `scripts/validate-spec-rite.py` does). It is merged under the same yes and the
+same readings; when that cannot happen, the change is reported as pending, naming what closes it. Repos that separate the two carry the precedent in their history — look for an archive-only commit or
+PR (this catalog: #385).

@@ -91,8 +91,9 @@ first, then the parent, with the same script:
   a refusal stops the run.
 
 It goes to the review column only together with the last part, in step 14, when the pull request closes the parent
-too. The done column is the board's work, never this skill's. A parent that is not on the board is reported and
-the run goes on.
+too. A parent that is not on the board is reported and the run goes on. The done column follows the merge: when
+it closed the parent, the closing check of step 15 moves the parent's card there too, with
+`move-card.py <parent> --to done`, if the board's workflow did not.
 
 ## The last part
 
@@ -150,6 +151,9 @@ One line at the end of the run of any part:
   free after the merge, and the line says so.
 - **None free after this one** → what the others wait for.
 - **This was the last** → the set is done once the pull request is merged, or what keeps the parent open.
+
+The question of step 14 offers the merge of this part, and after it the closing check (step 15 in SKILL.md)
+names the part the merge left free, or that the set is done.
 
 ## A finding set apart
 
