@@ -112,11 +112,12 @@
 - [x] V.1 `openspec validate <id> --strict` green
 
       `openspec validate update-execute-backlog-closing-states --strict` -> "Change 'update-execute-backlog-closing-states' is valid".
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      Não marcado: `npx skills add . --list` foi negado pelo classificador de permissões nesta sessão. `scripts/validate-skills.py`
-      -> "skills checked: 41   findings: 0" e `generate.sh` -> "Generated wrappers for 41 skills"; nenhuma skill entrou ou saiu.
+      Negado pelo classificador na sessão do agente; rodado depois do merge, no `master` em `bee5729`, a pedido do maintainer:
+      `npx skills add . --list` -> "Found 47 skills", exit 0. São as 41 de `skills/`, todas listadas, mais as 6
+      `openspec-*` locais de `.claude/skills/`; nenhuma órfã ou renomeada.
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
       Nenhuma mudança de composição ou de uso do catálogo; `README.md` não muda.
