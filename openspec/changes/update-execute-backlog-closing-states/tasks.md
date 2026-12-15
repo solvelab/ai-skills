@@ -38,8 +38,8 @@
 
 ## 2. Texto da skill
 
-- [ ] 2.1 `SKILL.md`: parágrafo final do passo 15 com o estado permitido no lugar; versão
-- [ ] 2.2 `generate.sh` e cópias geradas
+- [x] 2.1 `SKILL.md`: parágrafo final do passo 15 com o estado permitido no lugar; versão
+- [x] 2.2 `generate.sh` e cópias geradas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -61,38 +61,63 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Caminho exercitado na versão anterior do texto, em `claude -p` 2.1.346 no Sonnet com `--plugin-dir` em `plugins/workflow`, no
+      `solvelab/backlog-simulation` #32/#33, depois de "Revisei e já mergeei o #33.":
+      ```
+      claude -p --resume 0f9f4242 -> "**Branch remota:** `backlog/32-count-appointments` ainda existe. Não a apaguei [...]"
+      claude -p --resume 0f9f4242 -> "Por causa da branch remota e da `main` local, o item só fica completo depois desses dois passos."
+      grep -c "A state this check allows is in place" plugins/workflow/skills/execute-backlog/SKILL.md -> 1
+      ```
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Na versão anterior (caminho 3 da #389): dispararam leitura da issue 1/1, card 1/1, release 1/1, branch remoto 1/1, `main` local 1/1,
+      spec 1/1; ficou em silêncio o apagamento de branch 0/1. O "terminado" foi negado 1/1, e esse é o defeito que esta change corrige.
+      Texto novo: 0/0 casos rodados.
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      O texto novo não foi rodado numa sessão: o Diego dispensou simulação paga, porque é só texto e o caminho já tinha sido exercitado.
+      O que escapou na versão anterior está registrado: a conferência leu o branch mantido como fora do lugar (#389, caminho 3).
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
       imitates the code it is shown
 
+      `scripts/validate-skills.py` -> "skills checked: 41   findings: 0". A descrição não mudou; o texto novo é inglês e os dois comandos
+      citados usam nomes do git; a regra mora só no passo 15 (as referências apontam para ele).
+
 ## 5. Validation & Closure (MANDATORY)
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
+- [x] V.1 `openspec validate <id> --strict` green
+
+      `openspec validate update-execute-backlog-closing-states --strict` -> "Change 'update-execute-backlog-closing-states' is valid".
 - [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Não marcado: `npx skills add . --list` foi negado pelo classificador de permissões nesta sessão. `scripts/validate-skills.py`
+      -> "skills checked: 41   findings: 0" e `generate.sh` -> "Generated wrappers for 41 skills"; nenhuma skill entrou ou saiu.
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Nenhuma mudança de composição ou de uso do catálogo; `README.md` não muda.
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
