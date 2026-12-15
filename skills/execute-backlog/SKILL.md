@@ -2,19 +2,19 @@
 name: execute-backlog
 description: >-
   Execute an existing GitHub backlog item end-to-end: locate the issue (number, URL or search),
-  validate it is complete enough, re-analyze the repo/workspace, present an implementation plan
+  validate it is complete, re-analyze the repo/workspace, present an implementation plan
   for approval BEFORE touching code, implement on a branch with tests, run the repo's validations,
-  tick the acceptance criteria proven by evidence, open pull request(s) with Closes #n, and move the
-  GitHub Project item to the review column; on a parent issue, run its next free part. Use when the user invokes
-  /execute-backlog <n>, says "implement issue #N", "execute this backlog item", "pick up this
-  ticket", or wants an existing issue turned into a PR. Second half of the backlog-first rite:
-  consumes the item the backlog skill produced. In a repository with a spec-driven workflow (an
-  openspec/ directory) it re-checks the item's spec verdict and validates the change strict before
-  the plan goes to approval. Do NOT use for creating backlog items (that is backlog), for merging
-  PRs, for deploying, or for non-GitHub trackers.
+  tick the criteria evidence proves, open pull request(s) with Closes #n, move the
+  Project item to review, and on the person's yes merge and check the card reached Done; on a parent
+  issue, run its next free part. Use when the user invokes /execute-backlog <n>, says "implement
+  issue #N", "execute this backlog item", "pick up this ticket", or wants an existing issue turned
+  into a PR. Second half of the backlog-first rite: consumes the backlog skill's item.
+  With a spec-driven workflow (an openspec/ directory) it re-checks the item's spec verdict and
+  validates the change strict before the plan. Do NOT use for creating backlog items (that is
+  backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.20.1
+  version: 1.21.0
   category: process
 license: MIT
 compatibility: >-
@@ -50,8 +50,11 @@ compatibility: >-
 > the `model` of an agent call takes an alias and wins over the definition's `model`, `inherit`
 > included; the `effort` of a call needs 2.1.292 or later; an agent on another model with no effort
 > set does not take the session's level.
+> Probed on 2026-12-15 with `gh 2.106.0`: `gh pr merge --help` lists `--match-head-commit SHA` and
+> `--squash`; `gh api graphql` answered `pullRequest { mergeable headRefOid reviewThreads { nodes {
+> isResolved } } }` on this repository. The merge of step 15 was run only in the simulations of #387.
 
-Drive an existing issue to a reviewable pull request while keeping the board in sync. Companion
+Drive an existing issue to a pull request, and on the person's yes to its merge, while keeping the board in sync. Companion
 to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo mode,
 `backlog.yml` in workspace mode), follows the repo's own conventions, and runs the validations
 it can discover there (tests/lint/build/typecheck).
@@ -66,8 +69,11 @@ it can discover there (tests/lint/build/typecheck).
 ## CRITICAL: Safety rails
 
 1. **Plan-before-code is a hard gate** — never modify a file before the user approves the plan.
-2. **Never merge. Never close the issue directly** — only the `Closes #n` reference on the primary
-   PR closes it, and only when a human merges. The same holds for its parent.
+2. **Never merge without the person's yes in this session. Never close the issue directly** — the merge
+   runs only in step 15, on a pull request this run opened, after the person answered "review and merge" to
+   the question of step 14; never inferred from an earlier yes, never in a command batch, never as
+   auto-merge. Only the `Closes #n` reference on the primary PR closes the issue, when it is merged. The
+   same holds for its parent.
 3. **Never commit to the default branch** — all work on `backlog/<issue-number>-<slug>`.
 4. **Scope is law, and what belongs to it is finished here** — the issue's Scope/Out of scope/Acceptance
    criteria bound the work. Each finding of the run gets a destination when it appears: `belongs` is done in
@@ -103,7 +109,7 @@ it can discover there (tests/lint/build/typecheck).
    verdict the item carries is re-checked, never re-decided: raise it without asking, lower it only
    with the user. The workflow's own lifecycle is not restated here — it is `openspec` (or the
    project's fork, e.g. `openspec-drivezone`). Protocol: `references/spec-rite.md`.
-11. **The card walks every column** — Backlog → Ready → In progress → In review, one at a time, for
+11. **The card walks every column** — Backlog → Ready → In progress → In review, one at a time, and Done only in the closing check of step 15, for
     **every** issue executed in the session: the second one, and one created minutes ago, start at
     step 1 even when no new command was typed. No plan is presented before the board reads Ready, and
     no branch is created before it reads In progress. A refused move stops the run; a board that
@@ -248,8 +254,39 @@ it can discover there (tests/lint/build/typecheck).
     the check that nothing that belongs was left out, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
     unrelated ones, for each finding set apart the offer to execute its item now, in this session
-    (*A finding set apart* in `references/split-sets.md`), next human step (review/merge).
+    (*A finding set apart* in `references/split-sets.md`).
     Until the merge, what a review finds and belongs goes to the same branch. For a part, also where the set stands: the part
     that comes next, or that the set is done. For dispatched slices, also the model each
     one used, the escalations and the tokens the harness reported, or that it reported none. A change
     left active on purpose is reported as pending, naming what closes it.
+    **While the pull request is open the item is not finished**, and the report says so in those words: no
+    "done", no offer to archive the session. Its last line is one question with two answers — **review and
+    merge**, or **I review it myself**. In a repository with a spec rite the question says in full that the
+    same yes also covers the merge of the pull request that archives the change. On a part, it offers the
+    merge of that part.
+15. **Merge & closing check** — the yes is for this pull request, in this session; never inferred from
+    another item or an earlier answer.
+    - **On "review and merge"**, in the calling loop, read three things and merge only when all are clean:
+      `gh pr checks <pr>` exits 0 (8 is pending, and pending blocks); no review thread with `isResolved:
+      false` (`gh api graphql`, `pullRequest.reviewThreads`); `mergeable` is `MERGEABLE` (`gh pr view <pr>
+      --json mergeable,headRefOid`). An open pull request whose base is this branch (`gh pr list --base
+      <branch>`) is named and the merge waits for the person: deleting the base closes it for good, and its
+      base is not changed here. Then `gh pr merge <pr> --<method> --match-head-commit <headRefOid>`, with the
+      repository's method: the only one it allows, else the one its history shows (squash in this catalog);
+      in doubt, ask. Anything not clean is reported and nothing is merged. A merge the harness refuses is
+      reported with the command for the person, never worked around.
+    - **On "I review it myself"**, wait. Nothing is merged; when the person says it is merged, run the check.
+    - **Closing check**, after any merge, by the session or by the person. Read and report each line: the
+      issue is closed (`gh issue view <n> --json state`); the card is in Done — still in review with the issue
+      closed, run `move-card.py <n> --to done` and report the move, and the same for a parent the merge
+      closed; the release, where the repository publishes one on merge (read its latest release or the run
+      that publishes it); the remote branch is gone; the local default branch is brought up to date with
+      `git pull --ff-only` where it is checked out and clean, or the line says it was not.
+    - **Spec rite**: once the pull request is merged, archive the change on its own branch and pull request,
+      `backlog/<n>-archive`, which carries `Relates to #<n>` and the archive-only waiver line, and merge it
+      under the same yes and the same three readings; else report it pending, with the reason
+      (`references/spec-rite.md`).
+    - **Split set**: the check names the part the merge left free, or that the set is done
+      (`references/split-sets.md`).
+    Only when every line is in place does the report say the item is finished and the session can be
+    archived. A line out of place is named, with what fixes it.
