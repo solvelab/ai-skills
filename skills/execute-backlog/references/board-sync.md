@@ -21,7 +21,10 @@ goes back, writes, and reads the status back. Its exit status is the answer:
 | 2 | wrong usage | fix the command |
 | 3 | not determined: no config, network, card or Status field | report it and continue |
 
-`--to done` is refused while the issue is open, and only follows In review.
+`--to done` is refused while the issue is open, and only follows In review: a closed issue whose card was
+left in progress takes `--to review`, then `--to done`, in the closing check — the events already
+happened, so this is catching up, not getting past a refusal. The name "Done" is fixed: a board without a
+column of that name exits 3, reported.
 
 On a move to Ready or In progress the script also prints one `warning: blocked by <url> "<title>"` per
 open blocker, and says when the blockers were not read, or not fully: an open one that the account cannot

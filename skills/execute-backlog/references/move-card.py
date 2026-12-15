@@ -541,12 +541,20 @@ def selftest() -> int:
                 ("In review", "OPEN", "done", REFUSED, 0, "is still open"),
                 ("In progress", "CLOSED", "done", REFUSED, 0, "--to review"),
                 ("Done", "CLOSED", "done", OK, 0, "already in 'Done'"),
+                ("Done", "OPEN", "done", REFUSED, 0, "is still open"),
         ]:
             board = FakeBoard(status, state=state)
             got, said = attempt(board, target)
             check(f"{status} ({state}) -> {target}: exit {code}, {wrote} write(s)",
                   got == code and len(board.writes) == wrote and text in said
                   and (code != OK or board.status[("acme", 1)] == "Done"))
+        board = FakeBoard("In progress", state="CLOSED")
+        steps = [attempt(board, "review")[0], attempt(board, "done")[0]]
+        check("a closed issue left in progress catches up: review, then done",
+              steps == [OK, OK] and board.status[("acme", 1)] == "Done" and len(board.writes) == 2)
+        board = FakeBoard("In review", state="CLOSED", columns=("Backlog", "Ready", "In progress", "In review"))
+        got, said = attempt(board, "done")
+        check("a board without a Done column is not determined", got == UNDETERMINED and not board.writes)
         for status, target in [("In progress", "review"), ("Backlog", "in_progress"), ("Done", "ready")]:
             board = FakeBoard(status, blockers=[blocker(3, "OPEN")])
             code, said = attempt(board, target)

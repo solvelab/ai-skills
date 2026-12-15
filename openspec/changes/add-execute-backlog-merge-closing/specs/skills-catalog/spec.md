@@ -263,14 +263,15 @@ While the pull request of a run of `execute-backlog` is open, the final report S
 is not finished, SHALL NOT offer to archive the session, and SHALL end with one question with two
 answers: review and merge, or the person reviews it. In a repository with a spec rite the question
 SHALL say in full that the same yes also covers the merge of the pull request that archives the change.
-The yes SHALL be given for that pull request, in that session, and SHALL NOT be inferred from an earlier
-one. A pull request the run did not open SHALL
+The yes SHALL be given for that pull request and the head commit it had when asked, in that session, and
+SHALL NOT be inferred from an earlier one; a commit pushed after it SHALL ask again. A pull request the run did not open SHALL
 NOT be merged.
 
-On review and merge, the calling loop SHALL read the checks, the unresolved review threads and the
-mergeable state of the pull request, and SHALL merge only when the checks passed, no thread is
-unresolved and the state is mergeable, with the merge method of the repository and pinned to the head
-commit it read. Any of them failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
+On review and merge, the calling loop SHALL read the checks, the review threads, the review decision and
+the mergeable state of the pull request, and SHALL merge only when the checks passed, no thread is
+unresolved, no change is requested and the state is mergeable, with the merge method of the repository
+and pinned to the head commit the yes was given on. A pull request with no checks SHALL NOT count as
+passed. Any of them failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
 the calling loop, never in a command batch nor through auto-merge. A merge the harness refuses SHALL be
 reported with the command for the person, never worked around. An open pull request whose base is the
 branch about to be deleted SHALL be named before the merge, and the merge SHALL wait for the person.
@@ -278,8 +279,8 @@ branch about to be deleted SHALL be named before the merge, and the merge SHALL 
 After a merge, by the session or by the person who says it is merged, the run SHALL perform a closing
 check that reads and reports: the state of the issue, the column of its card, the release where the
 repository publishes one on merge, the remote branch, and the local default branch brought up to date.
-A closed issue whose card is not in the done column SHALL have the card moved there by the transition
-script, and the move SHALL be reported. In a repository with a spec rite, the archive of the change SHALL
+A closed issue whose card is not in the done column SHALL have the card walk the columns still ahead, one
+by one, with the transition script, and each move SHALL be reported. In a repository with a spec rite, the archive of the change SHALL
 be opened as a pull request of its own after the merge, and merged in the same closing with the same
 checks, or reported as pending with its reason. Only a closing check in which every reading is in place
 SHALL let the report say that the item is finished and that the session can be archived.
@@ -312,6 +313,11 @@ name the part that the merge left free, or that the set is done.
 
 - **WHEN** the merged pull request delivered an active spec change
 - **THEN** the archive of the change is opened as its own pull request and merged with the same checks, or reported as pending with the reason
+
+#### Scenario: A commit after the yes asks again
+
+- **WHEN** the person answered review and merge and a fix was pushed before the merge
+- **THEN** no merge runs on the new head commit until the person answers the question again
 
 #### Scenario: The item is finished only after the closing check
 

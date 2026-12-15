@@ -124,9 +124,9 @@ them does.
 
 `openspec archive` syncs the delta into the main specs. Doing it in the implementation PR would move
 the specs before a human approved the code they describe, so the change stays **active** in that PR.
-Once that PR is merged, the closing check (step 15 in SKILL.md) archives it on its own branch and pull
-request, `backlog/<n>-archive`, whose body carries `Relates to #<n>` and the line
-`Spec-rite: none — <reason>` (it only archives a change already delivered), and merges it under the same
-yes and the same readings; when that cannot happen, the change is reported as pending, naming what closes
-it. Repos that separate the two carry the precedent in their history — look for an archive-only commit or
+Once that PR is merged, the closing check (step 15 in SKILL.md) archives it on its own branch,
+`backlog/<n>-archive`, cut from the default branch just fetched, and its own pull request, whose body
+carries `Relates to #<n>` — never a closing keyword. A gate that accepts a diff archiving a change needs no
+waiver line (this catalog's `scripts/validate-spec-rite.py` does). It is merged under the same yes and the
+same readings; when that cannot happen, the change is reported as pending, naming what closes it. Repos that separate the two carry the precedent in their history — look for an archive-only commit or
 PR (this catalog: #385).
