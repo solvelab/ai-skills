@@ -3925,7 +3925,11 @@ A closed issue whose card is not in the done column SHALL have the card walk the
 by one, with the transition script, and each move SHALL be reported. In a repository with a spec rite, the archive of the change SHALL
 be opened as a pull request of its own after the merge, and merged in the same closing with the same
 checks, or reported as pending with its reason. Only a closing check in which every reading is in place
-SHALL let the report say that the item is finished and that the session can be archived.
+SHALL let the report say that the item is finished and that the session can be archived. A state the
+closing check allows SHALL count as a reading in place: the remote branch left after the merge, and the
+local default branch not brought up to date, with the reason; each SHALL be named with the command that
+settles it, and SHALL NOT hold back the report that the item is finished. The run SHALL NOT delete a
+branch.
 
 On a part of a split set, the question SHALL offer the merge of that part, and the closing check SHALL
 name the part that the merge left free, or that the set is done.
@@ -3965,4 +3969,10 @@ name the part that the merge left free, or that the set is done.
 
 - **WHEN** the release of a repository that publishes on merge failed
 - **THEN** the report names the failed release and does not say the item is finished
+
+#### Scenario: A branch left after the merge does not hold back the finish
+
+- **WHEN** the person merged the pull request without deleting its branch, and the local default branch is not checked out where the run can update it
+- **THEN** the closing check names the remote branch as left and the local default branch as not updated, each with the command that settles it
+- **AND** no branch is deleted by the run, and the report says the item is finished when every other reading is in place
 
