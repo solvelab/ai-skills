@@ -96,8 +96,8 @@ def check_counts(root: Path) -> None:
     escapes this check and is review-only. That blind spot is real and was earned: the sweep that
     first hunted these counts used a pattern requiring the word "skills" after the number and missed
     `all 30.` in README.md, which has no noun after it. In README.md the bare shape is not read
-    inside fenced code blocks: README.md:345 carries `(10 topics)` as a comment on `r3f-*` in an
-    illustrative directory tree, true today and unverifiable by name — a diagram comment is not the
+    inside fenced code blocks: an illustrative directory tree there once carried `(10 topics)` as a
+    comment on `r3f-*`, true at the time and unverifiable by name — a diagram comment is not the
     same class of claim as a heading or a manifest, and it stays review-only.
     """
     real = skill_count(root)
@@ -210,7 +210,7 @@ def check_plugin_membership(root: Path) -> None:
     says "Kubernetes" over a group of FiveM skills passes; only a human review catches a wrong
     theme. The parenthetical is recognised by one shape (MEMBERSHIP_CLAIM), so a generator that
     changes the format silences this check until the regex follows — the selftest is what makes
-    that visible. README.md prose that names skills per plugin (the plugin table near the top) is
+    that visible. README.md prose that names skills per plugin (the per-plugin list under Install) is
     not compared with the tree here and is review-only; H2 covers only its counts.
     """
     groups = plugin_groups(root)
