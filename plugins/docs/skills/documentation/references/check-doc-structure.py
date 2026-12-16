@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Measure the organization rules of `references/information-architecture.md` against real docs.
 
-The sibling doctrine file states seven rules. This script implements the ones whose false-positive
-rate on a real repository justified a gate; the rules it does NOT implement are named in the
-KNOWN LIMIT block below, and the doctrine file records the measurement that put them there.
+The sibling doctrine file states eight page rules. This script implements the ones whose
+false-positive rate on a real repository justified a gate; the rules it does NOT implement are named
+in the KNOWN LIMIT block below, and the doctrine file records the measurement that put them there.
 
     check-doc-structure.py FILE [FILE...]        scan the given markdown files
     check-doc-structure.py DIR                   scan every *.md under DIR, recursively
@@ -28,6 +28,10 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      read start to finish and owes no index; the rule cannot tell the two apart from the text, so
      the consumer draws the line with `--exclude`. Measured: without it, 3 of 10 R1 findings on
      `solvelab/ferdinand@66346d4` were spike notes just over the threshold.
+  R8 reads where a README section goes from the words of its heading, never from its content. A
+     heading `README_SECTION_OWNERS` does not recognize is reported as having no slot in the map,
+     which is also what a section the map really has no slot for looks like; the writer tells the two
+     apart.
   Only GitHub-Flavored Markdown is parsed: ATX headings, pipe tables, fenced blocks. Setext
      headings and HTML tables are invisible to every check here.
 """
@@ -51,6 +55,10 @@ MAX_CELL_CHARS = 120
 #: Above this many rows, a table of options becomes an index plus one section per option.
 MAX_OPTION_TABLE_ROWS = 25
 
+#: A README, or its mirror, longer than this is over budget (#397). The measured source is R8 in
+#: `information-architecture.md`.
+README_MAX_LINES = 200
+
 #: A parent section longer than this is reported for review, never failed outright.
 LONG_SECTION_LINES = 80
 
@@ -62,6 +70,36 @@ INDEX_HEADINGS = ("index", "indice", "sumario", "summary", "contents", "table of
 
 #: The field order every option entry repeats. Consistency is what makes reference usable.
 ANATOMY_FIELDS = ("Tipo", "Padrão", "Faixa", "Recarrega")
+
+#: `README.md` and its mirrors, `README.pt-BR.md` and the like. Nested READMEs count: each is its
+#: directory's entry document.
+README_NAME = re.compile(r"^README(?:\.[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)?)?\.md$")
+
+#: How many of a README's longest sections an R8 finding names.
+README_SECTIONS_NAMED = 3
+
+#: Where a README section goes, read from the words of its heading, accent-folded, matched at the
+#: start of a word. Drawn from the document map and the ownership table of `SKILL.md`; first match
+#: wins. A path under `docs/` is written in the README's own language tree. A heading no row matches
+#: is reported as having no slot in the map, never guessed into one.
+README_SECTION_OWNERS = (
+    (("contribu",), "CONTRIBUTING.md"),
+    (("changelog", "release", "history", "historico", "what s new", "novidades"), "CHANGELOG.md"),
+    (("roadmap", "todo", "status"), "the issue tracker, not a document"),
+    (("install", "instala", "setup", "getting started", "quick start", "quickstart", "inicio rapido",
+      "prerequisit", "pre requisit", "configur", "environment", "ambiente", "troubleshoot",
+      "problemas"), "docs/<tree>/SETUP.md"),
+    (("architect", "arquitet", "how it works", "como funciona", "structure",
+      "estrutura", "tech stack", "stack", "design", "components", "componentes"),
+     "docs/<tree>/ARCHITECTURE.md"),
+    (("api", "endpoint", "rotas"), "docs/<tree>/API.md"),
+    (("deploy", "opera", "infra", "runbook", "monitor", "implant", "observab"),
+     "docs/<tree>/OPERATIONS.md"),
+    (("security", "seguranc", "authentication", "autentica"), "docs/<tree>/SECURITY.md"),
+    (("decision", "decis", "adr"), "docs/<tree>/adr/"),
+    (("requirement", "requisit", "features", "funcionalidade", "glossar"),
+     "docs/<tree>/REQUIREMENTS.md"),
+)
 
 FENCE = re.compile(r"^\s*(?:```|~~~)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
@@ -79,6 +117,7 @@ RULES = {
     "R4": "an option entry repeats the same fields in the same order",
     "R6": "a parent section over %d lines is reported for review" % LONG_SECTION_LINES,
     "R7": "an alert uses one of the five types GitHub renders",
+    "R8": "a README, and its mirror, stays within %d lines" % README_MAX_LINES,
 }
 
 
@@ -374,6 +413,57 @@ def check_alerts(path: str, lines: list[str]) -> list[Finding]:
     return out
 
 
+def readme_tree(name: str) -> str:
+    """The language tree a README links: `en` for `README.md`, `pt-BR` for `README.pt-BR.md`."""
+    parts = name.split(".")
+    return parts[1] if len(parts) == 3 else "en"
+
+
+def owner_of(heading: str, tree: str) -> str:
+    """The document a README section belongs to, by its heading's words, or that the map has none."""
+    stripped = unicodedata.normalize("NFD", heading.lower())
+    words = "".join(c for c in stripped if unicodedata.category(c) != "Mn")
+    words = " ".join(re.findall(r"[a-z]+", words))
+    for keys, owner in README_SECTION_OWNERS:
+        if any(re.search(r"\b" + re.escape(k), words) for k in keys):
+            return owner.replace("<tree>", tree)
+    return "no slot in the map: declare a page in the index, or cut it"
+
+
+def check_readme_budget(path: str, lines: list[str]) -> list[Finding]:
+    """R8 — a README over the budget, with its longest sections and where each one goes.
+
+    Lines are counted the way R1 counts them. Sections are the `##` (or, with none, the `###`, as in
+    R1), each from its heading to the next heading of the same or a higher level.
+    """
+    name = Path(path).name
+    if not README_NAME.match(name) or len(lines) <= README_MAX_LINES:
+        return []
+
+    hs = headings(lines)
+    level = 2 if any(lv == 2 for _, lv, _ in hs) else 3
+    tops = [(n, lv, t) for n, lv, t in hs if lv <= level]
+    sizes = []
+    for idx, (line_no, lv, text) in enumerate(tops):
+        if lv == level:
+            end = tops[idx + 1][0] if idx + 1 < len(tops) else len(lines) + 1
+            sizes.append((end - line_no, text))
+    longest = sorted(sizes, key=lambda s: -s[0])[:README_SECTIONS_NAMED]
+    tree = readme_tree(name)
+    named = "; ".join(
+        "'%s' %d lines -> %s" % (text, size, owner_of(text, tree)) for size, text in longest
+    )
+    return [
+        Finding(
+            path,
+            0,
+            "R8",
+            "%d lines; the README budget is %d. Longest sections: %s"
+            % (len(lines), README_MAX_LINES, named or "none, the README has no sections"),
+        )
+    ]
+
+
 CHECKS = {
     "R1": check_index,
     "R2": check_cell_length,
@@ -381,6 +471,7 @@ CHECKS = {
     "R4": check_anatomy,
     "R6": check_long_section,
     "R7": check_alerts,
+    "R8": check_readme_budget,
 }
 
 
@@ -422,6 +513,23 @@ SELFTEST_CASES = {
     "R6": "# T\n\n## Parent\n\n"
     + "".join("### Child %d\n\n%s\n" % (i, "x\n" * 25) for i in range(4)),
     "R7": "# T\n\n> [!DANGER]\n> not a GitHub type\n",
+    # One line over the budget, and the same for the mirror (#397).
+    "R8": "# T\n\n## Configuration\n\n" + "x\n" * (README_MAX_LINES - 3),
+    "R8-mirror": "# T\n\n## Configuração\n\n" + "x\n" * (README_MAX_LINES - 3),
+}
+
+#: A case whose file name matters is written under that name; every other case is `case-<key>.md`.
+SELFTEST_FILE_NAMES = {"R8": "README.md", "R8-mirror": "README.pt-BR.md"}
+
+#: What an injected finding must also say: the owner R8 reads from the heading, in the README's tree.
+SELFTEST_MESSAGES = {"R8": "-> docs/en/SETUP.md", "R8-mirror": "-> docs/pt-BR/SETUP.md"}
+
+#: Documents at a boundary that must NOT fire their rule: (file name, body). A check firing on one of
+#: them has moved its threshold (#397).
+SELFTEST_SILENT = {
+    "R8-under": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 5)),
+    "R8-at": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 4)),
+    "R8-not-a-readme": ("GUIDE.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 3)),
 }
 
 #: A document that violates nothing implemented here. A check firing on it is a false positive.
@@ -440,11 +548,27 @@ def selftest() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         for case, body in SELFTEST_CASES.items():
             rule = case.split("-")[0]
-            p = Path(tmp) / ("case-%s.md" % case)
+            p = Path(tmp) / case / SELFTEST_FILE_NAMES.get(case, "case-%s.md" % case)
+            p.parent.mkdir()
             p.write_text(body, encoding="utf-8")
-            fired = [f.rule for f in scan(p, [rule])]
-            if rule not in fired:
+            found = scan(p, [rule])
+            if rule not in [f.rule for f in found]:
                 failures.append("%s did not fire on its own injected defect" % case)
+            elif case in SELFTEST_MESSAGES and not any(
+                SELFTEST_MESSAGES[case] in f.message for f in found
+            ):
+                failures.append(
+                    "%s fired without naming %r" % (case, SELFTEST_MESSAGES[case])
+                )
+
+        for case, (name, body) in SELFTEST_SILENT.items():
+            rule = case.split("-")[0]
+            p = Path(tmp) / case / name
+            p.parent.mkdir()
+            p.write_text(body, encoding="utf-8")
+            noise = [f.render() for f in scan(p, [rule]) if f.rule == rule]
+            if noise:
+                failures.append("boundary case %s reproved: %s" % (case, "; ".join(noise)))
 
         clean = Path(tmp) / "clean.md"
         clean.write_text(SELFTEST_CLEAN, encoding="utf-8")
@@ -454,10 +578,13 @@ def selftest() -> int:
 
     for line in failures:
         print("selftest: %s" % line, file=sys.stderr)
+    missed = [f for f in failures if "did not fire" in f or "without naming" in f]
+    loud = [f for f in failures if f.startswith("boundary")]
     print(
-        "selftest: %d/%d injected defects detected; clean document %s"
-        % (len(SELFTEST_CASES) - len([f for f in failures if "did not fire" in f]), len(SELFTEST_CASES),
-           "silent" if not any("reproved" in f for f in failures) else "REPROVED")
+        "selftest: %d/%d injected defects detected; %d/%d boundary cases silent; clean document %s"
+        % (len(SELFTEST_CASES) - len(missed), len(SELFTEST_CASES),
+           len(SELFTEST_SILENT) - len(loud), len(SELFTEST_SILENT),
+           "silent" if not any(f.startswith("clean") for f in failures) else "REPROVED")
     )
     return 1 if failures else 0
 

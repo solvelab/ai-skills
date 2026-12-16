@@ -4,7 +4,7 @@ The rest of this skill governs whether a claim in a document is **verifiable**. 
 whether a reader can **find** it. A reader cannot check a fact they cannot find, so the two
 obligations are the same obligation seen from two sides.
 
-Fourteen rules in two families, because "can I find it" has two halves. **R1-R7** ask whether one
+Fifteen rules in two families, because "can I find it" has two halves. **R1-R8** ask whether one
 page is navigable. **L1-L7** ask whether the repository puts its documents where the map says, and
 each fact in the document that owns it — a perfectly navigable page is unreachable if it is the
 third document about the same subject, under a name only this repository uses.
@@ -37,6 +37,7 @@ of.
 | [R5](#r5--reference-describes-the-why-is-a-link) | reference describes; the why is a link | review-only |
 | [R6](#r6--a--belongs-to-the--above-it) | a `###` belongs to the `##` above it | review-only |
 | [R7](#r7--an-alert-uses-a-type-github-renders) | alerts use the five GitHub types | with validator |
+| [R8](#r8--a-readme-stays-within-200-lines) | a README and its mirror stay within 200 lines | with validator |
 | [L1](#l1--every-always-slot-is-present-or-declared-absent) | every always-slot present, or declared | with validator |
 | [L2](#l2--a-legacy-name-is-reported-with-its-destination) | a legacy name carries its destination | with validator |
 | [L3](#l3--the-root-carries-the-entry-documents-and-nothing-else) | nothing loose at the root | with validator |
@@ -309,6 +310,57 @@ carries no risk trains the reader to skip the one that does.
 
 **Verdict: with validator.** No findings on the sample — the repository uses no alerts at all yet,
 which is itself the gap R7 exists to close. Proved by its injected defect in `--selftest`.
+
+## R8 — a README stays within 200 lines
+
+A `README.md`, and its mirror `README.pt-BR.md` (any `README.<language>.md`), stays within
+**200 lines**. It carries the closed list of the skill's *README* section and links everything else
+to the document that owns it. The number is `README_MAX_LINES` in `check-doc-structure.py`; this
+section is its source.
+
+Source: measured, not recalled. On 2026-12-16 (issue #397) the entry READMEs of large projects were
+counted with `gh api repos/<r>/readme -H 'Accept: application/vnd.github.raw' | wc -l`:
+
+| Repository | Lines | What its README is |
+|---|---|---|
+| `vercel/next.js` | 50 | entry |
+| `pallets/flask` | 53 | entry |
+| `anthropics/claude-code` | 72 | entry |
+| `kubernetes/kubernetes` | 100 | entry |
+| `cli/cli` | 122 | entry |
+| `Fission-AI/OpenSpec` | 248 | entry and usage guide |
+| `astral-sh/uv` | 326 | entry and usage guide |
+| `fastapi/fastapi` | 534 | entry and usage guide |
+| `junegunn/fzf` | 1157 | entry and usage guide |
+
+On the same day this catalog's own README had 1,256 lines, and the survey recorded in issue #397
+found 25 of the maintainer's other repositories with READMEs between 270 and 1,111 lines. The entry READMEs run 50 to 122 lines;
+every README that is also the usage guide runs 248 or more. 200 lines holds the closed list with a
+full documentation index and a short usage example, and stays below every README measured that grew
+into a usage guide. A project whose README is its usage guide moves the guide to a page declared in
+the index; the budget does not forbid the guide, it forbids putting it on the entry page. The
+Standard README specification, the source of R1, already treats a README under 100 lines as the
+short case; R8 bounds the long one.
+
+The finding names the three longest sections and where each goes, read from the heading's words
+against the map and the ownership table: `## Configuration` goes to `docs/en/SETUP.md`, from
+`README.pt-BR.md` to `docs/pt-BR/SETUP.md`. A heading the table does not recognize is reported as
+having no slot in the map — the writer declares a page in the index or cuts the section; the check
+never guesses a slot.
+
+```text
+README.md: [R8] 1256 lines; the README budget is 200. Longest sections: '🔧 Global Personal Rules
+(optional, Claude Code only)' 311 lines -> no slot in the map: declare a page in the index, or cut
+it; '📦 Skills Available' 229 lines -> ...; '📐 Spec-Driven Rite (OpenSpec)' 161 lines -> ...
+```
+
+The budget is a ceiling, not a target. Cutting a mandatory part of the closed list — the quick
+start, the documentation index — to get under it is itself a defect: the list says what stays.
+
+**Verdict: with validator.** Lines are counted the way R1 counts them; at 200 lines the README is
+silent, at 201 it is reported. Proved by `--selftest` on a README just under, at and just over the
+budget, on the mirror, and on a 201-line document that is not a README, which stays silent. On this
+catalog's own README the rule fires, as the measurement above says it must.
 
 ## The layout rules
 

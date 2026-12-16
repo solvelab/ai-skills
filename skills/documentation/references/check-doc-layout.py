@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure a repository's documentation LAYOUT against the map in `SKILL.md`.
 
-The sibling script `check-doc-structure.py` asks whether one page is navigable (rules R1-R7). This
+The sibling script `check-doc-structure.py` asks whether one page is navigable (rules R1-R8). This
 one asks whether the repository puts its documents where the map says, calls them what the map says,
 keeps each fact in the document that owns it, and keeps the language trees in step (L1-L7).
 
