@@ -55,6 +55,14 @@ curl -s localhost:8000/api/v1/health
 
 First-time setup with prerequisites and verification: [docs/en/SETUP.md](docs/en/SETUP.md).
 
+## Usage
+
+\```bash
+curl -s -H "Authorization: Bearer <token>" localhost:8000/api/v1/orders/ord_5512
+\```
+
+One order, with its submission attempts to the ERP. Every endpoint: [docs/en/API.md](docs/en/API.md).
+
 ## Development
 
 | Command | What it does |
@@ -65,11 +73,26 @@ First-time setup with prerequisites and verification: [docs/en/SETUP.md](docs/en
 
 ## License
 
-MIT
+MIT. Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 
 The README says what it is, shows the map, and stops. The environment table is not here: it belongs
-to the setup guide, and a copy of it here would be the second copy that drifts.
+to the setup guide, and a copy of it here would be the second copy that drifts. Every section above
+is on the closed list, and the file is under 70 lines — well inside the 200-line budget.
+
+**The same README before it was cut.** An earlier version had grown to 412 lines, and the page
+checker said where each part went:
+
+```text
+README.md: [R8] 412 lines; the README budget is 200. Longest sections: 'Configuration' 118 lines
+-> docs/en/SETUP.md; 'How it works' 96 lines -> docs/en/ARCHITECTURE.md; 'Deployment' 71 lines
+-> docs/en/OPERATIONS.md
+```
+
+The fix is a move, not a trim: the environment table went to `docs/en/SETUP.md`, the queue diagram to
+`docs/en/ARCHITECTURE.md`, the deploy steps to `docs/en/OPERATIONS.md`, each replaced by its row in
+`## Documentation`. The quick start stayed whole — it is on the list, and shortening it to pass would
+have traded a long README for a useless one.
 
 ## docs/en/REQUIREMENTS.md
 

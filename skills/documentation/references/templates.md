@@ -26,7 +26,10 @@ reports it when it appears outside the document that owns it.
 ## README.md skeleton
 
 Only the lead is mandatory — the title and the one-line description — plus `## Documentation`, which
-is the map of this repository and the one section no project skips.
+is the map of this repository and the one section no project skips. The sections below are also the
+**ceiling**: they are the closed list of the skill's *README* section, and a README has no other
+section. Anything else is a fact with an owner, and the README links it. The whole file stays within
+**200 lines**, and so does `README.pt-BR.md`; `check-doc-structure.py` reports one over it (R8).
 
 The header block is for public repositories. For an internal service a plain `# Title` and the
 one-line description is the correct header: drop the div and the badges.
@@ -62,6 +65,14 @@ docker compose up -d
 
 Full first-time setup, with prerequisites and verification: [docs/en/SETUP.md](docs/en/SETUP.md).
 
+## Usage
+
+\```bash
+curl -s localhost:8000/api/v1/health
+\```
+
+The shortest example that shows the software doing its job. Every endpoint: [docs/en/API.md](docs/en/API.md).
+
 ## Development
 
 | Command | What it does |
@@ -72,7 +83,7 @@ Full first-time setup, with prerequisites and verification: [docs/en/SETUP.md](d
 
 ## License
 
-MIT
+MIT. Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 
 The `| Command | What it does |` table is **owned by the README**. Environment variables, endpoints

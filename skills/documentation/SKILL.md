@@ -12,7 +12,7 @@ description: >-
   documentation tasks.
 metadata:
   author: solvelab
-  version: 4.1.0
+  version: 4.2.0
   category: docs
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -215,13 +215,13 @@ Two checkers ship beside this skill, and they answer different questions:
 
 | Checker | Question | Rules |
 |---|---|---|
-| `references/check-doc-structure.py` | Is this **page** navigable? | R1-R7 |
+| `references/check-doc-structure.py` | Is this **page** navigable? | R1-R8 |
 | `references/check-doc-layout.py` | Is this **repository's layout** the map? | L1-L7 |
 
 The full set of both — each rule with its published source, its worked example and the measurement
 behind its verdict — is [`references/information-architecture.md`](references/information-architecture.md).
 
-These four page rules hold without exception, so they belong in the body:
+These five page rules hold without exception, so they belong in the body:
 
 - **A document over 100 lines carries an index, and the index links every `##`.** Required by the
   Standard README spec, not recommended by it. This is also the precondition for the rule below —
@@ -232,6 +232,7 @@ These four page rules hold without exception, so they belong in the body:
   `docs/en/API.md#leader_term` can be pasted into an issue or an alert, and it appears in the
   GitHub Outline. A table row can do neither. Below that threshold the table is still the right form.
 - **A `###` belongs to the `##` above it.** A heading is a tree, and the Outline reads it as one.
+- **A README stays within 200 lines.** The [README](#readme) section says what fills them.
 
 And these three layout rules:
 
@@ -321,16 +322,49 @@ is present, do not create `AGENTS.md` silently — say it is missing and what it
 
 ## README
 
-Lead with what the software does and why, in one sentence, above everything else. Then only the
-sections this project earns. The full skeleton and a worked example: `references/templates.md` and
-`references/examples.md`.
+Lead with what the software does and why, in one sentence, above everything else. The README is the
+entry, not the manual: it says what the project is, how to start, and where everything else lives.
+The full skeleton and a worked example: `references/templates.md` and `references/examples.md`.
+
+**A README carries this closed list, and nothing else:**
+
+1. The one sentence on what it does and why, with the header (title, signal badges, logo if one exists).
+2. Install and the quick start, 3-5 commands.
+3. The shortest usage example that shows the software doing its job.
+4. The `## Documentation` index.
+5. The development-commands table the ownership table gives it (*One fact, one document*).
+6. Links to `CONTRIBUTING.md` and to the license.
+
+**Everything else has an owner, and the README links it.** The content that piles up in READMEs, and
+where each kind goes:
+
+| Content found in READMEs | Where it lives |
+|---|---|
+| Long install, prerequisites, configuration, env vars, troubleshooting | `docs/en/SETUP.md` |
+| How it works, components, tech stack, directory tree | `docs/en/ARCHITECTURE.md` |
+| Endpoints, payloads | `docs/en/API.md`, or the generated spec |
+| Deploy, environments, monitoring | `docs/en/OPERATIONS.md` |
+| Auth, secrets, threat notes | `docs/en/SECURITY.md` |
+| Feature lists, goals, glossary | `docs/en/REQUIREMENTS.md` |
+| Why a choice was made | `docs/en/adr/` |
+| Release notes, "what's new" | `CHANGELOG.md` |
+| How to contribute, how to add a module | `CONTRIBUTING.md` |
+| A long usage guide, a catalog of what the project ships | a page declared in the index |
+| Roadmap, TODO, current status | nowhere in the docs: the issue tracker, or a dated report |
+
+**The budget is 200 lines**, for `README.md` and for its mirror `README.pt-BR.md` alike. The page
+checker reports a README over it (R8), naming its longest sections and where each one goes; the
+number and its measured source are in `references/information-architecture.md`. The budget is a
+ceiling, not a target: cutting the quick start or the index to get under it is a defect, because the
+closed list says what stays.
 
 - **A `## Documentation` section is mandatory**, and it lists every slot of the map: the earned ones
   as links, the rest as `not applicable: <reason>`. It is the one place a reader learns what this
   project decided not to write.
 - **Quick start is 3-5 commands.** More than that means it is a tutorial — move it to `docs/en/SETUP.md`
   and link.
-- **Tables for structured data** (env vars, endpoints, commands, tech stack); prose only for context.
+- **Tables for structured data** (the documentation index, the development commands); prose only for
+  context.
 - **Text diagrams over images** — greppable, diff-able, readable by agents.
 - **Badges: signal only.** A badge that cannot fail carries no information — a hardcoded
   `python-3.12-blue` shield is decoration. Live badges (CI status, coverage, published version) are
