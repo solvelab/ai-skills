@@ -2,6 +2,7 @@
 """Move an issue's GitHub Project card one column forward, and prove it moved.
 
     python3 move-card.py <issue> --to ready|in_progress|review|done
+    python3 move-card.py <issue> --read
 
 `<issue>` is a number, `owner/repo#n` or an issue URL. The board, the column names and the mirrors come
 from the `backlog` skill's config (schema: skills/backlog/references/backlog-config.md): inside a
@@ -30,6 +31,12 @@ beyond the first 50, the output says the blockers were not (fully) read, never t
 leaves a blocker the account cannot see out of the list and of its total; only the dependency summary
 counts it, so the comparison is with the summary. It stays out of the card query so a server without the
 field cannot break a move or the hook.
+
+READ: `--read` moves nothing. It is step 2 of the skill as one call: one GraphQL query for the item's links and
+assignees and one `gh api user`, answered as one JSON object with the keys `open_blockers`, `hidden_blockers`,
+`parent`, `parts`, `assignees` and `login`. A reading that failed is `null` and named in `not_read`, never an
+empty list or zero. It returns facts only; what to do with them is the skill's step 3. Exit 0 whenever it
+printed the object, 3 when the issue could not even be resolved.
 
 `claude/global/hooks/board-rite.py` imports this file for `read_card`, so the sequence has one home.
 
@@ -72,6 +79,11 @@ value:{singleSelectOptionId:$option}}){projectV2Item{id}}}"""
 BLOCKERS_QUERY = """query($owner:String!,$repo:String!,$number:Int!){
 repository(owner:$owner,name:$repo){issue(number:$number){issueDependenciesSummary{blockedBy}
 blockedBy(first:50){nodes{number title state url}}}}}"""
+
+READ_QUERY = """query($owner:String!,$repo:String!,$number:Int!){
+repository(owner:$owner,name:$repo){issue(number:$number){parent{url} subIssuesSummary{total}
+issueDependenciesSummary{blockedBy} blockedBy(first:50){nodes{title url state}}
+assignees(first:20){nodes{login}}}}}"""
 
 
 class BoardError(Exception):
@@ -329,6 +341,68 @@ def blocker_warnings(ref: "tuple[str, str, int]", run) -> "list[str]":
         lines.append(f"warning: blockers not fully read: {hidden_blockers} open "
                      "not visible to this account or beyond the first 50")
     return lines
+
+
+def whoami() -> str:
+    """The login `gh` is authenticated as."""
+    try:
+        done = subprocess.run(["gh", "api", "user", "--jq", ".login"], capture_output=True, text=True,
+                              timeout=GH_TIMEOUT)
+    except FileNotFoundError:
+        raise BoardError("gh is not installed") from None
+    except subprocess.TimeoutExpired:
+        raise BoardError(f"gh did not answer in {GH_TIMEOUT}s") from None
+    login = done.stdout.strip()
+    if done.returncode or not login:
+        raise BoardError((done.stderr.strip().splitlines() or ["gh returned no login"])[0])
+    return login
+
+
+def item_facts(ref: "tuple[str, str, int]", run=graphql, who=whoami) -> dict:
+    """Step 2's reading as facts. A key that could not be read is None and listed in `not_read`."""
+    owner, repo, number = ref
+    facts = {"open_blockers": None, "hidden_blockers": None, "parent": None, "parts": None,
+             "assignees": None, "login": None, "not_read": []}
+    try:
+        issue = (run(READ_QUERY, {"owner": owner, "repo": repo, "number": number}).get("repository")
+                 or {}).get("issue")
+        if not isinstance(issue, dict) or not isinstance(issue.get("blockedBy"), dict):
+            raise BoardError("the answer has no issue links")
+        opened = [{"title": n.get("title"), "url": n.get("url")}
+                  for n in issue["blockedBy"].get("nodes") or [] if n and n.get("state") == "OPEN"]
+        count = (issue.get("issueDependenciesSummary") or {}).get("blockedBy")
+        facts["open_blockers"] = opened
+        if count is None:
+            facts["not_read"].append("hidden_blockers")
+        else:
+            facts["hidden_blockers"] = max(count - len(opened), 0)
+        facts["parent"] = (issue.get("parent") or {}).get("url")
+        facts["parts"] = (issue.get("subIssuesSummary") or {}).get("total", 0)
+        nodes = (issue.get("assignees") or {}).get("nodes")
+        if nodes is None:
+            facts["not_read"].append("assignees")
+        else:
+            facts["assignees"] = [n["login"] for n in nodes if n]
+    except BoardError as error:
+        facts["not_read"] += [k for k in ("open_blockers", "hidden_blockers", "parent", "parts", "assignees")
+                              if k not in facts["not_read"]]
+        facts["error"] = str(error)
+    try:
+        facts["login"] = who()
+    except BoardError as error:
+        facts["not_read"].append("login")
+        facts["error"] = "; ".join(filter(None, [facts.get("error"), str(error)]))
+    return facts
+
+
+def read(issue: str, start: Path, run=graphql, who=whoami, say=print) -> int:
+    try:
+        ref = resolve_issue(issue, load_config(start), start)
+    except BoardError as error:
+        say(f"not determined: {error}")
+        return UNDETERMINED
+    say(json.dumps(item_facts(ref, run, who), indent=2))
+    return OK
 
 
 def move(issue: str, target: str, start: Path, run=graphql, say=print) -> int:
@@ -601,6 +675,52 @@ def selftest() -> int:
               resolve_issue("https://github.com/a/b.c/issues/12", inherited, root) == ("a", "b.c", 12)
               and resolve_issue("a/b#12", inherited, root) == ("a", "b", 12))
 
+    def facts(issue, who=lambda: "me"):
+        def run(query, variables):
+            if isinstance(issue, BoardError):
+                raise issue
+            return {"repository": {"issue": issue}}
+        return item_facts(("acme", "app", 7), run, who)
+
+    def read_issue(parent=None, parts=0, blocked=(), summary=None, assignees=()):
+        nodes = [{"title": f"Dep {i}", "url": f"u{i}", "state": st} for i, st in enumerate(blocked)]
+        return {"parent": {"url": parent} if parent else None, "subIssuesSummary": {"total": parts},
+                "issueDependenciesSummary": {"blockedBy": summary if summary is not None
+                                             else sum(st == "OPEN" for st in blocked)},
+                "blockedBy": {"nodes": nodes}, "assignees": {"nodes": [{"login": a} for a in assignees]}}
+
+    got = facts(read_issue(parent="https://github.com/acme/app/issues/1", assignees=["me"]))
+    check("read: an item with a parent names it, with its own login and no open blocker",
+          got["parent"] == "https://github.com/acme/app/issues/1" and got["open_blockers"] == []
+          and got["hidden_blockers"] == 0 and got["assignees"] == ["me"] and got["login"] == "me"
+          and got["parts"] == 0 and got["not_read"] == [])
+    got = facts(read_issue(parts=3, blocked=["OPEN", "CLOSED"]))
+    check("read: an open blocker is listed, a closed one is not, and the parts are counted",
+          [b["url"] for b in got["open_blockers"]] == ["u0"] and got["parts"] == 3 and got["parent"] is None)
+    got = facts(read_issue(blocked=["CLOSED"], summary=2))
+    check("read: a blocker the account cannot see is counted as hidden",
+          got["open_blockers"] == [] and got["hidden_blockers"] == 2)
+    got = facts(read_issue(assignees=["alice"]))
+    check("read: an item assigned to another login shows both logins",
+          got["assignees"] == ["alice"] and got["login"] == "me")
+    got = facts(read_issue())
+    check("read: an item with no links is empty, not unread",
+          got["open_blockers"] == [] and got["hidden_blockers"] == 0 and got["parent"] is None
+          and got["parts"] == 0 and got["assignees"] == [] and got["not_read"] == [])
+    got = facts(BoardError("gh did not answer"))
+    check("read: a failed query is null and named, never empty",
+          got["open_blockers"] is None and got["parts"] is None and got["assignees"] is None
+          and {"open_blockers", "hidden_blockers", "parent", "parts", "assignees"} <= set(got["not_read"])
+          and got["login"] == "me")
+
+    def no_login():
+        raise BoardError("not logged in")
+    got = facts(read_issue(), who=no_login)
+    check("read: a failed login is null and named, the links stay read",
+          got["login"] is None and got["not_read"] == ["login"] and got["open_blockers"] == [])
+    check("read: an answer without the summary names hidden_blockers as not read",
+          facts({**read_issue(), "issueDependenciesSummary": None})["not_read"] == ["hidden_blockers"])
+
     parsed = parse_config("a:\n  b: 1 # one\n  c: 'x # y'\nd: []\ne:\n- k: v\n  n: 2\n- k: w\nf: [p, q]\n"
                           "g:\n  - plain   # note: with a colon\n  - other\nh:\n")
     check("the config reader reads maps, comments, quotes and lists",
@@ -619,8 +739,12 @@ def main() -> int:
         return selftest()
     parser = argparse.ArgumentParser(description="Move an issue's Project card one column forward.")
     parser.add_argument("issue", help="number, owner/repo#n or issue URL")
-    parser.add_argument("--to", required=True, choices=TARGETS)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--to", choices=TARGETS)
+    action.add_argument("--read", action="store_true", help="read links, assignees and login; move nothing")
     args = parser.parse_args()
+    if args.read:
+        return read(args.issue, Path.cwd())
     return move(args.issue, args.to, Path.cwd())
 
 
