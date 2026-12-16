@@ -47,6 +47,7 @@ gh issue create -R OWNER/REPO --title "TITLE" --body-file /tmp/body.md \
   --type TYPE \
   --parent PARENT_URL \
   --blocked-by BLOCKER_URL,OTHER_BLOCKER_URL \
+  --assignee LOGIN \
   --label enhancement                        # only labels that exist: gh label list -R OWNER/REPO
 # → prints the issue URL; capture it.
 
@@ -54,7 +55,7 @@ gh project item-add NUM --owner OWNER --url ISSUE_URL --format json --jq .id
 # → ITEM_ID (PVTI_…)
 ```
 
-Pass only the options the item has. `--parent` and `--blocked-by` take a number or a URL; the URL also
+Pass only the options the item has; `--assignee` only when the config's `assignees` or the person names a login. `--parent` and `--blocked-by` take a number or a URL; the URL also
 reaches another repository.
 
 **A failed create may have created the issue.** When the type, the parent or a blocker does not exist,

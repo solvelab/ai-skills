@@ -207,3 +207,5 @@ Each value is shown in the preview with a 1-line rationale:
   count twice.
 - **Labels**: only labels that already exist in the repo (`gh label list`); map via config
   `labels:` when present.
+- **Assignees**: empty, unless the config's `assignees` or the person names a login; the reason shown is
+  that `execute-backlog` assigns whoever runs the item when it moves to In progress.
