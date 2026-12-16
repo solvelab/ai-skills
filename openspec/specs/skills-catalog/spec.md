@@ -2955,6 +2955,32 @@ A layout rule SHALL NOT ship as a gate until its false-positive rate has been me
 repositories; a rule whose noise exceeds what the catalog already rejected for a page rule SHALL ship
 review-only, with the measurement recorded.
 
+The README SHALL carry a closed list of contents: the one-sentence what and why, install and the
+quick start, the shortest usage example, the `## Documentation` index, the development-commands table
+the ownership rule already gives it, and links to contributing and the license. Every other kind of
+content found in READMEs SHALL be named with the document that owns it, or named as belonging in no
+document. The README and its mirror SHALL stay within a line budget of 200 lines, kept as one named
+constant in the page checker, with its measured source recorded in one reference of the skill. The
+page checker SHALL report a README over the budget as a finding that names its longest sections and,
+where the map gives one, the document each belongs to; a README within the budget SHALL produce no
+such finding. Shortening a mandatory part of the list to meet the budget SHALL be stated as a defect.
+
+#### Scenario: A README over the budget names where its sections go
+
+- **WHEN** the page checker runs on a `README.md` of 201 lines whose longest section is `## Configuration`
+- **THEN** it reports the README over the budget of 200 lines, naming that section with its size and
+  `docs/en/SETUP.md` as its owner
+
+#### Scenario: A README within the budget is silent
+
+- **WHEN** the page checker runs on a `README.md` of exactly 200 lines
+- **THEN** it reports no budget finding
+
+#### Scenario: The mirror owes the same budget
+
+- **WHEN** the page checker runs on a `README.pt-BR.md` over 200 lines
+- **THEN** it reports the same finding, with owners in the `docs/pt-BR/` tree
+
 #### Scenario: Two projects earning the same document spell it the same way
 
 - **WHEN** two repositories both earn the architecture document
