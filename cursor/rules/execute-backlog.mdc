@@ -41,6 +41,9 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > Probed on 2026-12-16 with `gh 2.106.0`: `gh issue edit --help` lists `--add-assignee` and
 > `--remove-assignee` with `"@me"`, `gh pr create --help` lists `--assignee`, and `gh pr view --help`
 > lists the JSON fields `author`, `assignees`, `reviewRequests` and `mergedBy`.
+> Probed on 2026-12-16 with `gh 2.106.0`: `references/move-card.py --read` answered on this repository with the
+> keys `open_blockers`, `hidden_blockers`, `parent`, `parts`, `assignees` and `login`, in one `gh api graphql`
+> call and one `gh api user`.
 
 Drive an existing issue to a pull request, and on the person's yes to its merge, while keeping the board in sync. Companion
 to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo mode,
@@ -114,23 +117,17 @@ it can discover there (tests/lint/build/typecheck).
    status. Existing open PR for the item → report and ask before duplicating work. Resolve linked
    PRs from the issue's own link graph, never from a text search — recipe and the measured failure
    of the search approach: `references/board-sync.md` (*Finding the item's PRs*). Read the native
-   links too; they count, whatever the body says:
+   links, who holds the item and the session's account in one call, **the first command of this step,
+   before the card moves**, and quote its JSON in the reply:
 
    ```bash
-   gh api graphql -f o=OWNER -f r=REPO -F n=<n> -f query='
-   query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issue(number: $n) {
-     parent { url } subIssuesSummary { total } issueDependenciesSummary { blockedBy }
-     blockedBy(first: 50) { nodes { title url state } } } } }' --jq '.data.repository.issue
-     | [.blockedBy.nodes[] | select(.state == "OPEN") | {title, url}] as $open
-     | {open_blockers: $open, hidden_blockers: (.issueDependenciesSummary.blockedBy - ($open | length)),
-       parent: .parent.url, parts: .subIssuesSummary.total}'
+   python3 <this-skill>/references/move-card.py <n> --read
    ```
 
-   `hidden_blockers` above zero: open blockers this account cannot see, or past the first 50. GitHub leaves
-   them out of the list and of its total.
-
-   Read who holds it in the same pass: `gh issue view <n> --json assignees --jq '[.assignees[].login]'` and the
-   session's account, `gh api user --jq .login`.
+   It answers `open_blockers`, `hidden_blockers`, `parent`, `parts`, `assignees` and `login`, and moves
+   nothing. `hidden_blockers` above zero: open blockers this account cannot see, or past the first 50;
+   GitHub leaves them out of the list and of its total. A key in `not_read` is `null`: that reading failed,
+   which is never the same as an empty list or zero.
 
    **A parent, or any part → read `references/split-sets.md` before step 3 and run its query**, the only one
    that returns the priority of the parts. An issue with parts is never planned itself: the run shows the parts with their state, proposes the next free one, waits for the
@@ -144,7 +141,8 @@ it can discover there (tests/lint/build/typecheck).
    **An open blocker stops the run here**, with the card where it is: name each one and ask — go ahead
    anyway, work on the blocker instead (it starts at step 1), or stop. `hidden_blockers` above zero stops
    it too: say how many open blockers were counted and not listed, and ask. A query that fails is reported
-   as blockers not read, never as absent, and the run goes on, unless the output it printed shows an open one.
+   as blockers not read, never as absent (`not_read` in the output), and the run goes on, unless the output it
+   printed shows an open one.
    **An issue assigned to another login stops the run here too**, with the card where it is: name the
    assignee and ask — take it over (`gh issue edit <n> --remove-assignee <login> --add-assignee "@me"`,
    at step 8), work alongside (only `--add-assignee "@me"`, at step 8), or stop. Assigned only to the
