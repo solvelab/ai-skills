@@ -121,4 +121,4 @@
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
       Nenhuma mudança de composição do catálogo; o `README.md` não muda.
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`

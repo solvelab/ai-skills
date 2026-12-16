@@ -369,8 +369,11 @@ say where it ran, and a pipeline result that was not read SHALL be reported as n
 what the fix touched SHALL be checked again before that run, and a second adversarial review SHALL happen
 only when the fix changed behaviour.
 
-Before moving the card to the ready column, the skill SHALL read the native blockers of the issue and the
-count of open blockers in its dependency summary. With an open blocker it SHALL stop, name each one and ask,
+Before moving the card to the ready column, the skill SHALL read, through one call to its script, the
+native blockers of the issue, the count of open blockers in its dependency summary, the parent, the number
+of parts, the assignees and the login of the account the session runs as, and SHALL quote the answer before
+the completeness gate decides. The call SHALL return facts only, and a reading that failed SHALL be null and
+named in a list of unread keys, never an empty list or zero. With an open blocker it SHALL stop, name each one and ask,
 before any plan is presented. An open blocker that the summary counts and the list does not show SHALL be
 reported as not read, and SHALL stop the run with the same question. The transition script SHALL list the open
 blockers when the target is the ready or the in-progress column, and SHALL say that they were not fully read
@@ -553,6 +556,12 @@ absent. A closed blocker SHALL NOT be reported, visible or not.
 
 - **WHEN** the session tool is absent, fails, or the app asks the person and they refuse
 - **THEN** the run prints `/rename <name>` in one line, makes no second call and goes on
+
+#### Scenario: The item's links are read by one script call
+
+- **WHEN** a run starts on an issue, before its card leaves the default column
+- **THEN** the script answers the open blockers, the hidden blockers, the parent, the parts, the assignees and the session's login in one JSON object
+- **AND** a query that failed appears as null and in the list of unread keys, never as an empty list
 
 ### Requirement: Observability has a canonical home
 
