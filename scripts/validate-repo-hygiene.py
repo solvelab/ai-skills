@@ -274,11 +274,11 @@ def _defect_count(tmp: Path) -> None:
 
 
 def _defect_unscoped_count(tmp: Path) -> None:
-    # A heading outside any fence, the exact shape README.md:537 carried until #114.
+    # The heading shape README.md carried until #114, appended outside any fence: the skill catalog
+    # headings moved to docs/en/SKILLS.md (#398), and COUNT_FILES still reads README.md.
     p = tmp / "README.md"
     text = p.read_text(encoding="utf-8")
-    assert "\n### Frontend\n" in text, "README.md no longer has the '### Frontend' heading"
-    p.write_text(text.replace("\n### Frontend\n", "\n### Frontend (2 topics)\n", 1), encoding="utf-8")
+    p.write_text(text + "\n### Frontend (2 topics)\n", encoding="utf-8")
 
 
 def _defect_membership(tmp: Path) -> None:
