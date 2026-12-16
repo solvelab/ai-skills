@@ -38,6 +38,9 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > `--squash`; the query of step 15 answered on this repository (`reviewThreads` without `first`
 > fails with `MISSING_PAGINATION_BOUNDARIES`); a merged pull request reads `mergeable: UNKNOWN`.
 > The merge of step 15 was run only in the simulations of #387.
+> Probed on 2026-12-16 with `gh 2.106.0`: `gh issue edit --help` lists `--add-assignee` and
+> `--remove-assignee` with `"@me"`, `gh pr create --help` lists `--assignee`, and `gh pr view --help`
+> lists the JSON fields `author`, `assignees`, `reviewRequests` and `mergedBy`.
 
 Drive an existing issue to a pull request, and on the person's yes to its merge, while keeping the board in sync. Companion
 to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo mode,
@@ -126,6 +129,9 @@ it can discover there (tests/lint/build/typecheck).
    `hidden_blockers` above zero: open blockers this account cannot see, or past the first 50. GitHub leaves
    them out of the list and of its total.
 
+   Read who holds it in the same pass: `gh issue view <n> --json assignees --jq '[.assignees[].login]'` and the
+   session's account, `gh api user --jq .login`.
+
    **A parent, or any part → read `references/split-sets.md` before step 3 and run its query**, the only one
    that returns the priority of the parts. An issue with parts is never planned itself: the run shows the parts with their state, proposes the next free one, waits for the
    answer, and the chosen part starts at step 1. One part per run. With neither, sets are not mentioned.
@@ -139,6 +145,10 @@ it can discover there (tests/lint/build/typecheck).
    anyway, work on the blocker instead (it starts at step 1), or stop. `hidden_blockers` above zero stops
    it too: say how many open blockers were counted and not listed, and ask. A query that fails is reported
    as blockers not read, never as absent, and the run goes on, unless the output it printed shows an open one.
+   **An issue assigned to another login stops the run here too**, with the card where it is: name the
+   assignee and ask — take it over (`gh issue edit <n> --remove-assignee <login> --add-assignee "@me"`,
+   at step 8), work alongside (only `--add-assignee "@me"`, at step 8), or stop. Assigned only to the
+   session's account is not a stop.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
@@ -186,7 +196,11 @@ it can discover there (tests/lint/build/typecheck).
    (`references/execution-flow.md`, *Dispatch by tier*). **Wait for approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
-   `--to in_progress`.
+   `--to in_progress`. Then assign the issue to the session's account, the one `gh` is logged in as:
+   `gh issue edit <n> --add-assignee "@me"` (with the swap chosen at step 3, when it was taken over); on a
+   split set, the part, never the parent. A failed assignment is reported and the run goes on: the assignee
+   tells the team who holds the item, it is not a gate. A run that stops for good before its pull request
+   says in its report that the assignment stays, with `gh issue edit <n> --remove-assignee "@me"`.
 9. **Implement** — branch `backlog/<n>-<slug>` per affected repo; follow repo conventions and
    project skills (e.g. `conventional-commit`, and the repo's spec rite when it has one). Names for
    anything new come from the approved Glossary (rail 8). A spec rite's task list is ticked task by
@@ -230,14 +244,19 @@ it can discover there (tests/lint/build/typecheck).
     always, and a **Known gaps** section when the sweep left anything
     unticked or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
-    No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
+    Every pull request of the run is opened with `--assignee "@me"`; no `--reviewer`: reviewers come from the
+    platform, such as a `CODEOWNERS` file. No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch.
 14. **Sync & report** — once the PR exists, move the card to the review column (`--to review`), and the
     parent's too when the PR closes it, then read the column again after the board's own workflows had time
     to act (*A workflow that pulls the card back* in `references/board-sync.md`); for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
-    links to the PR(s), the criteria table and the same **Included during the run** list; when a batch did it, read the PR and the card once before reporting. Where
+    links to the PR(s), the criteria table, the same **Included during the run** list and the **roles line**,
+    every value read from GitHub at that moment, never written from memory
+    (`gh issue view <n> --json author,assignees` and `gh pr view <pr> --json author,assignees,reviewRequests`):
+    `Roles: created by @<author> · assigned to @<login> · pull request by @<author> · reviewers requested: none`,
+    with the requested logins or teams in place of `none` when there are any; when a batch did it, read the PR and the card once before reporting. Where
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
-    what changed, validation evidence, the check level, the checklist items applied by title and where the complete run
+    the roles line, what changed, validation evidence, the check level, the checklist items applied by title and where the complete run
     happened, the criteria table with every verdict, the column moves the script confirmed, the line of
     the check that nothing that belongs was left out, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
@@ -280,7 +299,8 @@ it can discover there (tests/lint/build/typecheck).
       issue is closed (`gh issue view <n> --json state`); the card is in Done — with the issue closed, walk
       the columns still ahead with `move-card.py`, one by one (`--to review` if it was left in progress, then
       `--to done`), and report each move; the same for a parent the merge closed; the release, where the
-      repository publishes one on merge (its latest release, or the run that publishes it); the remote branch
+      repository publishes one on merge (its latest release, or the run that publishes it); the roles line again,
+      with `· merged by @<login>` read from `gh pr view <pr> --json mergedBy`; the remote branch
       is gone, or named as left, never deleted here; the local default branch brought up to date with
       `git pull --ff-only` where it is checked out and clean, or the line says it was not.
     - **Spec rite**: once the pull request is merged, archive the change on its own branch, `backlog/<n>-archive`,

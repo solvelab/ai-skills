@@ -44,7 +44,7 @@ late column:
 |---|---|
 | Item created by the `backlog` skill | config `defaults.status` (usually "Backlog") |
 | Completeness gate passed (item is executable) | config `columns.ready` (default: option named like "Ready") |
-| Plan approved, implementation starting | config `columns.in_progress` (default: "In progress") |
+| Plan approved, implementation starting | config `columns.in_progress` (default: "In progress"), then the issue is assigned to the session's account (step 8 in SKILL.md) |
 | PR(s) opened | config `columns.review` (default: "In review") |
 | PR merged (issue closed via `Closes #n`) | "Done" — the board's workflow *Item closed → Done* may set it; the closing check of step 15 in SKILL.md reads the card and, still in review with the issue closed, runs `move-card.py <n> --to done` |
 
@@ -139,5 +139,6 @@ a real link whose reference lives only in a commit message. Both failure directi
 |---|---|
 | `move-card.py` exits 3 | report its message; execution result stands |
 | PR created but issue comment failed | `gh issue comment <url> --body-file <file>` |
+| `gh issue edit <n> --add-assignee "@me"` fails (no permission) | report it; the run goes on, the assignee is not a gate |
 | item missing from board | `gh project item-add` then retry the transition |
 | mirror board (`extra_projects`) rejects the edit | report the board + exact command; the primary board's state stands |

@@ -14,7 +14,7 @@ description: >-
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.14.0
+  version: 1.15.0
   category: process
 license: MIT
 compatibility: >-
@@ -221,7 +221,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
      (*Parent item* in the template); when it becomes two, there is no parent. The parts are sub-issues of
      the parent. With or without one, a part that waits for another takes the blocker link.
 9. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
-   back to step 8. Show the complete issue markdown, target repo, assignees, the spec verdict
+   back to step 8. Show the complete issue markdown, target repo, assignees (empty, with the reason, unless
+   the config's `assignees` or the person names someone: `execute-backlog` assigns whoever runs it), the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
    empty. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
    left out; the creation goes on with the labels. Say **how many items and why**, always: one line for a
@@ -243,7 +244,7 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    it is a separate offer, made after the item is created (*Bring the board to the standard*). Only
    proceed on explicit approval.
 10. **Create** — in order, capturing outputs (exact commands in `references/gh-projects.md`):
-   `gh issue create` with type, parent and blockers → `gh project item-add` → `gh project item-edit`
+   `gh issue create` with type, parent, blockers and, only when named, assignees → `gh project item-add` → `gh project item-edit`
    per configured field. A split goes parent first, then the parts in dependency order, so every link
    points at an issue that exists. A parent that already existed is not created again: only the parts are.
    Never repeat a failed create before looking for the issue. Repeat the add (and the Status
