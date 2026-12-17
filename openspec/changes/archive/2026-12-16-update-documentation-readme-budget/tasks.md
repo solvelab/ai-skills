@@ -177,4 +177,4 @@
 
       Composition and install forms are unchanged; the rule text changed in the same commit as the
       detector. This repository's README is over the new budget, and cutting it is issue #398.
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
