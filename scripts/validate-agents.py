@@ -23,7 +23,7 @@ WHAT THIS DOES NOT COVER, on purpose:
   - Whether `tools` is actually minimal for the contract the body states. A5 proves the declaration
     exists, which is the difference between a stated privilege and an unstated one; that the set is
     the smallest possible is review-only.
-  - The three admission tests. They are written per agent in README.md and read by a human.
+  - The three admission tests. They are written per agent in docs/en/ARCHITECTURE.md and read by a human.
 
 The limits come from the agent format the harness documents, recorded in the add-agents-layer
 change (E.2), not from an open specification: unlike skills, agents have no reference validator to
