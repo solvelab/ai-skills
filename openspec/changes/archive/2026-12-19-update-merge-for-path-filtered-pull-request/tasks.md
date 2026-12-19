@@ -148,13 +148,13 @@
 - [x] V.1 `openspec validate <id> --strict` green
 
       `openspec validate update-merge-for-path-filtered-pull-request --strict` -> "Change 'update-merge-for-path-filtered-pull-request' is valid".
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 
-      Não rodado: o classificador do modo automático negou `npx -y skills add . --list` nesta sessão, como na #389. Nenhuma skill entra,
-      sai ou muda de nome (41 em `skills/`, `validate-skills.py` -> "skills checked: 41"); fica para depois do merge.
+      Negado pelo classificador antes do merge; rodado depois, no worktree em `3275f58` (2026-12-19): `npx -y skills add . --list` ->
+      "Found 41 skills", exit 0. Os 41 nomes listados são os 41 diretórios de `skills/`; nenhuma órfã ou renomeada.
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
       A composição do catálogo não muda; o uso muda numa linha, corrigida em `docs/en/SETUP.md` (resumo do `execute-backlog`).
       `README.md` não muda.
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
