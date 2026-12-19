@@ -279,9 +279,10 @@ it can discover there (tests/lint/build/typecheck).
     Events that never run on the pull request are ignored: `push` to other branches only, `workflow_run`,
     `schedule`, `workflow_dispatch`. Anything else is named **not evaluated**, and the question says the
     merge will wait: a `pull_request_target` workflow; a `push` whose branch filter takes the pull request's
-    branch; a `branches` or `types` filter that leaves the pull request out; a changed file under
-    `.github/workflows/`; no files; `changedFiles` above the files read (`files` stops at 100); a workflow
-    that could not be read. In a repository with a spec rite the question says in full that the
+    branch; a `branches` or `types` filter that leaves the pull request out; `paths` and `paths-ignore` on
+    one event, which GitHub refuses; a changed file under `.github/workflows/`; no files; `changedFiles`
+    above the files read (`files` stops at 100); a workflow or the file list that could not be read. In a
+    repository with a spec rite the question says in full that the
     same yes also covers the merge of the pull request that archives the change. On a part, it offers the
     merge of that part.
 15. **Merge & closing check** — the yes is for this pull request and the head commit it had when the
@@ -307,7 +308,8 @@ it can discover there (tests/lint/build/typecheck).
       deleting the base closes it for good, and its base is not changed here. Then
       `gh pr merge <pr> --<method> --match-head-commit <headRefOid>`, with the repository's method: the only
       one it allows, else the one its history shows (squash in this catalog); in doubt, ask. Anything not
-      clean is reported with what blocks, and nothing is merged. A merge the harness refuses is reported with
+      clean is reported with what blocks, and nothing is merged; a merge with no checks is reported as one,
+      with the reason the question gave. A merge the harness refuses is reported with
       the command for the person, never worked around.
     - **On "I review it myself"**, wait. Nothing is merged; when the person says it is merged, run the check.
     - **Closing check**, after any merge, by the session or by the person. Read and report each line: the
