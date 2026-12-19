@@ -16,7 +16,7 @@ runs, e com o Actions desligado ou um workflow quebrado. `gh pr checks` sai com 
 
 - Passo 14: um pull request cujo `gh pr checks` imprime `no checks reported` é nomeado na pergunta com o motivo, lido dos workflows
   do branch base contra os arquivos do pull request. Dois motivos são aceitos: o repositório não roda workflow em pull request, ou os
-  `paths`/`paths-ignore` de todo workflow `pull_request` não casam com nenhum arquivo. Qualquer outro caso é dito "not evaluated", e a
+  `paths`/`paths-ignore` de todo workflow `pull_request` deixam de fora todos os arquivos. Qualquer outro caso é dito "not evaluated", e a
   pergunta diz que o merge vai esperar.
 - Passo 15: `no checks reported` conta como limpo quando a pergunta disse o motivo para o mesmo `headRefOid`; no caso do filtro, uma
   segunda leitura 30 segundos depois ainda tem de imprimir o mesmo. O pull request de arquivamento não entra no caso do filtro.

@@ -6,8 +6,8 @@ While the pull request of a run of `execute-backlog` is open, the final report S
 is not finished, SHALL NOT offer to archive the session, and SHALL end with one question with two
 answers: review and merge, or the person reviews it. When the pull request reports no checks, the
 question SHALL name it and why: the repository runs no workflow on pull requests, or the path filters of
-every `pull_request` workflow match none of the files the pull request changes at its head commit; any
-other pull request with no checks SHALL be named as not evaluated. In a repository with a spec rite the question
+every `pull_request` workflow leave out every file the pull request changes at its head commit; any other
+pull request with no checks SHALL be named as not evaluated. In a repository with a spec rite the question
 SHALL say in full that the same yes also covers the merge of the pull request that archives the change.
 The yes SHALL be given for that pull request and the head commit it had when asked, in that session, and
 SHALL NOT be inferred from an earlier one; a commit pushed after it SHALL ask again. A pull request the run did not open SHALL
@@ -49,7 +49,7 @@ name the part that the merge left free, or that the set is done.
 
 #### Scenario: A pull request that path filters skip is merged on the yes
 
-- **WHEN** a pull request reports no checks, and the `paths` or `paths-ignore` filters of every `pull_request` workflow of its repository match none of the files it changes
+- **WHEN** a pull request reports no checks, and the `paths` or `paths-ignore` filters of every `pull_request` workflow of its repository leave out every file it changes
 - **THEN** the merge question names it with that reason
 - **AND** on review and merge, with every other reading clean and a second read after a short wait still reporting no checks, the pull request is merged pinned to the head commit the question was asked on
 
