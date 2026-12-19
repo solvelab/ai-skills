@@ -317,9 +317,9 @@ it can discover there (tests/lint/build/typecheck).
       `BLOCKED`, `BEHIND` or `DIRTY`; `reviewDecision` is not `CHANGES_REQUESTED`; no thread with
       `isResolved: false`, and `totalCount` within the 100 read; `gh pr checks` exits 0 — or prints `no
       checks reported` (exit 1, the code of a failing check too: only the message tells them apart) and the
-      question said why before the yes: the repository runs none; or path filters skip it, and a second
-      `gh pr checks` 30 seconds after the first still prints `no checks reported`. Any other pull request with
-      no checks, one read right after a push included, is not clean. An open pull request
+      question said why before the yes: the repository runs none, which one read settles; or path filters
+      skip it, and a second `gh pr checks` 30 seconds after the first still prints `no checks reported`. Any
+      other pull request with no checks, one read right after a push included, is not clean. An open pull request
       whose base is this branch (`gh pr list --base <branch>`) is named and the merge waits for the person:
       deleting the base closes it for good, and its base is not changed here. Then
       `gh pr merge <pr> --<method> --match-head-commit <headRefOid>`, with the repository's method: the only
