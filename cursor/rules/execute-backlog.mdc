@@ -308,8 +308,9 @@ it can discover there (tests/lint/build/typecheck).
       deleting the base closes it for good, and its base is not changed here. Then
       `gh pr merge <pr> --<method> --match-head-commit <headRefOid>`, with the repository's method: the only
       one it allows, else the one its history shows (squash in this catalog); in doubt, ask. Anything not
-      clean is reported with what blocks, and nothing is merged; a merge with no checks is reported as one,
-      with the reason the question gave. A merge the harness refuses is reported with
+      clean is reported with what blocks, and nothing is merged, nor offered to be merged anyway: past what
+      blocks, the merge is the person's own command. A merge with no checks is reported as one, with the
+      reason the question gave. A merge the harness refuses is reported with
       the command for the person, never worked around.
     - **On "I review it myself"**, wait. Nothing is merged; when the person says it is merged, run the check.
     - **Closing check**, after any merge, by the session or by the person. Read and report each line: the
