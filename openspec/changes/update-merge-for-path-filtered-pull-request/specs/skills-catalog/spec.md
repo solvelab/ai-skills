@@ -20,7 +20,7 @@ and pinned to the head commit the yes was given on. A pull request with no check
 passed, unless the question said, before the yes, that the repository runs none, or that path filters skip
 it at the head commit the yes was given on and a second read after a short wait still reports none. Any
 other pull request with no checks, including one read right after a push, SHALL be reported as not clean
-and SHALL NOT be merged; a merge with no checks SHALL be reported as one, with that reason. Any of the
+and SHALL NOT be merged, and the report SHALL NOT offer to merge it anyway; a merge with no checks SHALL be reported as one, with that reason. Any of the
 readings failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
 the calling loop, never in a command batch nor through auto-merge. A merge the harness refuses SHALL be
 reported with the command for the person, never worked around. An open pull request whose base is the
