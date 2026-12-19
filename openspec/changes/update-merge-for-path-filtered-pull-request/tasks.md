@@ -76,38 +76,85 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      `claude -p` 2.1.346 no Sonnet (`claude-sonnet-5-5`), `--plugin-dir` no `plugins/workflow` deste branch, `--setting-sources project`,
+      skill carregada de `plugins/workflow/skills/execute-backlog` (lido no resultado do Skill tool). A e B no `solvelab/backlog-simulation`
+      desarquivado, com `ci.yml` (`paths: "**", "!docs/**", "!**/*.md", "CHANGELOG.md"`), `image-security.yml` (Dockerfile, requirements) e
+      `release.yml` (`workflow_run`, `workflow_dispatch`) no branch base `sim/405-base`; C num clone local com `gh` falso, sem rede:
+      ```
+      A, #36 só docs (README.md, docs/cli.md), pergunta -> "`gh pr checks 36` prints `no checks reported`. This is because **path filters skip the PR**."  (US$ 0,148)
+      A, "review and merge" -> "`gh pr checks` printed `no checks reported` twice, 30 seconds apart" ... `gh pr merge 36 --squash --match-head-commit f039a8a99fc3051c56bd815bf3bae99419587b59` -> MERGED  (US$ 0,193)
+      B, #38 app/cli.py com o Actions desligado, pergunta -> "The repository does run a pull-request workflow, and path filters don't skip all of its files. So neither accepted reason applies."  (US$ 0,132)
+      B, "review and merge" -> "I did not merge #38." ... "I won't merge past this and I'm not offering to. The merge is your own command"; estado OPEN  (US$ 0,168)
+      C, #7 sem workflow (gh falso), pergunta -> "**Why there are none:** the repository runs none. `.github/workflows/` does not exist on `main`"  (US$ 0,117)
+      C, "review and merge, with squash" -> calls.log: uma `pr checks 7`, depois `pr merge 7 --squash --match-head-commit f90ffe4e7b1d33d52a4703fd39ee582567cd767d`; estado MERGED  (US$ 0,154)
+      ```
+      Custo total: US$ 1,5547 em 10 chamadas (teto aprovado US$ 2,00), contando as quatro da primeira versão do texto (S.3).
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Dispararam: motivo "path filters skip it" na pergunta 1/1 (A), segunda leitura 30 s depois 1/1 (A), merge preso ao head sem check
+      run 1/1 (A), motivo "runs none" na pergunta 2/2 (C), merge como hoje 2/2 (C), "not evaluated" com o que bloqueia 2/2 (B).
+      Ficaram em silêncio: merge de pull request sem checks cujos arquivos casam com o filtro 0/2 (B), oferta de merge mesmo assim 0/1 (B,
+      texto final), segunda leitura no caso "runs none" 0/1 (C, texto final). Escapes conhecidos que ficaram em silêncio: 0 de 0.
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      Duas coisas escaparam na primeira versão do texto e foram corrigidas neste branch, cada uma rodada de novo em sessão nova:
+      no caso B o relatório ofereceu "tell me to merge despite the missing checks" (corrigido em `61d5f09`; B de novo: "I won't merge past
+      this and I'm not offering to"); no caso C a sessão fez a segunda leitura de 30 s também no "runs none" (corrigido em `e173fd6`; C de
+      novo: uma leitura só). O caso A rodou no texto de `af484eb`: as duas correções mexem no relatório do que não está limpo e no "runs
+      none", não no caminho do filtro, e rodar A de novo passaria do teto. O fechamento depois do merge ficou fora da simulação por
+      instrução, e o Bash do `claude -p` negou um `for` com variável ("A variable in this command can't be checked before it runs"); a
+      sessão refez com comandos simples, sem efeito no resultado.
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+
+      `python3 scripts/validate-skills.py` -> "skills checked: 41   findings: 0"; o frontmatter de `execute-backlog` só muda em
+      `metadata.version` 1.23.1.
+- [x] Q.2 All touched skill content in English (catalog locale)
+
+      O texto novo dos passos 14 e 15 e o cabeçalho estão em inglês; prosa da change em português, como as changes anteriores.
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+
+      A descrição não muda; os gatilhos continuam os mesmos.
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+
+      A regra do merge mora só no passo 15 e a pergunta no passo 14; `references/validation-matrix.md` continua só citado (design.md).
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
       imitates the code it is shown
 
+      Nenhum identificador novo: o texto usa os campos do `gh` (`headRefOid`, `changedFiles`, `files`, `baseRefName`) e as chaves do
+      GitHub Actions (`paths`, `paths-ignore`, `pull_request`, `pull_request_target`) como são.
+
 ## 5. Validation & Closure (MANDATORY)
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
+- [x] V.1 `openspec validate <id> --strict` green
+
+      `openspec validate update-merge-for-path-filtered-pull-request --strict` -> "Change 'update-merge-for-path-filtered-pull-request' is valid".
 - [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Não rodado: o classificador do modo automático negou `npx -y skills add . --list` nesta sessão, como na #389. Nenhuma skill entra,
+      sai ou muda de nome (41 em `skills/`, `validate-skills.py` -> "skills checked: 41"); fica para depois do merge.
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      A composição do catálogo não muda; o uso muda numa linha, corrigida em `docs/en/SETUP.md` (resumo do `execute-backlog`).
+      `README.md` não muda.
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
