@@ -14,7 +14,7 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.23.0
+  version: 1.23.1
   category: process
 license: MIT
 compatibility: >-
@@ -60,6 +60,10 @@ compatibility: >-
 > Probed on 2026-12-16 with `gh 2.106.0`: `references/move-card.py --read` answered on this repository with the
 > keys `open_blockers`, `hidden_blockers`, `parent`, `parts`, `assignees` and `login`, in one `gh api graphql`
 > call and one `gh api user`.
+> Probed on 2026-12-19 with `gh 2.96.0`: `gh pr checks` on a pull request with no checks printed `no checks
+> reported on the '<branch>' branch` on stderr and exited 1 (solvelab/talk-to-me#4), the same exit as a
+> failing check (#389); `gh pr view --json files` returned 100 of the 120 files of solvelab/ai-skills#134,
+> whose `changedFiles` reads 120.
 
 Drive an existing issue to a pull request, and on the person's yes to its merge, while keeping the board in sync. Companion
 to the `backlog` skill; consumes the same config (`.github/backlog.yml` in repo mode,
@@ -282,8 +286,18 @@ it can discover there (tests/lint/build/typecheck).
     left active on purpose is reported as pending, naming what closes it.
     **While the pull request is open the item is not finished**, and the report says so in those words: no
     "done", no offer to archive the session. Its last line is one question with two answers — **review and
-    merge**, or **I review it myself**. A repository that runs no checks on pull requests is named in the
-    question. In a repository with a spec rite the question says in full that the
+    merge**, or **I review it myself**. A pull request whose `gh pr checks <pr>` prints `no checks reported`
+    is named in the question with why, for the head commit it is asked on: read `.github/workflows/` on the
+    base branch against `gh pr view <pr> --json baseRefName,headRefOid,changedFiles,files`. Two reasons are
+    accepted. The repository **runs none**: no workflow there runs on a pull request. Or **path filters skip
+    it**: every `pull_request` workflow leaves out every file, its `paths` taking none of them or its
+    `paths-ignore` taking all of them, patterns read in order, a later match overriding an earlier one.
+    Events that never run on the pull request are ignored: `push` to other branches only, `workflow_run`,
+    `schedule`, `workflow_dispatch`. Anything else is named **not evaluated**, and the question says the
+    merge will wait: a `pull_request_target` workflow; a `push` whose branch filter takes the pull request's
+    branch; a `branches` or `types` filter that leaves the pull request out; a changed file under
+    `.github/workflows/`; no files; `changedFiles` above the files read (`files` stops at 100); a workflow
+    that could not be read. In a repository with a spec rite the question says in full that the
     same yes also covers the merge of the pull request that archives the change. On a part, it offers the
     merge of that part.
 15. **Merge & closing check** — the yes is for this pull request and the head commit it had when the
@@ -294,14 +308,17 @@ it can discover there (tests/lint/build/typecheck).
       ```bash
       gh api graphql -F n=<pr> -f query='query($n:Int!){repository(owner:"OWNER",name:"REPO"){pullRequest(number:$n){
         mergeable mergeStateStatus reviewDecision headRefOid reviewThreads(first:100){totalCount nodes{isResolved}}}}}'
-      gh pr checks <pr>        # 0 passed; 8 pending; any other exit is not clean, "no checks reported" included
+      gh pr checks <pr>        # 0 passed; 8 pending; any other exit is not clean, "no checks reported" only as below
       ```
 
       Clean: the same `headRefOid` the question was asked on; `mergeable` is `MERGEABLE` (`UNKNOWN` right
       after a push: read again after a few seconds, at most three times); `mergeStateStatus` is not
       `BLOCKED`, `BEHIND` or `DIRTY`; `reviewDecision` is not `CHANGES_REQUESTED`; no thread with
-      `isResolved: false`, and `totalCount` within the 100 read; `gh pr checks` exits 0 — or reports no
-      checks in a repository that runs none, which the question said before the yes. An open pull request
+      `isResolved: false`, and `totalCount` within the 100 read; `gh pr checks` exits 0 — or prints `no
+      checks reported` (exit 1, the code of a failing check too: only the message tells them apart) and the
+      question said why before the yes: the repository runs none; or path filters skip it, and a second
+      `gh pr checks` 30 seconds after the first still prints `no checks reported`. Any other pull request with
+      no checks, one read right after a push included, is not clean. An open pull request
       whose base is this branch (`gh pr list --base <branch>`) is named and the merge waits for the person:
       deleting the base closes it for good, and its base is not changed here. Then
       `gh pr merge <pr> --<method> --match-head-commit <headRefOid>`, with the repository's method: the only
@@ -320,7 +337,8 @@ it can discover there (tests/lint/build/typecheck).
     - **Spec rite**: once the pull request is merged, archive the change on its own branch, `backlog/<n>-archive`,
       cut from the default branch just fetched, and its own pull request carrying `Relates to #<n>`
       (`references/spec-rite.md`). Show its file list, then merge it under the same yes and the same readings,
-      or report it pending, with the reason.
+      or report it pending, with the reason. Path filters that skip it are no reason to merge it with no
+      checks: the question never read its head.
     - **Split set**: the check names the part the merge left free, or that the set is done
       (`references/split-sets.md`).
     Only when every line is in place does the report say the item is finished and the session can be

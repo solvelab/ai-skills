@@ -48,13 +48,13 @@
 
 ## 2. Texto da skill
 
-- [ ] 2.1 `SKILL.md`, passo 14: a pergunta nomeia o pull request sem checks e o motivo, lido dos workflows do branch base contra
+- [x] 2.1 `SKILL.md`, passo 14: a pergunta nomeia o pull request sem checks e o motivo, lido dos workflows do branch base contra
       `gh pr view --json headRefOid,changedFiles,files`; o resto é "not evaluated"
-- [ ] 2.2 `SKILL.md`, passo 15: comentário de `gh pr checks`, a condição de limpo com a segunda leitura de 30 segundos, o pull request
+- [x] 2.2 `SKILL.md`, passo 15: comentário de `gh pr checks`, a condição de limpo com a segunda leitura de 30 segundos, o pull request
       de arquivamento fora do caso do filtro
-- [ ] 2.3 `SKILL.md`: linha do cabeçalho *Verified against* e `metadata.version` 1.23.0 -> 1.23.1
-- [ ] 2.4 `docs/en/SETUP.md`: o resumo do `execute-backlog` diz o merge sem checks quando a pergunta disse por quê
-- [ ] 2.5 `generate.sh` e cópias geradas
+- [x] 2.3 `SKILL.md`: linha do cabeçalho *Verified against* e `metadata.version` 1.23.0 -> 1.23.1
+- [x] 2.4 `docs/en/SETUP.md`: o resumo do `execute-backlog` diz o merge sem checks quando a pergunta disse por quê
+- [x] 2.5 `generate.sh` e cópias geradas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
