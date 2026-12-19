@@ -3938,7 +3938,10 @@ que segue sem prova, e SHALL NOT ser coberto pela conferência de build.
 
 While the pull request of a run of `execute-backlog` is open, the final report SHALL say that the item
 is not finished, SHALL NOT offer to archive the session, and SHALL end with one question with two
-answers: review and merge, or the person reviews it. In a repository with a spec rite the question
+answers: review and merge, or the person reviews it. When the pull request reports no checks, the
+question SHALL name it and why: the repository runs no workflow on pull requests, or the path filters of
+every `pull_request` workflow leave out every file the pull request changes at its head commit; any other
+pull request with no checks SHALL be named as not evaluated. In a repository with a spec rite the question
 SHALL say in full that the same yes also covers the merge of the pull request that archives the change.
 The yes SHALL be given for that pull request and the head commit it had when asked, in that session, and
 SHALL NOT be inferred from an earlier one; a commit pushed after it SHALL ask again. A pull request the run did not open SHALL
@@ -3948,7 +3951,11 @@ On review and merge, the calling loop SHALL read the checks, the review threads,
 the mergeable state of the pull request, and SHALL merge only when the checks passed, no thread is
 unresolved, no change is requested and the state is mergeable, with the merge method of the repository
 and pinned to the head commit the yes was given on. A pull request with no checks SHALL NOT count as
-passed, unless the question said, before the yes, that the repository runs none. Any of them failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
+passed, unless the question said, before the yes, that the repository runs none, or that path filters skip
+it at the head commit the yes was given on and a second read after a short wait still reports none. Any
+other pull request with no checks, including one read right after a push, SHALL be reported as not clean
+and SHALL NOT be merged, and the report SHALL NOT offer to merge it anyway; a merge with no checks SHALL be reported as one, with that reason. Any of the
+readings failing SHALL be reported and the merge SHALL NOT run. The merge SHALL run in
 the calling loop, never in a command batch nor through auto-merge. A merge the harness refuses SHALL be
 reported with the command for the person, never worked around. An open pull request whose base is the
 branch about to be deleted SHALL be named before the merge, and the merge SHALL wait for the person.
@@ -3974,6 +3981,17 @@ name the part that the merge left free, or that the set is done.
 - **WHEN** a run opened its pull request and the card is in the review column
 - **THEN** the report says the item is not finished and ends with the question offering review and merge or the person's own review
 - **AND** it does not say the item is finished nor that the session can be archived
+
+#### Scenario: A pull request that path filters skip is merged on the yes
+
+- **WHEN** a pull request reports no checks, and the `paths` or `paths-ignore` filters of every `pull_request` workflow of its repository leave out every file it changes
+- **THEN** the merge question names it with that reason
+- **AND** on review and merge, with every other reading clean and a second read after a short wait still reporting no checks, the pull request is merged pinned to the head commit the question was asked on
+
+#### Scenario: No checks right after a push do not merge
+
+- **WHEN** the person answers review and merge on a pull request whose changed files match the path filters of a `pull_request` workflow, and it reports no checks
+- **THEN** the report names the missing checks as what blocks and no merge runs
 
 #### Scenario: A failing check stops the merge
 
