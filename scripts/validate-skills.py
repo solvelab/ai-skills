@@ -423,7 +423,8 @@ def check_meta(skill: str, text: str) -> None:
         by more than three spaces, inside a blockquote, underlined with dashes, or with markup in its text.
       - Reported although it does not render: the heading inside a fenced block or an HTML block or comment.
     """
-    for m in META_HEADING.finditer(text.split("---", 2)[-1]):
+    body = text.split("---", 2)[-1] if text.startswith("---") else text
+    for m in META_HEADING.finditer(body):
         add(skill, "C8 meta section", f"`{m.group(0).strip()}` — move its content to the description")
 
 

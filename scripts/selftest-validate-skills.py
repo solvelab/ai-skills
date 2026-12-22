@@ -173,6 +173,9 @@ CASES = {
  "C8 silent: hashes alone on the line above the word": heading(b"##\nUsage"),
  "C8 silent: the text is in the frontmatter": (
      {SKILL: lambda old: old.replace(b"\nmetadata:\n", b"\nmetadata:\n  ## Usage\n", 1)}, ()),
+ "C8 heading between two rules, in a file with no frontmatter": (
+     {SKILL: lambda old: b"# Probe\n\nThis skill does not depend on a tool version.\n\n---\n\n## Usage\n\n---\n"},
+     ("openspec [C8 meta section] `## Usage`",)),
  # The heading after it proves the text is still judged; the page only this SKILL.md links proves its links
  # are still followed, or C11 would report that page.
  "unreadable SKILL.md, itself and its neighbours still checked": (
