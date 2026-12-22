@@ -109,4 +109,4 @@
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
 
       Composição do catálogo e uso não mudam: nada a atualizar no README ou em `docs/`.
-- [ ] V.4 `openspec archive update-r3f-example-results --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive update-r3f-example-results --yes` after all groups above are `[x]`
