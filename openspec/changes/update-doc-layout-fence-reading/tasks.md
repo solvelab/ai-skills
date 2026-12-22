@@ -12,7 +12,7 @@
       code block each, and `<h2>` for the heading after it
 - [x] E.3 Open question: whether projects outside `solvelab` and `didevlab` copied only `check-doc-layout.py` was not
       established; the code search covered those two owners and returned 0
-- [x] E.4 Only #441 and what belongs to it. No follow-up: no unrelated defect was found
+- [x] E.4 Only #441 and what belongs to it. Follow-ups: none
 
 ## 2. The reading
 
