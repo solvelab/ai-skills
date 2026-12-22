@@ -16,6 +16,9 @@ dar o que o texto diz.
 - Balanço do quadril a 1x a frequência das pernas, não 0.5x: no código de exemplo do artigo citado
   (gist de `littlepolygon.com`), o rolamento é `sin(0.5 * HipPhase * 2π)`, a mesma fase de cada pé, e o quique é
   `sin(HipPhase * 2π)`. O 0.5 da tabela era relativo ao quique. Enquanto o quadril não se movia, o erro não aparecia.
+- Quique do corpo e da cabeça em `cos(2 * phase)`: com `legSwing = sin(phase)`, as pernas estão juntas em 0 e π e
+  abertas em π/2; o texto pede o corpo alto no meio do passo e baixo no toque do calcanhar, e `sin(2 * phase)` é 0 nos
+  dois. A cabeça "segue o quique do corpo", então usa a mesma fase. Amplitudes inalteradas.
 - O contador ignora `delta = 0`: o gráfico do leva guarda o máximo, e um `Infinity` o achataria.
 - Força contínua com `resetForces(true)` seguido de `addForce`, e não impulso por `delta`: a força persiste entre os
   passos da física, então o resultado não depende da taxa de quadros. `resetForces` zera toda força do usuário no corpo

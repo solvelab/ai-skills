@@ -143,9 +143,9 @@ export function WalkingCharacter() {
     while (diff < -Math.PI) diff += Math.PI * 2;
     bodyRef.current.rotation.y += diff * 0.15;
 
-    // --- Body bob (2x frequency) ---
+    // --- Body bob (2x frequency): cos is highest at mid-step, lowest at heel contact ---
     bodyRef.current.position.y =
-      Math.sin(phase * BODY_BOB_FREQ) * BODY_BOB_HEIGHT * wb;
+      Math.cos(phase * BODY_BOB_FREQ) * BODY_BOB_HEIGHT * wb;
 
     // --- Hip sway (lateral roll, same frequency as the legs) ---
     const hipSway =
@@ -173,7 +173,7 @@ export function WalkingCharacter() {
     // --- Head bob ---
     if (headRef.current) {
       headRef.current.position.y =
-        1.2 + Math.sin(phase * BODY_BOB_FREQ) * HEAD_BOB * wb;
+        1.2 + Math.cos(phase * BODY_BOB_FREQ) * HEAD_BOB * wb;
     }
 
     // --- Idle (breathing sway) ---

@@ -34,8 +34,8 @@
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
       Follow-ups, não feitos: a mistura de caminhada e o giro dependem da taxa de quadros; o torso aplica a mistura
-      duas vezes; `THREE.Clock` avisa que está obsoleto no three 0.187; o quique do corpo está um quarto de fase fora do
-      que o texto descreve (não sobe no meio do passo nem desce no toque do calcanhar).
+      duas vezes; `THREE.Clock` avisa que está obsoleto no three 0.187; ao passar entre andar e parado, o ramo
+      idle assume o corpo num salto de até 0,0082 unidade em um quadro (igual antes desta change).
 
 ## 2. Skills
 
@@ -55,6 +55,8 @@
       entry point: os blocos extraídos do markdown corrigido, montados com as bibliotecas reais.
       `node walk-drive.mjs` (Chromium) -> `leg period=1.142s sway period=1.142s bob period=0.571s max|rz|=0.025`, e após
       parar `rz min=-0.0120 max=0.0120` (ramo idle), igual com 8 ms de carga por quadro
+      `node bob-drive.mjs` -> no meio do passo `body.y=0.0300`, no toque do calcanhar `body.y=-0.0300` (as duas pernas),
+      cabeça ±0,0080; antes, entre -0,0012 e 0,0005. Maior mudança em um quadro ao iniciar e parar: 0,0082 (antes: 0,0082)
       `node forcefiber.js` (Rapier sob `Physics`) -> a 60 e a 144 fps `F=20 a=-2.40` todo segundo; o bloco antigo,
       `F=4800 a=518.84` a 60 e `F=11520 a=1251.10` a 144
       `node drive2.mjs fps` -> `allFinite: true, realFps: 60, panel: 60`

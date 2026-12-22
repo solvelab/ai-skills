@@ -9,7 +9,7 @@ não vê nenhum deles. Cada um foi reproduzido antes desta change (ver `tasks.md
 ## What Changes
 
 - `r3f-animation`: o ciclo de caminhada perde o `* Math.PI * 2` das seis linhas, o balanço do quadril passa a ser
-  aplicado ao corpo, a uma oscilação por ciclo (não meia), a linha de passos por minuto concorda com a duração do ciclo, e os dois exemplos leem
+  aplicado ao corpo, a uma oscilação por ciclo (não meia), o quique do corpo e da cabeça passa a ter o pico no meio do passo, a linha de passos por minuto concorda com a duração do ciclo, e os dois exemplos leem
   `clock.elapsedTime` em vez de `clock.getElapsedTime()`, que encurta o `delta` do quadro seguinte.
 - `r3f-physics`: a força contínua não se acumula a cada quadro, o comentário do exemplo de `useEffect` deixa de mandar
   aplicar a cada quadro, e a descrição deixa de prometer character controllers (decisão do mantenedor na issue).
