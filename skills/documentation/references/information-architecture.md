@@ -101,7 +101,10 @@ missing a link to itself.
 
 **The index is the block, not the document.** Only links between the index heading and the next
 heading count. A section the body links to is still missing from the index, and that is where the
-reader looks for it. **A document with no `##` owes its index every `###`.** A catalog written only
+reader looks for it. When two headings have an index name, such as `Contents` and a closing
+`Summary`, the index is the one that links the most, and the other is a section it owes a link.
+**A repeated heading has its own anchor**: the second `## Setup` is `#setup-1`, and a link to `#setup`
+does not reach it. **A document with no `##` owes its index every `###`.** A catalog written only
 in `###` is navigated through them. Both were field misses on `solvelab/ferdinand` (#257): a
 350-line `###` catalog passed with no index, and an index missing a section passed because the body
 cited it. Measured after the fix on `solvelab/ferdinand@eea8b20` with the spike exclusion: 0
@@ -110,7 +113,8 @@ findings before and after. On this catalog's own `skills/`, the fallback adds 5 
 
 ## R2 — a table cell stops at 120 characters
 
-No cell in a pipe table carries more than **120 characters**.
+No cell in a pipe table carries more than **120 characters**. The length measured is that of the
+text a reader sees: a link counts by its text, and Markdown marks do not count.
 
 Source: Google's [Markdown style guide](https://google.github.io/styleguide/docguide/style.html) names the failure directly — a bad table shows "poor column
 distribution, unbalanced dimensions, or rambling prose within cells", and "avoid using tables when
@@ -220,7 +224,8 @@ Endpoint do dead man's switch.
 Lido em [`src/config/load.ts`](../src/config/load.ts)
 ```
 
-A field that does not apply is omitted, never reordered. The order is what the check reads.
+A field that does not apply is omitted, never reordered. The order is what the check reads, so a
+missing field is not reported.
 
 **Verdict: with validator.** No findings on the sample: the repository has no option sections yet,
 because adopting them is the work this rule unblocks. The check is proved by its injected defect in
@@ -287,7 +292,7 @@ heading, even for sub-sections", and one `#` per document with everything below 
 ```
 
 **Verdict: review-only.** A size signal ships — a `##` over 80 lines with four or more children is
-**reported**, never failed — but no verdict does.
+**reported**, never failed, and the report does not change the exit code — but no verdict does.
 
 Measured 10 findings, **3 confirmed, 7 noise**: `## Memória` with four memory signals under it,
 `## CPU` with five CPU signals, `## 4. Decisões de arquitetura` with four decisions, and
@@ -589,7 +594,8 @@ python3 skills/documentation/references/check-doc-layout.py --exclude 'vendor/*'
 ```
 
 Both scripts share one contract: exit code 1 when anything is reported, 0 when nothing is, 2 on a
-usage error. `--list` prints the rules; `--rules R1,R2` (or `--rules L2,L4`) runs a subset;
+usage error. In the page checker an R6 report alone leaves the code at 0, and a page or folder that
+could not be read gives 2. `--list` prints the rules; `--rules R1,R2` (or `--rules L2,L4`) runs a subset;
 `--selftest` injects one known defect per rule and asserts detection. The layout script adds `--map`,
 which prints the document map itself, and it never moves, renames or writes a file.
 

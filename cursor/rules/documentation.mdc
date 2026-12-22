@@ -217,7 +217,7 @@ These five page rules belong in the body:
   [closed list](#readme), and a one-shot record — a spike, an ADR, a post-mortem, a dated report —
   read start to finish (`--exclude` leaves it out, of every rule). This rule is also the precondition for the one
   below: a page of per-option sections is only navigable because the index exists.
-- **A table cell stops at 120 characters.** Above that the data is not tabular; it is a paragraph
+- **A table cell stops at 120 characters of visible text.** Above that the data is not tabular; it is a paragraph
   rendered as one unbroken line, with whatever the reader needed pushed to the far right.
 - **Past 25 options, a table becomes an index plus one section per option.** A heading is an anchor:
   `docs/en/API.md#leader_term` can be pasted into an issue or an alert, and it appears in the
