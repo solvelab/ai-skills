@@ -571,7 +571,7 @@ def scan_diff(stream, declared: str, allow: set, words: "tuple[set, set] | None"
             if lang:
                 run.append((lineno, line[1:]))
             lineno += 1
-        elif not line.startswith("-"):
+        elif not line.startswith("-") and line != ident.NO_NEWLINE_NOTE:
             if run:
                 run.append((lineno, ""))             # a context line separates the added runs
             lineno += 1
@@ -744,6 +744,17 @@ def selftest() -> int:
     found = scan_diff(io.StringIO(diff), "pt", set(), words=words)
     case("--diff: a docstring open across a context line is still one fragment", len(found) == 1 and found[0].line == 1,
          f"{[f.render() for f in found]}")
+    # Git's note for a file with no line break at its end is not a line of the file (issue #442).
+    note = "\\ No newline at end of file\n"
+    comment = "+# compute the total for the order and apply the discount before saving\n"
+    for name, hunk, want in (
+            ("the old version", f"@@ -1,2 +1,3 @@\n x = 1\n-y = 2\n{note}+y = 2\n{comment}", 3),
+            ("the new version", f"@@ -1,2 +1,3 @@\n x = 1\n y = 2\n{comment}{note}", 3),
+            ("both versions", f"@@ -1,2 +1,3 @@\n x = 1\n-y = 2\n{note}+y = 2\n{comment}{note}", 3),
+            ("neither, and two lines of the file carry that text", f"@@ -1,2 +1,4 @@\n x = 1\n {note}+{note}{comment}", 4)):
+        found = scan_diff(io.StringIO(f"--- a/m.py\n+++ b/m.py\n{hunk}"), "pt", set(), words=words)
+        case(f"--diff: no line break at the end of {name}, the comment is reported at its real line",
+             [f.line for f in found] == [want], f"{[f.render() for f in found]}")
 
     # The declaration and the CLI contract, through the real entry point, in a temporary tree
     # that carries its own `.git` so the walk never reaches the runner's repository.
