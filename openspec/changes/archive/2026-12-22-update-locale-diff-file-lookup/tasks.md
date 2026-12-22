@@ -136,6 +136,8 @@
 
       `README.md` não descreve a busca do arquivo; composição do catálogo inalterada.
 
-- [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
+- [x] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)
+
+      Depois do merge do #434 (`71aff5a`, release v3.28.8): `openspec archive update-locale-diff-file-lookup --yes`.
