@@ -52,7 +52,9 @@ KNOWN LIMIT — what this check does NOT catch. A passing run is not proof of fu
        in the diff's `index` line decides, and without a match the first one is read. So the answer can be
        another file's when that id matches none of them (edited after `git add`, a content filter other
        than line endings, a file that cannot be read, a diff with no `index` line) and the first one
-       that holds the lines is not the file changed.
+       that holds the lines is not the file changed. A line cut at a form feed or a lone carriage
+       return whose rest is exactly git's note for a missing final line break is taken for the note,
+       and the lines after it are numbered one too low.
        The stripped fragments are not lost: `split_prose()` hands them, with their kind, to the
        prose detector beside this file (`check-prose-locale.py`), which measures the other half of
        the rule where a repository declares its prose language.
@@ -817,7 +819,8 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
                 skipped.append(path)
             lineno += 1
         # The whole text of the note: a piece of a line cut at a form feed has no sign and may start with `\`.
-        elif not line.startswith("-") and line != NO_NEWLINE_NOTE:
+        # lean: a piece that is exactly that text is taken for it -> follow the counts of the `@@` line if one is met
+        elif not line.startswith("-") and line.rstrip("\r") != NO_NEWLINE_NOTE:
             lineno += 1
     flush()
     return findings
@@ -1112,6 +1115,10 @@ SELFTEST_FINAL_NEWLINE = [
     ("the rest of a line cut at a form feed is counted, also when it starts with a backslash",
      '"""Module.\ntext\n"""\nq = 1\x0c\\ rest\nusuario_count = 1\n',
      '@@ -1,4 +1,5 @@\n """Module.\n text\n """\n q = 1\n\\ rest\n+usuario_count = 1\n', [6]),
+    ("the rest of a cut line that only begins with the text of the note is counted", None,
+     '@@ -1,2 +1,3 @@\n q = 1\n\\ No newline at end of file, as git writes it\n y = 2\n+usuario_count = 1\n', [4]),
+    ("a patch saved with CRLF", None,
+     '@@ -1 +1,2 @@\r\n-y = 2\r\n\\ No newline at end of file\r\n+y = 2\r\n+usuario_count = 1\r\n', [2]),
 ]
 
 

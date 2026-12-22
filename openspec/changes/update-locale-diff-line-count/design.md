@@ -23,6 +23,8 @@ chega sem o sinal do diff e é contado de propósito, porque `new_version` divid
   tabelas comuns. A constante `NO_NEWLINE_NOTE` segue essa regra, sem cópia.
 - **D3 — No detector de prosa a nota também não entra na sequência de linhas.** Uma linha de contexto entra em branco para
   separar dois comentários. A nota não é uma linha do arquivo e não separa nada.
+- **D4 — Um `\r` no fim da nota não impede a comparação.** Um patch salvo com CRLF e lido com `--diff -` chega com ele no
+  Linux, e a nota voltava a contar. `new_version` já aceita esse `\r` nas linhas adicionadas.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 
@@ -32,5 +34,8 @@ chega sem o sinal do diff e é contado de propósito, porque `new_version` divid
 
 ## Risks / Trade-offs
 
+- O resto de uma linha cortada que seja exatamente o texto da nota passa a ser tomado por ela, e o Stop gate pode perder
+  um achado. O arquivo precisa ter esse texto logo depois de uma quebra de página ou de um `\r` sozinho. Distinguir os
+  dois pediria seguir as contagens da linha `@@` nos dois detectores. Está no KNOWN LIMIT 7. Antes desta change o caso saía certo.
 - Um diff feito pelo `diff -u` do GNU em outro idioma traz a nota traduzida, e ela continua contada como hoje. Os
   detectores documentam só a leitura de `git diff`.
