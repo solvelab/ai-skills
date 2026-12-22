@@ -28,8 +28,8 @@ A reprodução achou mais defeitos do mesmo tipo nos mesmos fluxos, incluídos c
 - `backend-resilience`: a referência do Consul ganha single-flight por chave, com o resultado compartilhado, e fail-TTL sorteado; o trecho de
   `SKILL.md` segue a mesma forma; a readiness passa a dizer o mesmo que `observability`.
 - `observability`: a definição de readiness diz que só falha quando a dependência não tem fallback.
-- `log-event-collector`: leitura em bytes e decodificação por linha; o offset salvo só passa de linhas resolvidas; um evento recusado várias
-  vezes vai para um arquivo à parte, com uma linha de log e um contador, em vez de travar a fila; o arquivo de log anterior é terminado
+- `log-event-collector`: leitura em bytes e decodificação por linha; o offset salvo só passa de linhas resolvidas; um evento recusado
+  vai para um arquivo à parte, com uma linha de log e um contador, em vez de travar a fila; o arquivo de log anterior é terminado
   antes de passar ao próximo; a chave de `server_started` leva o arquivo e o offset, como as outras.
 - `skills-catalog`: MODIFIED **Backend reference code keeps the promises its text makes**; ADDED **An example that acts on a running system
   keeps the safety rule its skill states**.

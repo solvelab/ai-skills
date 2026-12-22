@@ -12,7 +12,7 @@ description: >-
   adaptation use fivem-fallback instead.
 metadata:
   author: solvelab
-  version: 2.0.4
+  version: 2.1.0
   category: backend
 license: MIT
 compatibility: Works in any environment with filesystem access.
@@ -26,10 +26,12 @@ compatibility: Works in any environment with filesystem access.
 > return `(False, fallback)` on a raising callable and emit the `fallback_used` line with the
 > counter at 1; `clamp_num` clamps, and defaults on `None`, `"x"`, NaN, infinity and a 400-digit
 > integer (re-run on Python 3.14 on 2026-12-12); the retry loop returns
-> after 3 attempts with full jitter and makes 0 attempts past the deadline; the negative cache
-> makes 1 upstream call for 2 requests after a `ConnectError`; the config fallback lands on
+> after 3 attempts with full jitter and makes 0 attempts past the deadline; the config fallback lands on
 > `FALLBACK` after a `ReadTimeout`. Fragments were wrapped in a function to run; nothing was run
-> against a live Consul or HTTP dependency.
+> against a live Consul or HTTP dependency. Probed on 2026-12-22 on Python 3.11 and 3.14, 200 threads at
+> once: the negative-cache block makes 1 upstream call with the dependency down, and with it healthy 1 call
+> whose price all 200 receive; the Consul reference makes 1 request against a closed port, a silent
+> server, a healthy one and a 404, with a fail-TTL between 12 and 18 s over 1000 keys.
 
 Defensive patterns for calling an unreliable dependency. The network boundary is unstable: timeouts,
 5xx, partial payloads, dependency down, races. Every call needs a **safe default** so the service keeps
@@ -146,6 +148,7 @@ for attempt in range(1, MAX_ATTEMPTS + 1):
         if time.monotonic() + delay >= deadline:
             break
         time.sleep(delay)
+raise TimeoutError("deadline exceeded")            # never fall through to an empty success
 ```
 
 - **Retryable**: connect/read timeouts, connection resets, 502/503/504, and 429 (honoring
@@ -160,35 +163,49 @@ for attempt in range(1, MAX_ATTEMPTS + 1):
 ## Negative cache + single-flight (avoid timeout cascade)
 
 When a dependency is unreachable, cache the *failure* briefly so every subsequent call doesn't wait out
-the full timeout — **and** guard the probe with a single-flight lock so a concurrent burst sends one
+the full timeout — **and** guard the probe with single-flight, sharing its answer, so a concurrent burst sends one
 probe, not N.
 
 Measured: 200 concurrent callers against a down dependency, negative cache alone → **38** callers still
-paid the full timeout (a burst all misses the cold cache together); with a single-flight guard → **1**.
+reached it (a burst all misses the cold cache together); with a single-flight guard → **1**.
 A negative cache without single-flight only protects *sequential* callers, which is not the shape an
 outage has.
 
 ```python
-_fail_until = 0.0
-_probe = threading.Lock()
 FAIL_TTL = 15.0
+_fail_until: dict[str, float] = {}
+_in_flight: dict[str, Future] = {}                   # concurrent.futures.Future
+_guard = threading.Lock()                            # never held during the call
 
 def get_price(item_id: str) -> float | None:
-    global _fail_until
-    if time.monotonic() < _fail_until:
-        return None                                  # known-down: fail fast
-    if not _probe.acquire(blocking=False):
-        return None                                  # someone is already probing — don't pile on
+    with _guard:
+        if time.monotonic() < _fail_until.get(item_id, 0.0):
+            return None                              # known-down: fail fast
+        flight = _in_flight.get(item_id)
+        if leader := flight is None:
+            flight = _in_flight[item_id] = Future()
+    if not leader:
+        return flight.result()                       # share the answer, or the exception
+    price = None
     try:
-        if time.monotonic() < _fail_until:           # re-check under the guard
-            return None
-        return pricing_client.get(item_id)           # a 404 here returns None, not an exception
+        price = pricing_client.get(item_id)          # a 404 here returns None, not an exception
     except TransportError:
-        _fail_until = time.monotonic() + FAIL_TTL * random.uniform(0.8, 1.2)   # jitter the TTL
-        return None
+        _fail_until[item_id] = time.monotonic() + FAIL_TTL * random.uniform(0.8, 1.2)   # jitter the TTL
+    except BaseException as exc:
+        flight.set_exception(exc)                    # a bug or a 4xx must not reach the others as None
+        raise
     finally:
-        _probe.release()
+        with _guard:
+            del _in_flight[item_id]
+        if not flight.done():
+            flight.set_result(price)
+    return price
 ```
+
+- **The others wait for the leader's answer; they do not get the fallback at once.** Measured with a
+  healthy dependency and 200 concurrent callers: handing the fallback to whoever finds a call in progress
+  gave 1 caller the price and 199 `None`, which hides a working service. Sharing the answer: 1 call, 200
+  prices. The cost: callers that arrive during a probe of a dead dependency wait out that one timeout.
 
 - **Jitter the fail-TTL.** With a fixed TTL every caller retries on the same instant: measured 200
   simultaneous probes at `t = TTL`. `FAIL_TTL * uniform(0.8, 1.2)` spreads them.
@@ -230,12 +247,14 @@ error response or degraded-data marker — never a silent success with stale/emp
 an error body beats a fabricated 200.) Serving a last-known-good value is fine **only** when the
 response marks it stale (a `degraded: true` field or a `Warning` header).
 
-Readiness must reflect it too: a service running entirely on fallbacks is degraded, and the detailed
-health endpoint has to say so even while liveness stays green.
+A service running on fallbacks is **degraded**, not down: liveness and readiness stay green, and the
+detailed health endpoint says which dependencies are being faked. Readiness fails only while a needed
+dependency is unavailable and has no fallback; failing it earlier takes a working service out of
+rotation. The three states are defined in `observability`.
 
 ## Concurrency: deduplicate in-flight requests
 
-Guard against duplicate concurrent requests for the same key (single-flight / per-key lock) so N
+Guard against duplicate concurrent requests for the same key (single-flight per key) so N
 concurrent triggers don't spawn N identical downstream calls and overwrite each other out of order.
 This is the same guard the negative cache uses — implement it once, per key, and reuse it.
 

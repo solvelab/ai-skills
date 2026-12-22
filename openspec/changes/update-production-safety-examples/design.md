@@ -21,8 +21,8 @@ estão em `tasks.md`, E.2.
   dois casos. A skill diz que é mais estrita de propósito, para não virar outra contradição. O prazo total é 8 s, abaixo dos 10 s em que o callback NUI da mesma skill desiste. A espera usa a mesma forma do laço de boot.
 - **D4 — No Consul, quem chega durante a consulta espera o resultado dela.** Devolver o fallback na hora esconde um Consul saudável: a cada
   30 s, quando o cache vence, quem chega junto recebe o valor padrão. Medido no trecho equivalente de `SKILL.md`, com o serviço saudável:
-  de 200 chamadas simultâneas, 1 recebeu o preço e 199 receberam `None`. A exceção é uma chave que já estava fora: quem não consulta
-  recebe o fallback na hora. Um lock comum não serve, porque um 404 não vai para o cache e as 200 chamadas virariam 200 consultas em fila.
+  de 200 chamadas simultâneas, 1 recebeu o preço e 199 receberam `None`. O custo: com o serviço fora, quem chega durante a
+  consulta espera um timeout, uma vez por fail-TTL. Um lock comum não serve, porque um 404 não vai para o cache e as 200 chamadas virariam 200 consultas em fila.
 - **D5 — O cache negativo guarda o prazo, não o fallback.** Hoje ele guarda o fallback da primeira chamada e o devolve a outra que pediu
   um padrão diferente. No trecho de `SKILL.md` o prazo é um só para todos os itens, contra a regra escrita logo abaixo ("Key the cache per
   dependency-key"): um item fora derruba os outros. Os dois passam a ser por chave.
@@ -30,8 +30,10 @@ estão em `tasks.md`, E.2.
   fallback. O endpoint detalhado diz o que está degradado.
 - **D7 — No coletor, o offset salvo é o do evento mais antigo ainda não resolvido.** Uma lista de pendências à parte seria um segundo estado
   para manter coerente; o log em disco já é o buffer, como a seção *Backpressure* diz. Resolvido é: aceito, sem evento, ou recusado e
-  separado. Backend fora do ar segura a fila sem limite de tempo. Um evento que o backend recusa N varreduras seguidas é gravado num arquivo
-  à parte, com a linha crua, e a fila anda; sem isso um evento ruim seria repetido para sempre. A queda entre o aceite e a gravação do
+  separado. Backend fora do ar segura a fila sem limite de tempo. Um evento recusado pelo conteúdo (400, 413, 422) é gravado num arquivo à parte,
+  com a linha crua e um contador no log, e a fila anda; sem isso ele seria repetido para sempre. Um 500 é ambíguo, queda do banco ou um
+  evento que quebra o backend: segura por dez minutos antes de separar. A primeira versão contava cinco varreduras, e a revisão mostrou
+  que uma queda de segundos separava eventos bons. A queda entre o aceite e a gravação do
   estado reenvia um evento com a mesma `event_key`, e quem o descarta é o backend.
 - **D8 — O arquivo anterior é terminado antes do próximo.** "Pegar o mais novo a cada poll" abandona o que ficou sem enviar quando o servidor
   reinicia, que é o caso que o critério descreve. A ordem é a dos arquivos por mtime, um de cada vez.

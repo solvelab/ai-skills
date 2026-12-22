@@ -59,8 +59,9 @@ same rule.
 
 #### Scenario: A refused event does not block the ones behind it
 
-- **WHEN** the backend keeps refusing one event while it accepts others
-- **THEN** after a stated number of scans the event is kept in a separate file with its raw line, and the collector goes on
+- **WHEN** the backend refuses one event for its content, or answers it with 500 past a stated time, while it accepts others
+- **THEN** the event is kept in a separate file with its raw line, a log line carries the running count, and the collector
+  goes on; an outage holds the queue instead
 
 #### Scenario: The same event of two boots stays two events
 

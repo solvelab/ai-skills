@@ -21,7 +21,12 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > callback after 200 s (the 5 s timeout is checked only on an active connection), and the `SetTimeout` deadline
 > in the client ended it at status `0` in about 5 s. Not probed: the client half inside a game client
 > (the NUI callback registration and the two event triggers), and the backend behaviour was observed
-> on the DriveZone servers and carries no artifact number here. Probed on 2026-12-12: all 6 fenced Lua
+> on the DriveZone servers and carries no artifact number here. That server run was of the **previous**
+> HTTP client, with up to 10 attempts. The current one, which sends a write once and has the jittered wait
+> and the total deadline, was run on 2026-12-22 with stubbed runtime functions and a virtual clock on
+> `Lua 5.4.9`, not on a server: POST answered 500 or never answered, 1 request; GET answered 500, 3
+> requests; GET never answered, 2 requests and the failure returned at 8 s. The `buy` example, whose error
+> value also changed since, ran the same way: 1 answer in 6 of 6 cases. Probed on 2026-12-12: all 6 fenced Lua
 > blocks load on Lua 5.4. Probed on 2026-09-05: `PerformHttpRequest`, `GetConvar`, `GetGameTimer`,
 > `CreateThread`, `Wait` and `RegisterNUICallback` resolve in `ext/native-decls/`,
 > `data/shared/citizen/scripting/lua/scheduler.lua` or `natives/MISC/`.
@@ -106,8 +111,8 @@ RegisterNUICallback("buy", function(data, cb)
   local id = nextId
   pending[id] = cb
   TriggerServerEvent("shop:buy", id, data)
-  SetTimeout(10000, function()                       -- no answer: UI can show a retry, not freeze
-    finish(id, { ok = false, error = "unavailable" })
+  SetTimeout(10000, function()                       -- no answer: the UI must not freeze
+    finish(id, { ok = false, error = "unknown" })
   end)
 end)
 
@@ -121,16 +126,21 @@ RegisterNetEvent("shop:buy", function(id, data)
   -- validate `data` here: it comes from the client (see fivem-lua)
   local ok, res = SafeCall(function() return exports["rest-api"]:Buy(src, data) end, nil)
   if not ok or type(res) ~= "table" or res.code ~= "OK" then
-    TriggerClientEvent("shop:buy:result", src, id, { ok = false, error = "unavailable" })
+    -- a refusal carries the backend's code; no code = the buy may have landed
+    local reason = type(res) == "table" and res.code or "unknown"
+    TriggerClientEvent("shop:buy:result", src, id, { ok = false, error = reason })
     return
   end
   TriggerClientEvent("shop:buy:result", src, id, { ok = true, data = res.data })
 end)
 ```
 
+On `"unknown"` the UI re-reads the state (balance, inventory) before it offers the purchase again. A plain
+"try again" button is a retry of a write made by hand.
+
 ## Shared HTTP client (retry only on 5xx or no response)
 
-All Lua→backend traffic goes through ONE shared wrapper: bounded retry **only on 5xx or status
+All Lua→backend traffic goes through ONE shared wrapper: at most 3 attempts, **only on 5xx or status
 `0`** (how FXServer reports a refused connection or a DNS failure) — a 4xx is an
 answer, not a transport failure (same doctrine as the 404 negative-cache exception) — service-token
 header injected without overwriting the caller's, a 5 s deadline per attempt (`SetTimeout`: the runtime's own
@@ -148,7 +158,9 @@ Bound it the way `backend-resilience` requires, because an attempt count alone d
   the same retry instant and re-kills the backend as it recovers.
 - **Retry only what is safe to repeat.** A 5xx on a GET is a blip; a 5xx on "buy this item" is
   ambiguous — the write may already have landed. Retry it only when the backend honors an idempotency
-  key you send on every attempt; otherwise surface the failure to the player.
+  key you send on every attempt; otherwise surface the failure to the player. The wrapper counts `PUT` and
+  `DELETE` as writes too. That is stricter than `backend-resilience` on purpose: they are safe to repeat
+  only if the backend implements them that way, and the wrapper cannot know.
 
 ## Concurrency
 
