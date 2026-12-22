@@ -13,7 +13,9 @@ keeps each fact in the document that owns it, and keeps the language trees in st
     check-doc-layout.py --map                    print the document map and exit
     check-doc-layout.py --selftest               prove every rule fires, and stays silent
 
-Exit codes: 1 when any finding is reported, 0 when none, 2 on a usage error.
+Exit codes: 1 when any finding is reported, 0 when none, 2 on a usage error or when
+`check-doc-structure.py` cannot be used. That file has to be in the same folder, from the same version of
+the skill: it decides where a fenced block starts and ends, so both checkers read a page the same way.
 
 KNOWN LIMIT — what this script does NOT judge, and why:
 
@@ -38,7 +40,9 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      judgement about meaning across two languages, and this catalog has measured twice what a gate
      over meaning costs (7 of 10 wrong for heading nesting, 3 of 4 for justification prose). A
      mirror that changes only a fence's info string (```bash -> ```sh) also escapes: the fence line
-     is dropped before the blocks are compared.
+     is dropped before the blocks are compared. So does a block GitHub does not show as fenced, such
+     as one indented by six spaces under a `- ` item: its text is not compared, and L7 reads an owned
+     table written in it.
   L6 knows a language tree by a CLOSED list of tags. An unusual tag is invisible rather than
      guessed: measured 2026-09-12, an earlier two-letter pattern read `docs/db/` and `docs/ui/` as
      languages and produced six findings against a correct repository.
@@ -56,6 +60,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import importlib.util
 import os
 import re
 import subprocess
@@ -181,7 +186,6 @@ RULES = {
 SKIP_DIRECTORIES = {".git", "node_modules", ".venv", "venv", "__pycache__", ".pytest_cache",
                     "dist", "build", "vendor", ".tox", ".mypy_cache", "openspec", ".next"}
 
-FENCE = re.compile(r"^\s*(?:```|~~~)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 TABLE_ROW = re.compile(r"^\s*\|(.+)\|\s*$")
 TABLE_DIVIDER = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
@@ -201,6 +205,31 @@ _locale_checker_path: "str | None" = None
 def diagnostic(message: str) -> None:
     if message not in _diagnostics:
         _diagnostics.append(message)
+
+
+def load_page_reader():
+    """`read_blocks` of the page checker, the one place that knows where a fenced block ends (#441).
+
+    Without it there is no verdict, and the exit code is not 1, which means findings.
+    """
+    name = "check-doc-structure.py"
+    path = Path(__file__).resolve().with_name(name)
+    spec = importlib.util.spec_from_file_location("check_doc_structure", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True  # no __pycache__ beside the shipped files
+    try:
+        spec.loader.exec_module(module)
+        if "fences" in module.Page._fields:
+            return module.read_blocks
+        problem = "the one there is older"
+    except Exception as error:
+        problem = "%s: %s" % (type(error).__name__, error)
+    print("check-doc-layout: needs %s in the same folder, from the same version of the skill (%s)"
+          % (name, problem), file=sys.stderr)
+    sys.exit(2)
+
+
+read_blocks = load_page_reader()
 
 
 # ── Findings ──────────────────────────────────────────────────────────────────
@@ -284,7 +313,8 @@ def read_or_report(path: Path, root: Path, rule: str) -> "tuple[list[str], Findi
     """
     rel = relative(path, root)
     try:
-        return path.read_text(encoding="utf-8").splitlines(), None
+        # Lines end where the page checker ends them; `splitlines` also breaks at U+2028 and others.
+        return path.read_text(encoding="utf-8-sig").split("\n"), None
     except UnicodeDecodeError:
         return [], Finding(rel, rule, "not valid UTF-8, so nothing in it could be read; re-save it "
                                       "as UTF-8 before trusting any other finding about it")
@@ -292,14 +322,16 @@ def read_or_report(path: Path, root: Path, rule: str) -> "tuple[list[str], Findi
         return [], Finding(rel, rule, "could not be read (%s)" % exc.__class__.__name__)
 
 
+def fenced_blocks(lines: list[str]) -> list[tuple[int, list[str]]]:
+    """(line number of the opening fence, lines inside) of every fenced block."""
+    return read_blocks("\n".join(lines)).fences
+
+
 def strip_fences(lines: list[str]) -> list[str]:
-    out, inside = [], False
-    for line in lines:
-        if FENCE.match(line):
-            inside = not inside
-            out.append("")
-            continue
-        out.append("" if inside else line)
+    """The lines with every fenced block blanked, so the reported numbers stay true."""
+    out = list(lines)
+    for start, inside in fenced_blocks(lines):
+        out[start - 1:start + len(inside)] = [""] * (len(inside) + 1)
     return out
 
 
@@ -315,19 +347,7 @@ def sections(lines: list[str]) -> list[str]:
 
 def code_blocks(lines: list[str]) -> list[str]:
     """The body of every fenced block, right-stripped per line. The fence line itself is dropped."""
-    out, buf, inside = [], [], False
-    for line in lines:
-        if FENCE.match(line):
-            if inside:
-                out.append("\n".join(buf))
-                buf = []
-            inside = not inside
-            continue
-        if inside:
-            buf.append(line.rstrip())
-    if inside and buf:
-        out.append("\n".join(buf))
-    return out
+    return ["\n".join(line.rstrip() for line in inside) for _, inside in fenced_blocks(lines)]
 
 
 def header_rows(lines: list[str]) -> list[tuple[int, tuple[str, ...]]]:
@@ -819,6 +839,47 @@ SELFTEST_CASES = {
                     "|---|---|---|---|---|\n| `PORT` | port | `8080` | no | http |\n"},
 }
 
+#: Blocks that made the old reading lose count and take the rest of the page for code (#441).
+FENCED_EXAMPLES = {
+    "nested": "````md\n```\ncode\n````\n\n",
+    "other-kind": "```\n~~~\n```\n\n",
+    "info-string": "```\n```bash\n```\n\n",  # a closing fence has nothing after it
+    "inline": "```x``` runs.\n\n",
+    "list-line": "- ```\n  code\n  ```\n\n",
+    "indented-code": "Text.\n\n    ```\n\n",
+    "deeper-mark": "```\n    ```\n```\n\n",
+    "item-ends-block": "- a\n\n  ```\n  code\n\n",
+    "in-comment": "<!--\n```\n-->\n\n",
+    "line-separator": "text\u2028```\n\n",
+}
+NESTED = FENCED_EXAMPLES["nested"]
+OWNED_TABLE = ("| Variable | Type | Default | Required | Description |\n|---|---|---|---|---|\n"
+               "| `PORT` | port | `8080` | no | http |\n")
+
+
+def _pair(name: str, source: str, mirror: "str | None" = None) -> dict:
+    return {"docs/en/" + name: source, "docs/pt-BR/" + name: source if mirror is None else mirror}
+
+
+SELFTEST_CASES.update({
+    # The mirror misses the section after the block.
+    "L6-section-after-" + key: _pair("SETUP.md", "## 1. A\n\n" + block + "## 2. B\n", "## 1. A\n\n" + block)
+    for key, block in FENCED_EXAMPLES.items()
+})
+SELFTEST_CASES.update({
+    "L6-section-after-byte-order-mark": _pair(
+        "SETUP.md", "\ufeff```\ncode\n```\n\n## 1. A\n\n## 2. B\n",
+        "\ufeff```\ncode\n```\n\n## 1. A\n"),
+    "L6-nested-differs": _pair("SETUP.md", "## 1. A\n\n" + NESTED,
+                               "## 1. A\n\n" + NESTED.replace("code", "other")),
+    "L7-after-nested": _pair("ARCHITECTURE.md", "# A\n\n" + NESTED + OWNED_TABLE),
+})
+
+#: What a finding must also say: these cases fired before #441 too, naming the wrong defect.
+SELFTEST_MESSAGES = {case: "1 '##' sections against 2"
+                     for case in SELFTEST_CASES if case.startswith("L6-section-after-")}
+SELFTEST_MESSAGES["L6-nested-differs"] = "1 code block(s) differ"
+
 #: Overlays that must produce NO finding for the named rule. A detector with no vocabulary for
 #: "stay silent here" only ever grows: every false positive measured on a real repository became a
 #: case in this dict.
@@ -845,7 +906,21 @@ SELFTEST_SILENT = {
          "README.md": CLEAN["README.md"].replace(
              "## Development",
              "- Mirror — documented in English only\n\n## Development")},
+        # the index is found after a nested block (#441)
+        {"README.md": CLEAN["README.md"].replace("## Documentation", NESTED + "## Documentation")},
     ],
+    "L7": [
+        # an owned table inside a nested block is an example (#441)
+        _pair("ARCHITECTURE.md", "# A\n\n````md\n```\n" + OWNED_TABLE + "```\n````\n"),
+    ],
+}
+
+
+#: What stands beside a copy of this file, for a run that must end with 2 and no verdict (#441).
+SELFTEST_SIBLINGS = {
+    "missing": None,
+    "older": "from typing import NamedTuple\n\n\nclass Page(NamedTuple):\n    lines: list\n",
+    "broken": "def read_blocks(:\n",
 }
 
 
@@ -879,9 +954,11 @@ def selftest() -> int:
             rule = case.split("-")[0]
             base = Path(tmp) / ("case-" + case)
             _materialize(base, overlay)
-            fired = [f.rule for f in audit(base, [rule], [])]
-            if rule not in fired:
+            found = audit(base, [rule], [])
+            if rule not in [f.rule for f in found]:
                 failures.append("%s did not fire on its own injected defect" % case)
+            elif not any(SELFTEST_MESSAGES.get(case, "") in f.message for f in found):
+                failures.append("%s fired without naming %r" % (case, SELFTEST_MESSAGES[case]))
 
         for rule, overlays in SELFTEST_SILENT.items():
             for i, overlay in enumerate(overlays):
@@ -891,6 +968,17 @@ def selftest() -> int:
                 if fired:
                     failures.append("%s fired on a layout it must accept: %s"
                                     % (rule, "; ".join(fired)))
+
+        for case, sibling in SELFTEST_SIBLINGS.items():
+            copy = Path(tmp) / ("sibling-" + case) / "check-doc-layout.py"
+            copy.parent.mkdir()
+            copy.write_bytes(Path(__file__).read_bytes())
+            if sibling is not None:
+                copy.with_name("check-doc-structure.py").write_text(sibling, encoding="utf-8")
+            proc = subprocess.run([sys.executable, str(copy), str(clean)], capture_output=True, text=True)
+            if proc.returncode != 2 or proc.stdout or "needs check-doc-structure.py" not in proc.stderr:
+                failures.append("sibling case %s returned %d, expected 2 and no verdict"
+                                % (case, proc.returncode))
 
         # A subset must never report less than the union of its parts.
         subset = Path(tmp) / "subset"
@@ -917,12 +1005,15 @@ def selftest() -> int:
 
     for line in failures:
         print("selftest: %s" % line, file=sys.stderr)
-    detected = len(SELFTEST_CASES) - len([f for f in failures if "did not fire" in f])
+    detected = len(SELFTEST_CASES) - len([f for f in failures if "did not fire" in f or "without naming" in f])
     silent_total = sum(len(v) for v in SELFTEST_SILENT.values())
     silent_ok = silent_total - len([f for f in failures if "must accept" in f])
-    print("selftest: %d/%d injected defects detected; %d/%d silent cases silent; clean layout %s"
+    siblings_ok = len(SELFTEST_SIBLINGS) - len([f for f in failures if f.startswith("sibling")])
+    print("selftest: %d/%d injected defects detected; %d/%d silent cases silent; clean layout %s; "
+          "%d/%d sibling cases"
           % (detected, len(SELFTEST_CASES), silent_ok, silent_total,
-             "silent" if not any("reproved" in f for f in failures) else "REPROVED"))
+             "silent" if not any("reproved" in f for f in failures) else "REPROVED",
+             siblings_ok, len(SELFTEST_SIBLINGS)))
     return 1 if failures else 0
 
 
