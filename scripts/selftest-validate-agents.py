@@ -149,6 +149,13 @@ REFUSED_HEADINGS = (
     ("another character does not close the fence", "~~~md\n```\n## When to invoke\n~~~"),
     ("a run indented by four spaces does not close the fence", "```md\n    ```\n## When to invoke\n```"),
     ("a run followed by text does not close the fence", "```md\n``` x\n## When to invoke\n```"),
+    ("a backtick in the info string of a tilde fence", "~~~ a`b\n## When to invoke\n~~~"),
+    ("a fence opened on the line of a list marker", "- ```md\n  ## When to invoke\n  ```"),
+    ("a list fence closed at column 0, which opens another",
+     "- a\n\n  ```md\n  x\n```\n## When to invoke\n```"),
+    ("six spaces after a list marker, an indented block", "-      ## When to invoke"),
+    ("four spaces past the text of a list item", "- a\n\n      ## When to invoke"),
+    ("a list marker indented by four spaces, an indented block", "    - ## When to invoke"),
 )
 ACCEPTED_HEADINGS = (
     ("six hashes", "###### When to invoke"),
@@ -164,6 +171,21 @@ ACCEPTED_HEADINGS = (
     ("after a run of two, which opens no fence", "``\n\n## When to invoke"),
     ("after a backtick in the info string, which opens no fence",
      "``` a`b\n\n## When to invoke\n\n```\nx\n```"),
+    ("after a tilde fence closed by a longer run", "~~~\nx\n~~~~~\n\n## When to invoke"),
+    ("after a run of two tildes, which opens no fence", "~~\n\n## When to invoke"),
+    ("after a fence whose closing run has trailing spaces", "```\nx\n```  \n\n## When to invoke"),
+    ("several spaces before the closing hashes", "## When to invoke   ##"),
+    ("a tab after the text", "## When to invoke\t"),
+    ("inside a list item", "10. a\n\n    ## When to invoke"),
+    ("on the line of a list marker", "- ## When to invoke"),
+    ("after a fence opened on the line of a list marker", "- ```bash\n  x\n  ```\n\n## When to invoke"),
+    ("after a fence opened on the line of a number", "1. ```bash\n   x\n   ```\n\n## When to invoke"),
+    ("after a list fence closed one column further", "1. a\n\n   ```\n   x\n    ```\n\n## When to invoke"),
+    ("after a list fence closed one column before", "1. a\n\n    ```\n    x\n   ```\n\n## When to invoke"),
+    ("after a list fence that only the end of the item closes", "- a\n  ```bash\n  x\n\n## When to invoke"),
+    ("in a nested item, after a closed fence", "- a\n  - b\n\n    ```\n    x\n    ```\n    ## When to invoke"),
+    ("after an item with three spaces past its marker", "-   ```\n    x\n  ## When to invoke"),
+    ("after a fence in a nested item", "- a\n  - b\n\n    ```\n    x\n    ```\n\n## When to invoke"),
 )
 
 
@@ -336,6 +358,12 @@ CASES: list[tuple] = [
      lambda r: plant_text(r, replace('tools: ["Read", "Grep"]', 'tools: &t ["Read"]')), "`t`"),
     ("an anchor with no alias, on a key", "A1",
      lambda r: plant_text(r, replace("model: inherit", "&k model: inherit")), "`k`"),
+    ("an anchor with no alias, on the whole mapping", "A1",
+     lambda r: plant_text(r, replace("---\n", "---\n&r\n")), "`r`"),
+    # The parser builds this one, and Python refuses to print it (more than 4300 decimal digits), so the
+    # run used to end inside the message about the name.
+    ("a name that is an integer too long to print", "A2",
+     lambda r: plant_text(r, replace("name: example-agent", "name: 0x" + "F" * 5000)), "is a int"),
     ("an alias to an anchor that does not exist", "A1",
      lambda r: plant_text(r, replace("model: inherit", "model: *gone")), "`gone`"),
     # The real end is on line 2, so the fields below it are body. The next `---` used to be taken as
@@ -467,23 +495,28 @@ def main() -> int:
         else:
             print("  OK     a defective agent does not hide the one after it")
 
-        # The same property for the input of issue #432, with the bad file in the MIDDLE: the finding
+        # The same property for the inputs of issue #432, with the bad file in the MIDDLE: the finding
         # belongs to that file, both neighbours are judged, and the good one stays silent.
-        shutil.rmtree(root)
-        build(root)
-        plant_text(root, "no frontmatter at all\n", name="aa-broken")
-        plant_text(root, dated("bb-dated"), name="bb-dated")
-        plant_text(root, "no frontmatter at all\n", name="zz-broken")
-        code, out = run(root)
-        reported = re.findall(r"^(\S+)\n   \[A1", out, re.M)
-        if (code == 1 and "agents checked: 4   findings: 3" in out
-                and reported == ["aa-broken", "bb-dated", "zz-broken"]):
-            print("  OK     a value the parser cannot build is one finding, and its neighbours are judged")
-        else:
-            print(f"  MISSED one bad file among several: reported {reported}\n{out}")
-            failures += 1
+        middles = (
+            ("a value the parser cannot build", dated("bb-bad")),
+            ("a name too long to print", sized(200, 200, name="0x" + "F" * 5000)),
+        )
+        for label, text in middles:
+            shutil.rmtree(root)
+            build(root)
+            plant_text(root, "no frontmatter at all\n", name="aa-broken")
+            plant_text(root, text, name="bb-bad")
+            plant_text(root, "no frontmatter at all\n", name="zz-broken")
+            code, out = run(root)
+            reported = re.findall(r"^(\S+)\n   \[A", out, re.M)
+            if (code == 1 and "agents checked: 4   findings: 3" in out
+                    and reported == ["aa-broken", "bb-bad", "zz-broken"]):
+                print(f"  OK     {label} is one finding, and its neighbours are judged")
+            else:
+                print(f"  MISSED {label}, among several: reported {reported}\n{out}")
+                failures += 1
 
-    total = len(CASES) + len(ACCEPTED_HEADINGS) + 4 + 5 + 2
+    total = len(CASES) + len(ACCEPTED_HEADINGS) + 4 + 5 + 1 + len(middles)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
