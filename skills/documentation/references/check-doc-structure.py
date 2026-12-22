@@ -246,6 +246,9 @@ class Page(NamedTuple):
     texts: list[tuple[int, str]]
     #: Address of every link definition, by normalized label.
     refs: dict[str, str]
+    #: (line number of the opening fence, lines inside) of every fenced block, for the layout checker
+    #: (#441). The lines are the file's own, quote marks and indentation included.
+    fences: list[tuple[int, list[str]]]
 
 
 def front_matter(lines: list[str]) -> int:
@@ -301,6 +304,7 @@ def read_blocks(source: str) -> Page:
     # Open containers, outermost first: 0 for a quote, the content's indent for a list item.
     stack: list[int] = []
     quotes: list[int] = []  # where the quotes are in `stack`, so a blank line costs no walk
+    fences: list[tuple[int, list[str]]] = []
     leaf = ""  # what the last line left open: "text", "table", "fence", "comment" or nothing
     fence = ""
     fresh = False  # the innermost container is a quote with nothing in it yet
@@ -336,6 +340,8 @@ def read_blocks(source: str) -> Page:
             mark = line[pos:].rstrip(" \t")
             if col - base < 4 and len(mark) >= len(fence) and not mark.strip(fence[0]):
                 leaf = ""
+            else:
+                fences[-1][1].append(line)
             continue
         if hollow and pos == len(line) and depth == len(stack):
             depth -= 1  # an item may start with one blank line, not with two
@@ -422,6 +428,7 @@ def read_blocks(source: str) -> Page:
             else:
                 if kind == "fence":
                     leaf, fence = kind, start[0]
+                    fences.append((i + 1, []))
                 elif kind == "comment" and "-->" not in line[pos:]:
                     leaf = kind
                 if kind != "rule":
@@ -433,7 +440,7 @@ def read_blocks(source: str) -> Page:
     blocks = [
         (n, t if isinstance(t, str) else take_definitions("\n".join(t), refs)) for n, t in texts
     ]
-    return Page(lines, number_headings(found, refs), tables, alerts, blocks, refs)
+    return Page(lines, number_headings(found, refs), tables, alerts, blocks, refs, fences)
 
 
 def label_key(label: str) -> str:

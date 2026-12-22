@@ -171,6 +171,10 @@ jobs:
         # #257, which is how three field misses found on solvelab/ferdinand stayed invisible here.
         run: python3 skills/documentation/references/check-doc-structure.py --selftest
 
+      - name: Doc-layout detector self-test (the shipped script is itself gated)
+        # It reads a page through check-doc-structure.py (#441), so a change there can break it.
+        run: python3 skills/documentation/references/check-doc-layout.py --selftest
+
       - name: Prose-locale detector self-test (the shipped script is itself gated)
         # The sibling detector for the other half of the rule: comments, docstrings and Markdown in
         # the wrong language, measured only where a repository declares its prose in .code-locale.

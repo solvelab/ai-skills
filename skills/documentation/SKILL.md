@@ -12,7 +12,7 @@ description: >-
   documentation tasks.
 metadata:
   author: solvelab
-  version: 4.4.0
+  version: 4.4.1
   category: docs
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -217,6 +217,9 @@ Two checkers ship beside this skill, and they answer different questions:
 |---|---|---|
 | `references/check-doc-structure.py` | Is this **page** navigable? | R1-R8 |
 | `references/check-doc-layout.py` | Is this **repository's layout** the map? | L1-L7 |
+
+Copy both files into a project, never one alone: the layout checker reads a page through the page
+checker, and without it, or with an older one, it exits 2 and gives no verdict.
 
 The full set of both — each rule with its published source, its worked example and the measurement
 behind its verdict — is [`references/information-architecture.md`](references/information-architecture.md).
