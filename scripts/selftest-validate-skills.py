@@ -127,6 +127,69 @@ MUTATIONS = {
      ("C13 anti-trigger clause", "names no boundary")),
 }
 
+# Cases that plant more than one thing, or that must stay silent (issue #443):
+#   label: ({relpath: what to plant}, (one fragment per finding, in any order))
+# What to plant: bytes are appended to the file, which is created when missing; DIRECTORY and DANGLING
+# create that path. The findings must be EXACTLY the listed ones, so an empty tuple asserts silence, a
+# repeated finding fails, and so does a run that ended by traceback.
+DIRECTORY, DANGLING = "directory", "dangling link"
+HEADING = "skills/openspec/SKILL.md"
+# One defect of this script's own checks and one of the checker it starts in another process: both have to
+# be reported while another file is unreadable. Without them "the others are still checked" is unproved.
+NEIGHBOURS = {"skills/ui-design/SKILL.md": b"\n## Usage\n",
+              "skills/python-rest-api/SKILL.md": b"\n```python\ndef criar_pedido(order_id):\n    return order_id\n```\n"}
+NEIGHBOURS_FOUND = ("[C8 meta section] `## Usage`", "`criar_pedido` [pt-verb")
+CASES = {
+ "C8 heading indented by one space": ({HEADING: b"\n ## Usage\n"}, ("[C8 meta section] `## Usage`",)),
+ "C8 heading indented by three spaces": ({HEADING: b"\n   ## Usage\n"}, ("[C8 meta section] `## Usage`",)),
+ "C8 heading with closing hashes": ({HEADING: b"\n## Usage ##\n"}, ("[C8 meta section] `## Usage ##`",)),
+ "C8 heading with one closing hash after a tab": ({HEADING: b"\n## Usage\t# \n"}, ("[C8 meta section] `## Usage\t#`",)),
+ "C8 heading with a tab after the hashes": ({HEADING: b"\n##\tUsage\n"}, ("[C8 meta section] `##\tUsage`",)),
+ "C8 silent: indented by four spaces is code": ({HEADING: b"\n    ## Usage\n"}, ()),
+ "C8 silent: hashes glued to the word are text": ({HEADING: b"\n## Usage##\n"}, ()),
+ "C8 silent: no space after the hashes": ({HEADING: b"\n##Usage\n"}, ()),
+ "C8 silent: another level is another heading": ({HEADING: b"\n### Usage\n"}, ()),
+ "C8 silent: hashes alone on the line above the word": ({HEADING: b"\n##\nUsage\n"}, ()),
+ # The skill has a page only its SKILL.md links: were the bad file skipped, C11 would report that page.
+ "unreadable SKILL.md, neighbours still checked": (
+     {"skills/api-resilience-testing/SKILL.md": b"\n\xe7", **NEIGHBOURS},
+     ("[unreadable file] skills/api-resilience-testing/SKILL.md: UnicodeDecodeError", *NEIGHBOURS_FOUND)),
+ "unreadable reference, neighbours still checked": (
+     {"skills/svg-animation/references/regimes/mechanism-linkage.md": b"\n\xe7", **NEIGHBOURS},
+     ("[unreadable file] skills/svg-animation/references/regimes/mechanism-linkage.md: UnicodeDecodeError",
+      *NEIGHBOURS_FOUND)),
+ "directory and dangling link named like a page": (
+     {"skills/r3f-geometry/references/probe-dir.md": DIRECTORY,
+      "skills/r3f-geometry/references/probe-link.md": DANGLING, **NEIGHBOURS},
+     ("references/probe-dir.md: IsADirectoryError", "references/probe-link.md: FileNotFoundError", *NEIGHBOURS_FOUND)),
+ "file name that is not UTF-8": (
+     {os.fsdecode(b"skills/r3f-geometry/references/probe-\xff.md"): b"\xe7", **NEIGHBOURS},
+     ("[unreadable file] skills/r3f-geometry/references/probe-?.md", "[C11 orphan reference] references/probe-?.md",
+      *NEIGHBOURS_FOUND)),
+}
+
+
+def plant(target: pathlib.Path, what) -> None:
+    if what == DIRECTORY:
+        target.mkdir(parents=True)
+    elif what == DANGLING:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to("does-not-exist")
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("ab") as fh:
+            fh.write(what)
+
+
+def unplant(dst: pathlib.Path, relpath: str) -> None:
+    """The copy back to the source's bytes, or without the path when the source has none."""
+    target = dst / relpath
+    if (SRC / relpath).is_file():
+        target.write_bytes((SRC / relpath).read_bytes())
+        return
+    target.rmdir() if target.is_dir() else target.unlink(missing_ok=True)
+
+
 fails = []
 with tempfile.TemporaryDirectory() as td:
     # One copy per run (issue #172). Measured on 2026-09-06 before assuming: a copytree of the catalog
@@ -161,6 +224,22 @@ with tempfile.TemporaryDirectory() as td:
         print(f"  {'CAUGHT ' if caught else 'MISSED '} {check}")
         if not caught:
             fails.append(check)
+    for label, (planted, expected) in CASES.items():
+        try:
+            for relpath, what in planted.items():
+                plant(dst / relpath, what)
+            out = subprocess.run([sys.executable, str(dst / "scripts" / "validate-skills.py")], cwd=dst, capture_output=True, text=True)
+        finally:
+            for relpath in planted:
+                unplant(dst, relpath)
+        # one gating C9 hit brings the checker's advisory lines with it; they are not this case's findings
+        found = [l for l in out.stdout.splitlines() if l.startswith("   [") and "[en-unknown" not in l]
+        ok = (out.returncode == bool(expected) and "skills checked:" in out.stdout and "Traceback" not in out.stderr
+              and len(found) == len(expected) and all(any(e in l for l in found) for e in expected))
+        print(f"  {'OK     ' if ok else 'WRONG  '} {label}")
+        if not ok:
+            fails.append(label)
+            print("".join(f"          {l}\n" for l in (found or ["(no finding)"]) + out.stderr.splitlines()[-1:]), end="")
     # The copy after the loop must be byte-identical to the source: a restore that missed a case would
     # leak its defect into the next one. Compared file by file rather than by re-running the validator —
     # a validator run costs 1.7 s, the comparison milliseconds, and "identical" is the stronger claim.
@@ -173,5 +252,8 @@ with tempfile.TemporaryDirectory() as td:
           + (f": {', '.join(leaked[:3])}" if leaked else ""))
     if leaked:
         fails.append("copy left dirty after the loop")
-print(f"\n{len(MUTATIONS)-len(fails)}/{len(MUTATIONS)} defect classes detected")
+missed = sum(f in MUTATIONS for f in fails)
+wrong = sum(f in CASES for f in fails)
+print(f"\n{len(MUTATIONS)-missed}/{len(MUTATIONS)} defect classes detected, "
+      f"{len(CASES)-wrong}/{len(CASES)} exact cases")
 sys.exit(1 if fails else 0)
