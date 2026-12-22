@@ -135,6 +135,6 @@
 
       `docs/en/ARCHITECTURE.md` descreve o que a checagem olha, sem contagem, e continua certo. Nenhuma edição.
 
-- [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
+- [x] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive update-agent-gate-reading --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)
