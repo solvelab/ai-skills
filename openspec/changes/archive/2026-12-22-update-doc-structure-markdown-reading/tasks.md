@@ -59,4 +59,4 @@
 - [x] V.2 `npx -y skills add . --list` -> `Found 41 skills`, 41 directories under `skills/`
 - [x] V.3 `information-architecture.md` updated: exit codes, visible text, index choice, repeated headings. README and
       `docs/` describe none of it
-- [ ] V.4 After the merge, `openspec archive update-doc-structure-markdown-reading --yes` on its own branch and pull request
+- [x] V.4 After the merge, `openspec archive update-doc-structure-markdown-reading --yes` on its own branch and pull request
