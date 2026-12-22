@@ -56,4 +56,4 @@
 - [x] V.1 `openspec validate update-doc-layout-fence-reading --strict` green
 - [x] V.2 `npx -y skills add . --list` -> `Found 41 skills`, 41 directories under `skills/`
 - [x] V.3 `SKILL.md` says the two files travel together, and `information-architecture.md` when the exit code is 2. README and `docs/` describe none of what changed
-- [ ] V.4 After the merge, `openspec archive update-doc-layout-fence-reading --yes` on its own branch and pull request
+- [x] V.4 After the merge, `openspec archive update-doc-layout-fence-reading --yes` on its own branch and pull request
