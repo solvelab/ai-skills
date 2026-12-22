@@ -127,6 +127,130 @@ MUTATIONS = {
      ("C13 anti-trigger clause", "names no boundary")),
 }
 
+# Cases that plant more than one thing, or that must stay silent (issue #443):
+#   label: ({relpath: what to plant}, (one fragment per finding, in any order))
+# What to plant: bytes are appended to the file, which is created when missing; a string is the target of a
+# link; a function maps the old bytes to the new ones; DIRECTORY is a directory. A finding is compared as
+# `<skill> [<check>] <message>`, and the findings must be EXACTLY the listed ones: an empty tuple asserts
+# silence, a repeated finding fails, and so does a run that ended by traceback.
+DIRECTORY = None
+SKILL = "skills/openspec/SKILL.md"
+GEOMETRY = "skills/r3f-geometry/references/"
+PLUGINS = "plugins/testing/skills/"                  # a tree the validator reads only through a link
+# One defect of this script's own checks and one of the checker it starts in another process: both have to
+# be reported while another file is unreadable. Without them "the others are still checked" is unproved. The
+# second is in the last page of the walk, and in references/, so a C9 that gets fewer pages misses it.
+PORTUGUESE = b"\n```python\ndef criar_pedido(order_id):\n    return order_id\n```\n"
+NEIGHBOURS = {"skills/ui-design/SKILL.md": b"\n## Usage\n",
+              "skills/verify-before-claiming/references/research-ladder.md": PORTUGUESE}
+NEIGHBOURS_FOUND = ("ui-design [C8 meta section] `## Usage`",
+                    "verify-before-claiming/research-ladder.md [C9 identifier locale] line 1")
+NOT_UTF8 = "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe7"
+
+
+def heading(text: bytes, *found: str) -> tuple:
+    return {SKILL: b"\n" + text + b"\n"}, tuple(f"openspec [C8 meta section] `{f}`" for f in found)
+
+
+CASES = {
+ "C8 heading indented by one space": heading(b" ## Usage", "## Usage"),
+ "C8 heading indented by three spaces": heading(b"   ## Usage", "## Usage"),
+ "C8 heading with closing hashes": heading(b"## Usage ##", "## Usage ##"),
+ "C8 heading with more closing hashes and spaces": heading(b"## Usage  ### ", "## Usage  ###"),
+ "C8 heading with one closing hash after a tab": heading(b"## Usage\t#", "## Usage\t#"),
+ "C8 heading with a tab after the hashes": heading(b"##\tUsage", "##\tUsage"),
+ "C8 heading with two spaces after the hashes": heading(b"##  Usage", "##  Usage"),
+ "C8 heading with two spaces between its words": heading(b"## How  to Use", "## How  to Use"),
+ "C8 heading followed by a no-break space": heading(b"## Usage\xc2\xa0", "## Usage"),
+ "C8 silent: indented by four spaces is code": heading(b"    ## Usage"),
+ "C8 silent: indented by a tab is code": heading(b"\t## Usage"),
+ "C8 silent: hashes glued to the word are text": heading(b"## Usage##"),
+ "C8 silent: a second closing run is text": heading(b"## Usage # #"),
+ "C8 silent: a no-break space after the hashes makes them text": heading(b"## Usage ##\xc2\xa0"),
+ "C8 silent: no space after the hashes": heading(b"##Usage"),
+ "C8 silent: one hash is another heading": heading(b"# Usage"),
+ "C8 silent: three hashes are another heading": heading(b"### Usage"),
+ "C8 silent: hashes alone on the line above the word": heading(b"##\nUsage"),
+ "C8 silent: the text is in the frontmatter": (
+     {SKILL: lambda old: old.replace(b"\nmetadata:\n", b"\nmetadata:\n  ## Usage\n", 1)}, ()),
+ "C8 heading between two rules, in a file with no frontmatter": (
+     {SKILL: lambda old: b"# Probe\n\nThis skill does not depend on a tool version.\n\n---\n\n## Usage\n\n---\n"},
+     ("openspec [C8 meta section] `## Usage`",)),
+ # The heading after it proves the text is still judged; the page only this SKILL.md links proves its links
+ # are still followed, or C11 would report that page.
+ "unreadable SKILL.md, itself and its neighbours still checked": (
+     {"skills/api-resilience-testing/SKILL.md": b"\n## Prompt\n\xe7", **NEIGHBOURS},
+     (f"api-resilience-testing [unreadable file] skills/api-resilience-testing/SKILL.md: {NOT_UTF8}",
+      "api-resilience-testing [C8 meta section] `## Prompt`", *NEIGHBOURS_FOUND)),
+ "unreadable reference, neighbours still checked": (
+     {"skills/svg-animation/references/regimes/mechanism-linkage.md": b"\n\xe7", **NEIGHBOURS},
+     (f"svg-animation [unreadable file] skills/svg-animation/references/regimes/mechanism-linkage.md: {NOT_UTF8}",
+      *NEIGHBOURS_FOUND)),
+ "directory, dangling link and link to itself named like a page": (
+     {GEOMETRY + "probe-dir.md": DIRECTORY, GEOMETRY + "probe-link.md": "does-not-exist",
+      GEOMETRY + "probe-loop.md": "probe-loop.md", **NEIGHBOURS},
+     (f"r3f-geometry [unreadable file] {GEOMETRY}probe-dir.md: IsADirectoryError: Is a directory",
+      f"r3f-geometry [unreadable file] {GEOMETRY}probe-link.md: FileNotFoundError: No such file",
+      f"r3f-geometry [unreadable file] {GEOMETRY}probe-loop.md: OSError: ", *NEIGHBOURS_FOUND)),
+ # The page itself is readable and has a hit for C9: the checker ended when it printed the name.
+ "file name that is not UTF-8": (
+     {GEOMETRY + os.fsdecode(b"probe-\xff.md"): PORTUGUESE + b"\nSee `references/nowhere.md`.\n", **NEIGHBOURS},
+     (f"r3f-geometry [unreadable file] {GEOMETRY}probe-?.md: the file name is not UTF-8",
+      "r3f-geometry/probe-?.md [C1 missing path] inline -> references/nowhere.md",
+      "r3f-geometry [C11 orphan reference] references/probe-?.md", *NEIGHBOURS_FOUND)),
+ # `rglob` does not enter a linked directory, and the loops of the validator do.
+ "unreadable page behind a linked references directory": (
+     {"skills/openspec/references": "../../" + PLUGINS + "tdd/references",
+      PLUGINS + "tdd/references/track-python-pytest.md": b"\n\xe7", **NEIGHBOURS},
+     (f"openspec [unreadable file] skills/openspec/references/track-python-pytest.md: {NOT_UTF8}",
+      "openspec [C11 orphan reference] references/track-python-pytest.md", *NEIGHBOURS_FOUND)),
+ "unreadable SKILL.md behind a linked skill directory": (
+     {"skills/zz-linked": "../" + PLUGINS + "tdd", PLUGINS + "tdd/SKILL.md": b"\n\xe7", **NEIGHBOURS},
+     (f"zz-linked [unreadable file] skills/zz-linked/SKILL.md: {NOT_UTF8}", *NEIGHBOURS_FOUND)),
+ "reference that links outside the skill, cited and not": (
+     {GEOMETRY + "probe-cited.md": "../../../README.md", GEOMETRY + "probe-orphan.md": "../../../CHANGELOG.md",
+      "skills/r3f-geometry/SKILL.md": b"\nSee `references/probe-cited.md`.\n", "README.md": lambda old: b"# Probe\n",
+      "CHANGELOG.md": lambda old: b"# Probe\n", **NEIGHBOURS},
+     ("r3f-geometry [C11 orphan reference] references/probe-orphan.md", *NEIGHBOURS_FOUND)),
+}
+
+
+def plant(target: pathlib.Path, what) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if what is DIRECTORY:
+        target.mkdir()
+    elif isinstance(what, str):
+        target.symlink_to(what)
+    elif callable(what):
+        target.write_bytes(what(target.read_bytes()))
+    else:
+        with target.open("ab") as fh:
+            fh.write(what)
+
+
+def unplant(dst: pathlib.Path, relpath: str) -> None:
+    """The copy back to the source's bytes, or without the path when the source has none."""
+    target = dst / relpath
+    if (SRC / relpath).is_file():
+        target.write_bytes((SRC / relpath).read_bytes())
+    elif target.is_dir() and not target.is_symlink():
+        target.rmdir()
+    else:
+        target.unlink(missing_ok=True)
+
+
+def reported(stdout: str) -> list[str]:
+    """The findings as `<skill> [<check>] <message>`. One gating C9 hit brings the checker's advisory
+    en-unknown lines with it; they are not findings of the case."""
+    found, skill = [], ""
+    for line in stdout.splitlines():
+        if not line.startswith("   ["):
+            skill = line
+        elif "[en-unknown" not in line:
+            found.append(f"{skill} {line.strip()}")
+    return found
+
+
 fails = []
 with tempfile.TemporaryDirectory() as td:
     # One copy per run (issue #172). Measured on 2026-09-06 before assuming: a copytree of the catalog
@@ -161,6 +285,21 @@ with tempfile.TemporaryDirectory() as td:
         print(f"  {'CAUGHT ' if caught else 'MISSED '} {check}")
         if not caught:
             fails.append(check)
+    for label, (planted, expected) in CASES.items():
+        try:
+            for relpath, what in planted.items():
+                plant(dst / relpath, what)
+            out = subprocess.run([sys.executable, str(dst / "scripts" / "validate-skills.py")], cwd=dst, capture_output=True, text=True)
+        finally:
+            for relpath in planted:
+                unplant(dst, relpath)
+        found = reported(out.stdout)
+        ok = (out.returncode == bool(expected) and "skills checked:" in out.stdout and "Traceback" not in out.stderr
+              and len(found) == len(expected) and all(any(l.startswith(e) for l in found) for e in expected))
+        print(f"  {'OK     ' if ok else 'WRONG  '} {label}")
+        if not ok:
+            fails.append(label)
+            print("".join(f"          {l}\n" for l in (found or ["(no finding)"]) + out.stderr.splitlines()[-1:]), end="")
     # The copy after the loop must be byte-identical to the source: a restore that missed a case would
     # leak its defect into the next one. Compared file by file rather than by re-running the validator —
     # a validator run costs 1.7 s, the comparison milliseconds, and "identical" is the stronger claim.
@@ -173,5 +312,8 @@ with tempfile.TemporaryDirectory() as td:
           + (f": {', '.join(leaked[:3])}" if leaked else ""))
     if leaked:
         fails.append("copy left dirty after the loop")
-print(f"\n{len(MUTATIONS)-len(fails)}/{len(MUTATIONS)} defect classes detected")
+missed = sum(f in MUTATIONS for f in fails)
+wrong = sum(f in CASES for f in fails)
+print(f"\n{len(MUTATIONS)-missed}/{len(MUTATIONS)} defect classes detected, "
+      f"{len(CASES)-wrong}/{len(CASES)} exact cases")
 sys.exit(1 if fails else 0)

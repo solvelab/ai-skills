@@ -17,6 +17,9 @@ Implements the mechanically checkable half of openspec/specs/skills-authoring:
   C12 out-of-skill path                     (a path that resolves only in a full checkout of this repo)
   C13 anti-trigger clause                   (the description says where the skill does NOT apply)
 
+Besides them, every page these checks read that is not UTF-8 text, or cannot be opened, is an `unreadable
+file` finding, and the checks go on. It has no number because it is not an authoring rule.
+
 Exit 1 on any finding. Run from the repo root.
 """
 from __future__ import annotations
@@ -67,8 +70,55 @@ LUAC = next((c for c in ("luac", "luac5.4", "luac5.3") if shutil.which(c)), None
 findings: list[tuple[str, str, str]] = []          # (skill, check, message)
 
 
+def _printable(s: str) -> str:
+    """A file name with bytes that are not UTF-8 reaches here as a str that `print` cannot encode: the run
+    ended while listing the findings, and the ones after it were lost (issue #443)."""
+    return s.encode("utf-8", "replace").decode("utf-8")
+
+
 def add(skill: str, check: str, msg: str) -> None:
-    findings.append((skill, check, msg))
+    findings.append((_printable(skill), check, _printable(msg)))
+
+
+# ── files that cannot be read ─────────────────────────────────────────────
+def read_page(path: Path) -> tuple[str, str]:
+    """The text of a page and why it could not be read, empty when it could.
+
+    Every read of a page goes through here, so one bad file never ends the run (issue #443). Bytes that
+    are not UTF-8 come back as replacement characters: the other checks still have a text, and C11 still
+    sees the pages it links. A directory named `x.md` or a dangling link has no text at all. The reason is
+    recorded once per file by `check_readable`, not here, because C11 reads the same files again.
+    """
+    try:
+        return path.read_text(encoding="utf-8"), ""
+    except UnicodeDecodeError as exc:
+        return path.read_text(encoding="utf-8", errors="replace"), f"{type(exc).__name__}: {exc}"
+    except OSError as exc:
+        return "", f"{type(exc).__name__}: {exc.strerror}"
+
+
+def check_readable() -> list[Path]:
+    """Report every page under skills/ that cannot be read, and return the ones that can.
+
+    The walk alone is not enough: `rglob` does not enter a linked directory, while the loops in `main` do
+    when the link is the skill or its references/. A page they read and this function missed would lose its
+    reason, and the run would pass.
+    """
+    pages = {*(ROOT / "skills").rglob("*.md"), *SKILLS}
+    for p in SKILLS:
+        pages.update((p.parent / "references").rglob("*.md"))
+    readable = []
+    for path in sorted(pages):
+        rel = path.relative_to(ROOT)
+        name = rel.as_posix()
+        problem = read_page(path)[1]
+        if not problem and _printable(name) != name:
+            problem = "the file name is not UTF-8"       # the C9 checker ends when it prints such a name
+        if problem:
+            add(rel.parts[1], "unreadable file", f"{name}: {problem}")
+        else:
+            readable.append(path)
+    return readable
 
 
 def repo_has(rel: str) -> bool:
@@ -176,7 +226,7 @@ LOCALE_CHECKER = ROOT / "skills" / "code-locale" / "references" / "check-identif
 LOCALE_HIT = re.compile(r"^(\S+?\.md):(\d+):\s+(\S+)\s+\[([^\]]+)\]")
 
 
-def check_locale() -> None:
+def check_locale(pages: list[Path]) -> None:
     """Flag non-English identifiers in the code this catalog teaches by example.
 
     Invokes the SAME script the `code-locale` skill tells target repositories to wire into their own
@@ -191,9 +241,11 @@ def check_locale() -> None:
       - Only fences carrying a language tag the checker profiles are scanned. An UNTAGGED fence is
         skipped on purpose: `skills/conventional-commit/SKILL.md` ships an untagged block of
         Portuguese commit examples, which is prose and must not be flagged.
-      - Only `*.md` under `skills/` is walked. Executable references (`references/*.py`, `*.sh`,
-        `*.lua`) are NOT scanned — the checker's own Portuguese lexicon is data, and a scanner that
-        fires on its own word list is noise.
+      - Only the `*.md` under `skills/` that can be read are passed to the checker. It ends on the first
+        file it cannot decode, and that output reads as "no hit", so one bad file used to turn this check
+        off for the whole catalog (issue #443). The bad file is not scanned; it is a finding of its own.
+      - Executable references (`references/*.py`, `*.sh`, `*.lua`) are NOT scanned — the checker's own
+        Portuguese lexicon is data, and a scanner that fires on its own word list is noise.
       - Prose, comments, docstrings and non-path string literals are never scanned; they are the
         prose layer and follow the repository's language.
       - Skipped entirely when the checker script is absent, and reported as skipped rather than
@@ -201,7 +253,7 @@ def check_locale() -> None:
     """
     if not LOCALE_CHECKER.is_file():
         return
-    rc, out = run([sys.executable, str(LOCALE_CHECKER), "--markdown-fences", str(ROOT / "skills")])
+    rc, out = run([sys.executable, str(LOCALE_CHECKER), "--markdown-fences", *map(str, pages)])
     if rc != 1:
         return
     for line in out.splitlines():
@@ -350,16 +402,29 @@ def check_tags(skill: str, text: str) -> None:
 # ── C8: meta sections ─────────────────────────────────────────────────────
 # "When to use this skill" was added after skills/api-resilience-testing shipped one for months
 # under the four original titles' noses: same content as its description, read only after routing.
-META_HEADING = re.compile(r"^## (How to Use|When to use this skill|Trigger Test Cases|Prompt|Usage)\s*$",
-                          re.M | re.I)
+# The forms are the ones Markdown renders as the same heading (issue #443): up to three spaces before
+# the hashes, spaces or tabs after them and between the words, and a closing run that a space or tab
+# separates from the text. With no closing run the tail is `\s*`, which also takes a no-break space; after
+# one, that space makes the hashes part of the text.
+META_TITLES = "How to Use|When to use this skill|Trigger Test Cases|Prompt|Usage".replace(" ", r"[ \t]+")
+META_HEADING = re.compile(rf"^ {{0,3}}##[ \t]+({META_TITLES})(?:[ \t]+#+[ \t]*|\s*)$", re.M | re.I)
 
 
 def check_meta(skill: str, text: str) -> None:
     """A "Trigger Test Cases" or "How to Use" block is read only AFTER the skill has already
     triggered, so it cannot influence routing — it is pure context cost at the moment it loads.
     Triggers and anti-triggers belong in the frontmatter description, which is what the model
-    reads when choosing a skill."""
-    for m in META_HEADING.finditer(text):
+    reads when choosing a skill.
+
+    Only the body is judged: an indented `## Usage` in the frontmatter is a YAML comment or folded text.
+
+    KNOWN LIMIT — one line is judged at a time, with no Markdown parser:
+      - Silent although it renders: the heading on the line of a list marker, inside a list item indented
+        by more than three spaces, inside a blockquote, underlined with dashes, or with markup in its text.
+      - Reported although it does not render: the heading inside a fenced block or an HTML block or comment.
+    """
+    body = text.split("---", 2)[-1] if text.startswith("---") else text
+    for m in META_HEADING.finditer(body):
         add(skill, "C8 meta section", f"`{m.group(0).strip()}` — move its content to the description")
 
 
@@ -437,9 +502,8 @@ def check_limits(skill: str, text: str) -> None:
 
 # ── C11: orphan reference ─────────────────────────────────────────────────
 def _cited_files(skill_dir: Path, path: Path, text: str) -> set[Path]:
-    """Files under skill_dir/references/ that `path` cites by link or inline path, resolved."""
+    """Files that `path` cites by link or inline path, resolved."""
     text = FENCE.sub("", text)
-    refs = skill_dir / "references"
     out: set[Path] = set()
     targets = [m.group(1) for m in LINK.finditer(text)]
     targets += [m.group(1).strip() for m in INLINE.finditer(text)]
@@ -453,11 +517,7 @@ def _cited_files(skill_dir: Path, path: Path, text: str) -> set[Path]:
             t = t[len(prefix):]
         for b in (path.parent, skill_dir):
             cand = b / t
-            if cand.is_file():
-                try:
-                    cand.resolve().relative_to(refs.resolve())
-                except ValueError:
-                    continue
+            if cand.is_file():                       # the caller keeps only the ones under references/
                 out.add(cand.resolve())
     return out
 
@@ -480,19 +540,21 @@ def check_orphan_refs(skill: str, skill_dir: Path) -> None:
     refs = skill_dir / "references"
     if not refs.is_dir():
         return
-    all_md = {p.resolve() for p in refs.rglob("*.md")}
+    # a directory named `x.md` or a dangling link is already an `unreadable file`
+    pages = {p.resolve(): p for p in refs.rglob("*.md") if p.is_file()}
+    all_md = pages.keys()
     entry = skill_dir / "SKILL.md"
-    reached = _cited_files(skill_dir, entry, entry.read_text(encoding="utf-8")) & all_md
+    reached = _cited_files(skill_dir, entry, read_page(entry)[0]) & all_md
     frontier = set(reached)
     while frontier:
         nxt: set[Path] = set()
         for f in frontier:
-            nxt |= _cited_files(skill_dir, f, f.read_text(encoding="utf-8")) & all_md
+            nxt |= _cited_files(skill_dir, f, read_page(f)[0]) & all_md
         frontier = nxt - reached
         reached |= nxt
     for orphan in sorted(all_md - reached):
         add(skill, "C11 orphan reference",
-            f"{orphan.relative_to(skill_dir.resolve()).as_posix()} is linked from neither SKILL.md "
+            f"{pages[orphan].relative_to(skill_dir).as_posix()} is linked from neither SKILL.md "
             "nor a reachable reference")
 
 
@@ -638,10 +700,10 @@ def check_orphans() -> None:
 
 def main() -> int:
     check_orphans()
-    check_locale()
+    check_locale(check_readable())
     for p in SKILLS:
         skill = p.parent.name
-        text = p.read_text(encoding="utf-8")
+        text, _ = read_page(p)
         check_refs(skill, p, text)
         check_blocks(skill, text)
         check_description(skill, text)
@@ -657,7 +719,7 @@ def main() -> int:
         refs_dir = p.parent / "references"
         for ref in sorted(refs_dir.rglob("*.md")):
             label = f"{skill}/{ref.relative_to(refs_dir).as_posix()}"
-            rtext = ref.read_text(encoding="utf-8")
+            rtext, _ = read_page(ref)
             check_refs(label, ref, rtext)
             check_blocks(label, rtext)
             check_out_of_skill(label, ref, rtext)
