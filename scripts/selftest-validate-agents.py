@@ -127,6 +127,46 @@ def dated(name: str = "example-agent") -> str:
                                               "description: 2024-13-45", 1)
 
 
+# What A6 answers for each form of the invocation heading (issue #432), planted in place of the heading
+# of the good agent. Every answer here is the one commonmark 0.31.2 gives (2026-12-22), except "one
+# hash", which renders and is not a section of the level the format asks for. A fence case whose only
+# heading is inside the fence cannot tell where the fence ENDS, so each rule about the end has a heading
+# on the other side of it.
+REFUSED_HEADINGS = (
+    ("one hash", "# When to invoke"),
+    ("seven hashes", "####### When to invoke"),
+    ("four spaces of indentation", "    ## When to invoke"),
+    ("a tab of indentation", "\t## When to invoke"),
+    ("no space after the hashes", "##When to invoke"),
+    ("closing hashes glued to the text", "## When to invoke##"),
+    ("text after the closing hashes", "## When to invoke ## now"),
+    ("a fence that nothing closes", "```md\n## When to invoke"),
+    ("a fence closed by a longer run", "```md\n## When to invoke\n`````"),
+    ("a fence closed at another indentation", "```md\n ## When to invoke\n  ```"),
+    ("a fence opened with indentation", "   ```md\n## When to invoke\n   ```"),
+    ("a fence of tildes", "~~~md\n## When to invoke\n~~~"),
+    ("a shorter run does not close the fence", "````md\n```\n## When to invoke\n````"),
+    ("another character does not close the fence", "~~~md\n```\n## When to invoke\n~~~"),
+    ("a run indented by four spaces does not close the fence", "```md\n    ```\n## When to invoke\n```"),
+    ("a run followed by text does not close the fence", "```md\n``` x\n## When to invoke\n```"),
+)
+ACCEPTED_HEADINGS = (
+    ("six hashes", "###### When to invoke"),
+    ("one space of indentation", " ## When to invoke"),
+    ("three spaces of indentation", "   ## When to invoke"),
+    ("closing hashes", "## When to invoke ##"),
+    ("closing hashes of another length, and trailing spaces", "## When to invoke #####  "),
+    ("a tab before the closing hash", "## When to invoke\t#"),
+    ("after a closed fence", "```md\nx\n```\n\n## When to invoke"),
+    ("after a fence closed by a longer run", "```md\nx\n`````\n\n## When to invoke"),
+    ("after a fence closed with indentation", "```md\nx\n   ```\n\n## When to invoke"),
+    ("after a run indented by four spaces, which opens no fence", "    ```\n\n## When to invoke"),
+    ("after a run of two, which opens no fence", "``\n\n## When to invoke"),
+    ("after a backtick in the info string, which opens no fence",
+     "``` a`b\n\n## When to invoke\n\n```\nx\n```"),
+)
+
+
 # (label, expected check id, how to plant it[, fragment the finding must carry])
 #
 # The fourth element is optional and is asserted IN ADDITION to the check id, never instead of it —
@@ -303,21 +343,7 @@ CASES: list[tuple] = [
     ("an empty frontmatter with the fields in the body", "A1",
      lambda r: plant_text(r, "---\n" + GOOD.format(name="example-agent")), "not a mapping"),
     *((f"not the required heading: {label}", "A6", lambda r, text=text: plant_heading(r, text),
-       "no `## When to invoke` section")
-      for label, text in (
-          ("one hash", "# When to invoke"),
-          ("seven hashes", "####### When to invoke"),
-          ("four spaces of indentation", "    ## When to invoke"),
-          ("a tab of indentation", "\t## When to invoke"),
-          ("no space after the hashes", "##When to invoke"),
-          ("closing hashes glued to the text", "## When to invoke##"),
-          ("text after the closing hashes", "## When to invoke ## now"),
-          ("a fence that nothing closes", "```md\n## When to invoke"),
-          ("a fence closed by a longer run", "```md\n## When to invoke\n`````"),
-          ("a fence closed at another indentation", "```md\n ## When to invoke\n  ```"),
-          ("a shorter run does not close the fence", "````md\n```\n## When to invoke\n````"),
-          ("another character does not close the fence", "~~~md\n```\n## When to invoke\n~~~"),
-      )),
+       "no `## When to invoke` section") for label, text in REFUSED_HEADINGS),
 ]
 
 
@@ -367,20 +393,7 @@ def main() -> int:
             replace("## When to invoke", "##\tWhen to invoke"), encoding="utf-8")
         failures += not accepts(root, "A6  a tab after the heading hashes")
 
-        # Every other form of the hash heading that Markdown renders (issue #432), at both ends of the
-        # level and of the indentation. The last two carry a fence that is really closed, so a pattern
-        # that swallows the rest of the file is caught here.
-        headings = (
-            ("six hashes", "###### When to invoke"),
-            ("one space of indentation", " ## When to invoke"),
-            ("three spaces of indentation", "   ## When to invoke"),
-            ("closing hashes", "## When to invoke ##"),
-            ("closing hashes of another length, and trailing spaces", "## When to invoke #####  "),
-            ("a tab before the closing hash", "## When to invoke\t#"),
-            ("a heading after a closed fence", "```md\nx\n```\n\n## When to invoke"),
-            ("a heading after a line that opens no fence", "``` a`b\n\n## When to invoke\n\n```\nx\n```"),
-        )
-        for label, text in headings:
+        for label, text in ACCEPTED_HEADINGS:
             shutil.rmtree(root)
             build(root)
             plant_heading(root, text)
@@ -470,7 +483,7 @@ def main() -> int:
             print(f"  MISSED one bad file among several: reported {reported}\n{out}")
             failures += 1
 
-    total = len(CASES) + len(headings) + 4 + 5 + 2
+    total = len(CASES) + len(ACCEPTED_HEADINGS) + 4 + 5 + 2
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
