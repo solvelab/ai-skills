@@ -52,7 +52,9 @@ KNOWN LIMIT — what this check does NOT catch. A passing run is not proof of fu
        in the diff's `index` line decides, and without a match the first one is read. So the answer can be
        another file's when that id matches none of them (edited after `git add`, a content filter other
        than line endings, a file that cannot be read, a diff with no `index` line) and the first one
-       that holds the lines is not the file changed.
+       that holds the lines is not the file changed. A line cut at a form feed or a lone carriage
+       return whose rest is exactly git's note for a missing final line break is taken for the note,
+       and the lines after it are numbered one too low.
        The stripped fragments are not lost: `split_prose()` hands them, with their kind, to the
        prose detector beside this file (`check-prose-locale.py`), which measures the other half of
        the rule where a repository declares its prose language.
@@ -117,6 +119,8 @@ from pathlib import Path
 MIN_SEGMENT = 4
 ALLOWLIST_FILE = ".identifier-locale-allow"
 WAIVER_RE = re.compile(r"locale-ok\s*:\s*(\S.*)$")
+# What git writes in a diff after the last line of a file with no line break at its end. Not a line of the file.
+NO_NEWLINE_NOTE = "\\ No newline at end of file"
 
 # ── The second question: is this word English? ────────────────────────────
 # The lexicon below answers "is this word Portuguese?", and its own KNOWN LIMIT 2 says what that
@@ -814,7 +818,9 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
             elif skipped is not None and path not in skipped and not is_vendored(Path(path)):
                 skipped.append(path)
             lineno += 1
-        elif not line.startswith("-"):
+        # The whole text of the note: a piece of a line cut at a form feed has no sign and may start with `\`.
+        # lean: a piece that is exactly that text is taken for it -> follow the counts of the `@@` line if one is met
+        elif not line.startswith("-") and line.rstrip("\r") != NO_NEWLINE_NOTE:
             lineno += 1
     flush()
     return findings
@@ -1088,6 +1094,48 @@ def selftest_twin_paths() -> list:
     return failed
 
 
+# (name, the changed file's body or None when the tree does not hold it, the hunk, the lines reported)
+SELFTEST_FINAL_NEWLINE = [
+    ("old version without one: the prose is silent, the identifier below it is reported at its line",
+     '"""Module.\none\ntwo\nA instalação fica aqui.\n"""\nusuario_count = 1\n',
+     '@@ -1,3 +1,6 @@\n """Module.\n one\n-two"""\n\\ No newline at end of file\n+two\n+A instalação fica aqui.\n'
+     '+"""\n+usuario_count = 1\n', [6]),
+    ("old version without one, file not in the tree: the added lines keep their numbers", None,
+     '@@ -1,2 +1,3 @@\n x = 1\n-y = 2\n\\ No newline at end of file\n+y = 2\n+usuario_count = 1\n', [3]),
+    ("new version without one: nothing changes", '"""Module.\nA instalação fica aqui.\n"""\nusuario_count = 1',
+     '@@ -1,2 +1,4 @@\n """Module.\n+A instalação fica aqui.\n """\n+usuario_count = 1\n'
+     '\\ No newline at end of file\n', [4]),
+    ("neither version has one", '"""Module.\nA instalação fica aqui.\n"""\nusuario_count = 1',
+     '@@ -1,2 +1,4 @@\n """Module.\n-"""\n\\ No newline at end of file\n+A instalação fica aqui.\n+"""\n'
+     '+usuario_count = 1\n\\ No newline at end of file\n', [4]),
+    ("a line of the file with the text of the note is counted, unchanged or added",
+     '"""\n\\ No newline at end of file\n\\ No newline at end of file\n"""\nusuario_count = 1\n',
+     '@@ -1,3 +1,5 @@\n """\n \\ No newline at end of file\n+\\ No newline at end of file\n """\n'
+     '+usuario_count = 1\n', [5]),
+    ("the rest of a line cut at a form feed is counted, also when it starts with a backslash",
+     '"""Module.\ntext\n"""\nq = 1\x0c\\ rest\nusuario_count = 1\n',
+     '@@ -1,4 +1,5 @@\n """Module.\n text\n """\n q = 1\n\\ rest\n+usuario_count = 1\n', [6]),
+    ("the rest of a cut line that only begins with the text of the note is counted", None,
+     '@@ -1,2 +1,3 @@\n q = 1\n\\ No newline at end of file, as git writes it\n y = 2\n+usuario_count = 1\n', [4]),
+    ("a patch saved with CRLF", None,
+     '@@ -1 +1,2 @@\r\n-y = 2\r\n\\ No newline at end of file\r\n+y = 2\r\n+usuario_count = 1\r\n', [2]),
+]
+
+
+def selftest_final_newline() -> list:
+    """--diff on a file with no line break at its end: git's note is not a line of the file (issue #442)."""
+    failed = []
+    for name, body, hunk, want in SELFTEST_FINAL_NEWLINE:
+        with tempfile.TemporaryDirectory(prefix="identifier-locale-selftest-") as td:
+            if body is not None:
+                (Path(td) / "x.py").write_text(body, encoding="utf-8")
+            got = [f.line for f in scan_diff(io.StringIO(f"--- a/x.py\n+++ b/x.py\n{hunk}"), set(), root=Path(td))]
+        print(f"  {'OK     ' if got == want else 'FAILED '} diff-newline/{name}")
+        if got != want:
+            failed.append(f"diff-newline/{name} -> {got}")
+    return failed
+
+
 def selftest() -> int:
     failed = []
     for name, lang, src in SELFTEST_HITS:
@@ -1106,6 +1154,7 @@ def selftest() -> int:
     failed.extend(selftest_english())
     failed.extend(selftest_open_blocks())
     failed.extend(selftest_twin_paths())
+    failed.extend(selftest_final_newline())
     print()
     if failed:
         print("selftest FAILED: " + "; ".join(failed))
@@ -1117,7 +1166,8 @@ def selftest() -> int:
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if c[2])} en-unknown tiers fire, "
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if not c[2]) + 1} en-unknown cases stay silent, "
         f"{len(SELFTEST_OPEN_BLOCKS) + 7} added lines judged by the block they sit in, "
-        f"{len(SELFTEST_TWIN_PATHS)} pairs of files with one relative path told apart"
+        f"{len(SELFTEST_TWIN_PATHS)} pairs of files with one relative path told apart, "
+        f"{len(SELFTEST_FINAL_NEWLINE)} diffs of a file with no final line break numbered right"
     )
     return 0
 
