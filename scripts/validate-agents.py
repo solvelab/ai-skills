@@ -23,6 +23,10 @@ WHAT THIS DOES NOT COVER, on purpose:
   - Whether `tools` is actually minimal for the contract the body states. A5 proves the declaration
     exists, which is the difference between a stated privilege and an unstated one; that the set is
     the smallest possible is review-only.
+  - Headings that take a Markdown parser to tell apart, which this pipeline does not install (issue
+    #432). A6 reads the hash form only. `When to invoke` underlined with `---`, inside a blockquote or
+    with emphasis in its text is refused although it renders; one inside an HTML comment, or in a fence
+    opened on the line of a list marker, is accepted although it does not.
   - The three admission tests. They are written per agent in docs/en/ARCHITECTURE.md and read by a human.
 
 The limits come from the agent format the harness documents, recorded in the add-agents-layer
@@ -54,11 +58,19 @@ NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]\Z")
 # ignore the gate (issue #205, attack 8). `\s` was too wide — it includes `\n`, so `##` alone on its
 # line with `When to invoke` in the paragraph below matched, and an agent with no heading at all
 # passed A6 clean (reproduced 2026-09-07, issue #225 finding 1).
-WHEN_TO_INVOKE = re.compile(r"^#{2,}[ \t]+When to invoke[ \t]*$", re.M | re.I)
+# The rest is the CommonMark rule for a hash heading: at most six hashes, up to three spaces before
+# them, and an optional closing run that a space or a tab separates from the text (issue #432).
+WHEN_TO_INVOKE = re.compile(
+    r"^ {0,3}#{2,6}[ \t]+When to invoke(?:[ \t]+#+)?[ \t]*$", re.M | re.I)
 # A heading inside a fenced block is not rendered as a heading, so it does not satisfy the rule
-# either. The sibling validator already strips fences before its own citation scan; same construct,
-# same treatment (issue #225, finding 2).
-FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,}).*?^\1\2[ \t]*$", re.M | re.S)
+# either (issue #225, finding 2). A fence ends at a run of the same character at least as long as the
+# one that opened it, at any indentation up to three, or at the end of the file; and a backtick fence
+# has no backtick after the opening run. The pattern used to want the same indentation and the same
+# length, so an accepted heading could sit inside a fence it did not see. Measured on 2026-12-22
+# against commonmark 0.31.2 over 40000 generated bodies: widening the heading alone took the headings
+# accepted by mistake from 5792 to 8383, and with this pattern the two agree on every body.
+FENCE = re.compile(
+    r"^ {0,3}(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$.*?(?:^ {0,3}(?:\1`*|\2~*)[ \t]*$|\Z)", re.M | re.S)
 
 if yaml is not None:
     class _NoAliasLoader(yaml.SafeLoader):
@@ -72,10 +84,12 @@ if yaml is not None:
         """
 
         def compose_node(self, parent, index):                 # noqa: D102 - PyYAML hook
-            if self.check_event(yaml.events.AliasEvent):
-                event = self.peek_event()
+            # Every node event carries `anchor`, an alias included, so one test refuses both. Asking
+            # for the alias alone accepted an anchor that nothing refers to (issue #432).
+            event = self.peek_event()
+            if event.anchor is not None:
                 raise yaml.YAMLError(
-                    f"YAML alias `*{event.anchor}` is not accepted in agent frontmatter "
+                    f"YAML anchor or alias `{event.anchor}` is not accepted in agent frontmatter "
                     "(anchors and aliases are refused; write the value out)")
             return super().compose_node(parent, index)
 
@@ -106,7 +120,9 @@ def split(text: str) -> tuple[str | None, str]:
     """Frontmatter block and body. Returns (None, text) when there is no frontmatter."""
     if not text.startswith("---\n"):
         return None, text
-    end = text.find("\n---\n", 4)
+    # From 3, the newline that ends the first line: a closing delimiter on line 2 needs it. From 4 it
+    # was missed, and the fields after it were read as the frontmatter (issue #432).
+    end = text.find("\n---\n", 3)
     if end == -1:
         return None, text
     return text[4:end], text[end + 5:]
@@ -147,6 +163,13 @@ def check_file(path: Path) -> None:
         # RecursionError in our own checks is a defect and must still surface.
         add(agent, "A1 frontmatter",
             "YAML nesting exhausts the parser — the payload is small and its structure is not")
+        return
+    except Exception as exc:                         # noqa: BLE001 - reported with its type, never swallowed
+        # PyYAML lets the errors of its own constructors through: `2024-13-45` raises ValueError,
+        # `!!bool x` KeyError, `!!timestamp x` AttributeError, `!!int ''` IndexError. Naming them one by
+        # one waits for the next (issue #432). Only the parse call is inside the `try`.
+        add(agent, "A1 frontmatter",
+            f"a value cannot be built by the YAML parser: {type(exc).__name__}: {exc}")
         return
     if not isinstance(meta, dict):
         add(agent, "A1 frontmatter", "frontmatter is not a mapping")

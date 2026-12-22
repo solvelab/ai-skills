@@ -112,6 +112,21 @@ def sized(desc_len: int, body_len: int, name: str = "example-agent") -> str:
             "model: inherit\ncolor: blue\ntools: [\"Read\"]\n---\n" + stripped + "\n")
 
 
+def plant_text(root: Path, text: str, name: str = "example-agent") -> None:
+    (root / "agents" / f"{name}.md").write_text(text, encoding="utf-8")
+
+
+def plant_heading(root: Path, text: str) -> None:
+    """The good agent with its invocation heading replaced by `text`."""
+    plant_text(root, replace("## When to invoke", text))
+
+
+def dated(name: str = "example-agent") -> str:
+    """A whole description shaped like a date that does not exist, the input recorded in #418."""
+    return sized(200, 200, name=name).replace(f'description: "{"d" * 200}"',
+                                              "description: 2024-13-45", 1)
+
+
 # (label, expected check id, how to plant it[, fragment the finding must carry])
 #
 # The fourth element is optional and is asserted IN ADDITION to the check id, never instead of it —
@@ -249,22 +264,60 @@ CASES: list[tuple] = [
     # cannot tell these paths apart, which is exactly why four offset mutants survived the #225
     # measurement with the suite green.
     #
-    # Delimiters present with nothing between them: from offset 4 the closing delimiter is NOT found,
-    # so the finding is "no YAML frontmatter"; from the mutated offset 3 it IS found, the frontmatter
-    # is empty, and the finding becomes "not a mapping". Measured 2026-09-07.
+    # Delimiters present with nothing between them: the closing delimiter needs the newline that ends
+    # the FIRST line, at index 3. From there the block is empty ("not a mapping"); from the mutated
+    # offset 4 it is missed and the finding becomes "no YAML frontmatter". Until issue #432 the gate
+    # searched from 4, and this case pinned the other message.
     ("frontmatter delimiters with nothing between them", "A1",
      lambda r: (r / "agents" / "example-agent.md").write_text(
          "---\n---\n\nA body with no frontmatter fields at all, long enough to clear the minimum.\n"
          "\n## When to invoke\n\n- Never. This file exists for the self-test.\n", encoding="utf-8"),
-     "no YAML frontmatter"),
+     "not a mapping"),
     # Frontmatter opening with an empty line puts the closing delimiter at index 4 exactly, so it is
-    # found from offset 4 ("not a mapping") and missed from the mutated offset 5 ("no YAML
-    # frontmatter"). The document above cannot stand in for this one: from both 4 and 5 it misses.
+    # found from offsets 3 and 4 ("not a mapping") and missed from 5 ("no YAML frontmatter").
     ("frontmatter that opens with an empty line", "A1",
      lambda r: (r / "agents" / "example-agent.md").write_text(
          "---\n\n---\n\n## When to invoke\n\n- Never. This file exists for the self-test, and "
          "carries enough body to clear the minimum.\n", encoding="utf-8"),
      "not a mapping"),
+    # ── issue #432: the wrong answers found while measuring #418 ─────────────────────────────
+    # The parser raises more than YAMLError while it builds a value, and more than ValueError too: one
+    # case per exception type, because a handler that names only the first would crash on the others.
+    ("a value shaped like an impossible date", "A1", lambda r: plant_text(r, dated()), "ValueError: month"),
+    ("a value tagged as a boolean it is not", "A1",
+     lambda r: plant_text(r, replace("color: blue", "color: !!bool x")), "KeyError"),
+    ("a value tagged as a timestamp it is not", "A1",
+     lambda r: plant_text(r, replace("color: blue", "color: !!timestamp x")), "AttributeError"),
+    ("a value tagged as an integer and empty", "A1",
+     lambda r: plant_text(r, replace("color: blue", "color: !!int ''")), "IndexError"),
+    ("an anchor with no alias, on a scalar", "A1",
+     lambda r: plant_text(r, replace("model: inherit", "model: &m inherit")), "`m`"),
+    ("an anchor with no alias, on a sequence", "A1",
+     lambda r: plant_text(r, replace('tools: ["Read", "Grep"]', 'tools: &t ["Read"]')), "`t`"),
+    ("an anchor with no alias, on a key", "A1",
+     lambda r: plant_text(r, replace("model: inherit", "&k model: inherit")), "`k`"),
+    ("an alias to an anchor that does not exist", "A1",
+     lambda r: plant_text(r, replace("model: inherit", "model: *gone")), "`gone`"),
+    # The real end is on line 2, so the fields below it are body. The next `---` used to be taken as
+    # the end, and the agent passed with a frontmatter that is empty.
+    ("an empty frontmatter with the fields in the body", "A1",
+     lambda r: plant_text(r, "---\n" + GOOD.format(name="example-agent")), "not a mapping"),
+    *((f"not the required heading: {label}", "A6", lambda r, text=text: plant_heading(r, text),
+       "no `## When to invoke` section")
+      for label, text in (
+          ("one hash", "# When to invoke"),
+          ("seven hashes", "####### When to invoke"),
+          ("four spaces of indentation", "    ## When to invoke"),
+          ("a tab of indentation", "\t## When to invoke"),
+          ("no space after the hashes", "##When to invoke"),
+          ("closing hashes glued to the text", "## When to invoke##"),
+          ("text after the closing hashes", "## When to invoke ## now"),
+          ("a fence that nothing closes", "```md\n## When to invoke"),
+          ("a fence closed by a longer run", "```md\n## When to invoke\n`````"),
+          ("a fence closed at another indentation", "```md\n ## When to invoke\n  ```"),
+          ("a shorter run does not close the fence", "````md\n```\n## When to invoke\n````"),
+          ("another character does not close the fence", "~~~md\n```\n## When to invoke\n~~~"),
+      )),
 ]
 
 
@@ -313,6 +366,25 @@ def main() -> int:
         (root / "agents" / "example-agent.md").write_text(
             replace("## When to invoke", "##\tWhen to invoke"), encoding="utf-8")
         failures += not accepts(root, "A6  a tab after the heading hashes")
+
+        # Every other form of the hash heading that Markdown renders (issue #432), at both ends of the
+        # level and of the indentation. The last two carry a fence that is really closed, so a pattern
+        # that swallows the rest of the file is caught here.
+        headings = (
+            ("six hashes", "###### When to invoke"),
+            ("one space of indentation", " ## When to invoke"),
+            ("three spaces of indentation", "   ## When to invoke"),
+            ("closing hashes", "## When to invoke ##"),
+            ("closing hashes of another length, and trailing spaces", "## When to invoke #####  "),
+            ("a tab before the closing hash", "## When to invoke\t#"),
+            ("a heading after a closed fence", "```md\nx\n```\n\n## When to invoke"),
+            ("a heading after a line that opens no fence", "``` a`b\n\n## When to invoke\n\n```\nx\n```"),
+        )
+        for label, text in headings:
+            shutil.rmtree(root)
+            build(root)
+            plant_heading(root, text)
+            failures += not accepts(root, f"A6  {label}")
 
         # The canonical directory is gone and a generated copy is still published: the state A7 owns,
         # and the one the early return used to hide by never running the check (issue #205, attack 2).
@@ -382,7 +454,23 @@ def main() -> int:
         else:
             print("  OK     a defective agent does not hide the one after it")
 
-    total = len(CASES) + 4 + 5 + 1
+        # The same property for the input of issue #432, with the bad file in the MIDDLE: the finding
+        # belongs to that file, both neighbours are judged, and the good one stays silent.
+        shutil.rmtree(root)
+        build(root)
+        plant_text(root, "no frontmatter at all\n", name="aa-broken")
+        plant_text(root, dated("bb-dated"), name="bb-dated")
+        plant_text(root, "no frontmatter at all\n", name="zz-broken")
+        code, out = run(root)
+        reported = re.findall(r"^(\S+)\n   \[A1", out, re.M)
+        if (code == 1 and "agents checked: 4   findings: 3" in out
+                and reported == ["aa-broken", "bb-dated", "zz-broken"]):
+            print("  OK     a value the parser cannot build is one finding, and its neighbours are judged")
+        else:
+            print(f"  MISSED one bad file among several: reported {reported}\n{out}")
+            failures += 1
+
+    total = len(CASES) + len(headings) + 4 + 5 + 2
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
