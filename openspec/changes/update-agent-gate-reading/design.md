@@ -53,7 +53,8 @@ fora do repositório.
 
 - **Pegar demais esconde um defeito da checagem.** → Só a leitura do cabeçalho está coberta, e o achado leva o tipo e a mensagem.
 - **A leitura nova recusar um agente certo.** → Os três publicados passam. Contra o CommonMark, 60.000 de 60.000 corpos sem lista concordam e,
-  com lista, 45.857 de 45.957; os 100 restantes são linha que continua o item sem o recuo e item vazio, e estão no cabeçalho do script.
+  com lista, 48.935 de 49.032. O que ficou sem acompanhar está no cabeçalho do script: linha que continua o item sem o recuo, item vazio e
+  número que continua um parágrafo.
 - **O bloco sem fechamento agora vai até o fim do arquivo.** → É o que o Markdown faz; um título depois dele não é um título.
 
 ## Open questions
