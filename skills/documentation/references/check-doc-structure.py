@@ -12,7 +12,8 @@ in the KNOWN LIMIT block below, and the doctrine file records the measurement th
     check-doc-structure.py --list                print the rule table and exit
     check-doc-structure.py --selftest            prove every implemented check still fires
 
-Exit codes: 1 when any finding is reported, 0 when none, 2 on a usage error.
+Exit codes: 1 when any finding other than the R6 report is reported, 0 otherwise, 2 on a usage error
+or a file that could not be read.
 
 KNOWN LIMIT — what this script does NOT judge, and why:
 
@@ -21,9 +22,10 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      markers reproved correct prose. The doctrine file carries the count.
   R6 (a `###` belongs to the `##` above it) is not implemented as a verdict. Whether a subsection
      belongs to its parent is a question about meaning, not shape. What IS implemented is a size
-     signal (C6) that points a long parent section at review — it reports, it does not judge.
-  A fenced code block is skipped everywhere. A rule violated only inside an example is not a
-     violation of the document.
+     signal that points a long parent section at review — it reports, it does not judge, and it
+     does not change the exit code.
+  A fenced code block is skipped everywhere, and so are indented code, block comments and front
+     matter. A rule violated only inside them is not a violation of the document.
   R1 judges a document readers NAVIGATE. A one-shot record — a spike, an ADR, a post-mortem — is
      read start to finish and owes no index; the rule cannot tell the two apart from the text, so
      the consumer draws the line with `--exclude`. A README and its mirrors are exempt by name
@@ -34,8 +36,16 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      heading `README_SECTION_OWNERS` does not recognize is reported as having no slot in the map,
      which is also what a section the map really has no slot for looks like; the writer tells the two
      apart.
-  Only GitHub-Flavored Markdown is parsed: ATX headings, pipe tables, fenced blocks. Setext
-     headings and HTML tables are invisible to every check here.
+  R4 does not report a missing field. The doctrine says a field that does not apply is omitted,
+     never reordered, and the text cannot tell an omitted field from a forgotten one.
+  Only GitHub-Flavored Markdown is parsed, and not all of it. Setext headings and HTML tables are
+     not read, and HTML blocks other than comments are read as ordinary text: each would take more
+     of an HTML or Markdown parser than these rules justify.
+  An alert nested in a list item or another quote is judged by its type alone. GitHub shows any
+     type there as a plain quote, and only an unknown type is reported.
+  Three shapes are read more simply than GitHub reads them, to keep the reader small: a pair of `_`
+     inside a bare URL is taken as emphasis; a block comment opened in a list item and closed at
+     column 0 is taken as ending there; footnotes are not read.
 """
 
 from __future__ import annotations
@@ -68,6 +78,9 @@ README_MAX_LINES = 200
 
 #: A parent section longer than this is reported for review, never failed outright.
 LONG_SECTION_LINES = 80
+
+#: Rules whose findings are printed and counted but do not fail the run.
+REPORT_ONLY = ("R6",)
 
 #: The five alert types GitHub renders. Anything else renders as a plain blockquote.
 GFM_ALERTS = ("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
@@ -734,11 +747,9 @@ def check_option_table(path: str, page: Page) -> list[Finding]:
     """
     out = []
     total = 0
-    anchored = sum(
-        1 for h in headings(page) if h.level == 4 and OPTION_NAME.match(h.text)
-    )
+    anchored = any(OPTION_NAME.match(h.text) for h in headings(page))
     for start, rows in page.tables:
-        options = [cells for _, cells in rows if cells and OPTION_NAME.match(cells[0])]
+        options = [cells for _, cells in rows[1:] if cells and OPTION_NAME.match(cells[0])]
         total += len(options)
         if len(options) > MAX_OPTION_TABLE_ROWS:
             out.append(
@@ -750,7 +761,7 @@ def check_option_table(path: str, page: Page) -> list[Finding]:
                     "per option, so each one gets an anchor" % (len(options), MAX_OPTION_TABLE_ROWS),
                 )
             )
-    if total > MAX_OPTION_TABLE_ROWS and anchored == 0:
+    if total > MAX_OPTION_TABLE_ROWS and not anchored:
         out.append(
             Finding(
                 path,
@@ -811,7 +822,7 @@ def check_anatomy(path: str, page: Page) -> list[Finding]:
 def check_long_section(path: str, page: Page) -> list[Finding]:
     """R6 — reports, never judges. A long parent with many children is where the tree lies."""
     out = []
-    hs = [(h.line, h.level) for h in headings(page) if h.level in (2, 3)]
+    hs = [(h.line, h.level) for h in headings(page) if h.level <= 3]
     for idx, (line_no, level) in enumerate(hs):
         if level != 2:
             continue
@@ -819,7 +830,7 @@ def check_long_section(path: str, page: Page) -> list[Finding]:
         children = 0
         for later in range(idx + 1, len(hs)):
             next_no, next_level = hs[later]
-            if next_level == 2:
+            if next_level <= 2:
                 end = next_no - 1
                 break
             children += 1
@@ -962,6 +973,25 @@ SELFTEST_CASES = {
     # One line over the budget, and the same for the mirror (#397).
     "R8": "# T\n\n## Configuration\n\n" + "x\n" * (README_MAX_LINES - 3),
     "R8-mirror": "# T\n\n## Configuração\n\n" + "x\n" * (README_MAX_LINES - 3),
+    # Markdown read the way GitHub reads it (#431). Each page hid its defect from the old reader.
+    # Four spaces make indented code, not a fence that hides the rest of the page.
+    "R7-fence-indented-by-4": "Text.\n\n    ```\n\n> [!DANGER]\n",
+    # A fence opened on a list item's line closes there, instead of opening a second one.
+    "R7-fence-on-list-line": "- ```\n  code\n  ```\n\n> [!DANGER]\n",
+    # A backtick in the info string makes it inline code.
+    "R7-inline-triple-backtick": "```x``` runs.\n\n> [!DANGER]\n",
+    # A heading may be indented by up to three spaces.
+    "R1-heading-indented": "   ## A\n\n" + "x\n" * 120,
+    # The byte order mark does not hide the first heading.
+    "R1-byte-order-mark": "\ufeff## A\n\n" + "x\n" * 120,
+    # The second `## Setup` is `#setup-1`.
+    "R1-repeated-first-only": "## Index\n\n- [S](#setup)\n\n## Setup\n\n## Setup\n\n" + "x\n" * 120,
+    # Only the heading used as the index is exempt, not every heading with an index name.
+    "R1-index-named-section": "## Contents\n\n- [S](#setup)\n\n## Setup\n\n## Summary\n\n"
+    + "x\n" * 120,
+    "R2-no-outer-pipes": "a | b\n--|--\nx | %s\n" % ("y" * 130),
+    "R2-table-in-quote": "> | a |\n> |---|\n> | %s |\n" % ("y" * 130),
+    "R7-alert-hyphen": "> [!SEE-ALSO]\n",
 }
 
 #: A case whose file name matters is written under that name; every other case is `case-<key>.md`.
@@ -989,6 +1019,80 @@ SELFTEST_SILENT = {
     "R8-under": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 5)),
     "R8-at": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 4)),
     "R8-not-a-readme": ("GUIDE.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 3)),
+    # What GitHub does not render as content, or renders differently (#431).
+    # A fence closes only on its own character, at least as long as the one that opened it.
+    "R7-fence-in-longer-fence": ("GUIDE.md", "````\n```\n> [!DANGER]\n````\n"),
+    "R7-fence-of-other-kind": ("GUIDE.md", "```\n~~~\n> [!DANGER]\n```\n"),
+    "R7-html-comment": ("GUIDE.md", "<!--\n> [!DANGER]\n-->\n"),
+    "R7-indented-code": ("GUIDE.md", "Text.\n\n    > [!DANGER]\n"),
+    "R7-fence-in-quote": ("GUIDE.md", "> ```\n> [!DANGER]\n> ```\n"),
+    # A YAML comment in the front matter is not a section.
+    "R1-front-matter": (
+        "GUIDE.md",
+        "---\ntitle: T\n## note\n---\n\n## Index\n\n- [A](#a)\n\n## A\n\n" + "x\n" * 120,
+    ),
+    "R1-closing-hashes": ("GUIDE.md", "## Index\n\n- [A](#a)\n\n## A ##\n\n" + "x\n" * 120),
+    # U+2028 does not end a Markdown line.
+    "R7-line-separator": ("GUIDE.md", "text\u2028> [!DANGER]\n"),
+    "R1-link-title": ("GUIDE.md", '## Index\n\n- [A](#a "T")\n\n## A\n\n' + "x\n" * 120),
+    "R1-percent-encoded-link": (
+        "GUIDE.md",
+        "## Index\n\n- [C](#caf%C3%A9)\n\n## Café\n\n" + "x\n" * 120,
+    ),
+    "R1-reference-link": (
+        "GUIDE.md",
+        "## Index\n\n- [A][r]\n\n[r]: #a\n\n## A\n\n" + "x\n" * 120,
+    ),
+    # The anchor comes from the text a reader sees.
+    "R1-emphasis-in-heading": (
+        "GUIDE.md",
+        "## Index\n\n- [S](#setup)\n\n## _Setup_\n\n" + "x\n" * 120,
+    ),
+    "R1-html-in-heading": (
+        "GUIDE.md",
+        '## Index\n\n- [S](#setup)\n\n## <a name="i"></a>Setup\n\n' + "x\n" * 120,
+    ),
+    # Vowel signs stay in the anchor.
+    "R1-combining-marks": (
+        "GUIDE.md",
+        "## Index\n\n- [H](#हिन्दी)\n\n## हिन्दी\n\n" + "x\n" * 120,
+    ),
+    # No delimiter row, no table.
+    "R2-pipes-no-delimiter": ("GUIDE.md", "| %s |\n" % ("y" * 130)),
+    # A link counts by its text, not by its address.
+    "R2-link-address": (
+        "GUIDE.md",
+        "| a |\n|---|\n| [s](https://example.com/%s) |\n" % ("p/" * 70),
+    ),
+    # The header is not an option, even in code style.
+    "R3-header": (
+        "GUIDE.md",
+        "| `NAME` | d |\n|---|---|\n" + "".join("| `V%02d` | d |\n" % i for i in range(25)),
+    ),
+    # An option section has an anchor at any heading level.
+    "R3-level-3-sections": (
+        "GUIDE.md",
+        "".join(
+            "| v |\n|---|\n" + "".join("| `V%d_%02d` |\n" % (g, i) for i in range(13)) + "\n"
+            for g in range(2)
+        )
+        + "### `V0_00`\n",
+    ),
+    # A level-1 heading ends a `##` section.
+    "R6-level-1-ends-section": (
+        "GUIDE.md",
+        "## Setup\n\n# Two\n\n" + "".join("### C%d\n\n%s" % (i, "x\n" * 25) for i in range(4)),
+    ),
+    # An alert marker counts only on the first line of a quote.
+    "R7-marker-mid-quote": ("GUIDE.md", "> Text\n> [!DANGER] is not used.\n"),
+    # `#setup-1` is the second heading of that name, here the only `##` one.
+    "R1-repeated-second-linked": (
+        "GUIDE.md",
+        "## Index\n\n- [S](#setup-1)\n\n### Setup\n\n## Setup\n\n" + "x\n" * 120,
+    ),
+    # Known limit, not a fix: a field that does not apply is omitted, so a missing one passes.
+    # The old script was silent here too.
+    "R4-omitted-field": ("GUIDE.md", "#### `A_VAR`\n\n**Tipo** port\n"),
 }
 
 #: A document that violates nothing implemented here. A check firing on it is a false positive.
@@ -1000,7 +1104,26 @@ SELFTEST_CLEAN = (
 )
 
 
+#: A `##` over the R6 threshold with four subsections, and nothing else to report (#431).
+SELFTEST_LONG_PARENT = "## P\n\n" + "".join("### C%d\n\n%s" % (i, "x\n" * 19) for i in range(4))
+
+#: What only `main` decides, on a folder of files (#431): (files, exit code, text in the output).
+SELFTEST_COMMANDS = {
+    "report-only-exit": ({"p.md": SELFTEST_LONG_PARENT.encode()}, 0, "[R6]"),
+    "report-and-failure-exit": (
+        {"p.md": (SELFTEST_LONG_PARENT + "\n> [!DANGER]\n").encode()},
+        1,
+        "[R7]",
+    ),
+    # A folder named like a page is walked, not read.
+    "folder-named-like-page": ({"guide.md/intro.md": b"# T\n"}, 0, "in 1 file(s)"),
+    "not-utf-8": ({"p.md": b"# T\n\xff\n"}, 0, "in 1 file(s)"),
+}
+
+
 def selftest() -> int:
+    import contextlib
+    import io
     import tempfile
 
     failures = []
@@ -1035,15 +1158,33 @@ def selftest() -> int:
         if noise:
             failures.append("clean document reproved: %s" % "; ".join(noise))
 
+        for case, (files, code, text) in SELFTEST_COMMANDS.items():
+            folder = Path(tmp) / case
+            for name, data in files.items():
+                (folder / name).parent.mkdir(parents=True, exist_ok=True)
+                (folder / name).write_bytes(data)
+            output = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    got = main([str(folder)])
+            except Exception as error:  # a traceback is the failure under test
+                failures.append("command case %s raised %s" % (case, type(error).__name__))
+                continue
+            if got != code or text not in output.getvalue():
+                failures.append("command case %s returned %d, expected %d with %r" % (case, got, code, text))
+
     for line in failures:
         print("selftest: %s" % line, file=sys.stderr)
     missed = [f for f in failures if "did not fire" in f or "without naming" in f]
     loud = [f for f in failures if f.startswith("boundary")]
+    broken = [f for f in failures if f.startswith("command")]
     print(
-        "selftest: %d/%d injected defects detected; %d/%d boundary cases silent; clean document %s"
+        "selftest: %d/%d injected defects detected; %d/%d boundary cases silent; clean document %s; "
+        "%d/%d command-line cases"
         % (len(SELFTEST_CASES) - len(missed), len(SELFTEST_CASES),
            len(SELFTEST_SILENT) - len(loud), len(SELFTEST_SILENT),
-           "silent" if not any(f.startswith("clean") for f in failures) else "REPROVED")
+           "silent" if not any(f.startswith("clean") for f in failures) else "REPROVED",
+           len(SELFTEST_COMMANDS) - len(broken), len(SELFTEST_COMMANDS))
     )
     return 1 if failures else 0
 
@@ -1127,7 +1268,8 @@ def main(argv: list[str] | None = None) -> int:
         "findings: %d in %d file(s); rules run: %s"
         % (len(findings), len(files), ",".join(rules))
     )
-    return 2 if unread else 1 if findings else 0
+    failed = any(f.rule not in REPORT_ONLY for f in findings)
+    return 2 if unread else 1 if failed else 0
 
 
 if __name__ == "__main__":

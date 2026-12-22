@@ -21,7 +21,7 @@ GitHub's answers below were read from `gh api markdown` with synthetic pages on 
 - **Fence:** closes on the same character, at least as long, indented by at most 3, with nothing after it. A backtick
   fence whose info string has a backtick is inline code. It also ends with its quote or list item.
 - **Comment:** block comments only, from a line that starts one to the line holding `-->`; unclosed, to the end of
-  the page. An inline comment does not hide the next line: GitHub renders a heading there.
+  the page, even when its list item or quote ended: GitHub hides that text too. An inline comment does not hide the next line: GitHub renders a heading there.
 - **Front matter:** `---` on line 1, a `key:` line, a closing `---`. A page that opens with a thematic break is not
   front matter.
 - **Table:** a header line followed by a delimiter row with the same number of columns, with or without outer pipes.
@@ -39,7 +39,7 @@ GitHub's answers below were read from `gh api markdown` with synthetic pages on 
 - **R6** is printed and left out of the exit code; the summary line keeps counting it.
 - **Known limits kept or added in the docstring:** Setext headings and HTML tables (already there); HTML blocks other
   than comments; an alert nested in a list or another quote, which GitHub shows as a plain quote whatever its type; a
-  link definition written over two lines.
+  pair of `_` inside a bare URL; a block comment opened in a list item and closed at column 0; footnotes.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 

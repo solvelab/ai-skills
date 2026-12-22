@@ -18,18 +18,18 @@
 
 ## 2. The reading
 
-- [ ] 2.1 Block reader: quotes, list items, fences, indented code, comments, front matter, line endings
-- [ ] 2.2 Headings, tables and alerts from the reader
-- [ ] 2.3 Rendered inline text, anchors with numbering, index links in every form
-- [ ] 2.4 No traceback: folder named `.md`, unreadable file, broken link, bytes that are not UTF-8, narrow output encoding
+- [x] 2.1 Block reader: quotes, list items, fences, indented code, comments, front matter, line endings
+- [x] 2.2 Headings, tables and alerts from the reader
+- [x] 2.3 Rendered inline text, anchors with numbering, index links in every form
+- [x] 2.4 No traceback: folder named `.md`, unreadable file, broken link, bytes that are not UTF-8, narrow output encoding
 
 ## 3. The rules and their self-tests
 
-- [ ] 3.1 R1 index choice, R2 rendered length, R3 header row and heading level, R6 level-1 end and exit code
-- [ ] 3.2 Docstring: known limits and exit codes
-- [ ] 3.3 One self-test per fixed case, each failing on `69fa4f3`; the exit code tested through `main`
-- [ ] 3.4 `SKILL.md` version 4.4.0; the exit code and the visible text of R2 in `information-architecture.md`
-- [ ] 3.5 `bash generate.sh`
+- [x] 3.1 R1 index choice, R2 rendered length, R3 header row and heading level, R6 level-1 end and exit code
+- [x] 3.2 Docstring: known limits and exit codes
+- [x] 3.3 One self-test per fixed case, each failing on `69fa4f3`; the exit code tested through `main`
+- [x] 3.4 `SKILL.md` version 4.4.0; the exit code and the visible text of R2 in `information-architecture.md`
+- [x] 3.5 `bash generate.sh`
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

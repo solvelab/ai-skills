@@ -12,7 +12,8 @@ in the KNOWN LIMIT block below, and the doctrine file records the measurement th
     check-doc-structure.py --list                print the rule table and exit
     check-doc-structure.py --selftest            prove every implemented check still fires
 
-Exit codes: 1 when any finding is reported, 0 when none, 2 on a usage error.
+Exit codes: 1 when any finding other than the R6 report is reported, 0 otherwise, 2 on a usage error
+or a file that could not be read.
 
 KNOWN LIMIT — what this script does NOT judge, and why:
 
@@ -21,9 +22,10 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      markers reproved correct prose. The doctrine file carries the count.
   R6 (a `###` belongs to the `##` above it) is not implemented as a verdict. Whether a subsection
      belongs to its parent is a question about meaning, not shape. What IS implemented is a size
-     signal (C6) that points a long parent section at review — it reports, it does not judge.
-  A fenced code block is skipped everywhere. A rule violated only inside an example is not a
-     violation of the document.
+     signal that points a long parent section at review — it reports, it does not judge, and it
+     does not change the exit code.
+  A fenced code block is skipped everywhere, and so are indented code, block comments and front
+     matter. A rule violated only inside them is not a violation of the document.
   R1 judges a document readers NAVIGATE. A one-shot record — a spike, an ADR, a post-mortem — is
      read start to finish and owes no index; the rule cannot tell the two apart from the text, so
      the consumer draws the line with `--exclude`. A README and its mirrors are exempt by name
@@ -34,17 +36,30 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      heading `README_SECTION_OWNERS` does not recognize is reported as having no slot in the map,
      which is also what a section the map really has no slot for looks like; the writer tells the two
      apart.
-  Only GitHub-Flavored Markdown is parsed: ATX headings, pipe tables, fenced blocks. Setext
-     headings and HTML tables are invisible to every check here.
+  R4 does not report a missing field. The doctrine says a field that does not apply is omitted,
+     never reordered, and the text cannot tell an omitted field from a forgotten one.
+  Only GitHub-Flavored Markdown is parsed, and not all of it. Setext headings and HTML tables are
+     not read, and HTML blocks other than comments are read as ordinary text: each would take more
+     of an HTML or Markdown parser than these rules justify.
+  An alert nested in a list item or another quote is judged by its type alone. GitHub shows any
+     type there as a plain quote, and only an unknown type is reported.
+  Three shapes are read more simply than GitHub reads them, to keep the reader small: a pair of `_`
+     inside a bare URL is taken as emphasis; a block comment opened in a list item and closed at
+     column 0 is taken as ending there; footnotes are not read.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
+import os
 import re
 import sys
 import unicodedata
+from bisect import bisect_left
 from pathlib import Path
+from typing import NamedTuple
+from urllib.parse import unquote
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -63,6 +78,9 @@ README_MAX_LINES = 200
 
 #: A parent section longer than this is reported for review, never failed outright.
 LONG_SECTION_LINES = 80
+
+#: Rules whose findings are printed and counted but do not fail the run.
+REPORT_ONLY = ("R6",)
 
 #: The five alert types GitHub renders. Anything else renders as a plain blockquote.
 GFM_ALERTS = ("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
@@ -111,14 +129,53 @@ README_SECTION_OWNERS = (
      "docs/<tree>/REQUIREMENTS.md"),
 )
 
-FENCE = re.compile(r"^\s*(?:```|~~~)")
-HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
-TABLE_ROW = re.compile(r"^\s*\|(.+)\|\s*$")
-ESCAPED_PIPE_SPLIT = re.compile(r"(?<!\\)\|")
-TABLE_DIVIDER = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 OPTION_NAME = re.compile(r"^`([A-Z][A-Z0-9_]*)`$")
-LINK_TARGET = re.compile(r"\]\(#([^)]+)\)")
-ALERT = re.compile(r"^\s*>\s*\[!([A-Za-z]+)\]")
+
+# Blocks. A line ends where Markdown ends it, not where `str.splitlines` does.
+LINE_END = re.compile(r"\r\n|\r|\n")
+YAML_KEY = re.compile(r"""[\w"'][^:]*:(?:\s|$)""")
+BLOCK_START = re.compile(
+    r"(?P<quote>>)"
+    r"|(?P<heading>#{1,6})(?![^ \t])"
+    r"|(?P<fence>`{3,}(?=[^`]*$)|~{3,})"
+    r"|(?P<comment><!--)"
+    r"|(?P<item>[-+*]|(?P<number>[0-9]{1,9})[.)])(?![^ \t])"
+)
+SETEXT_UNDERLINE = re.compile(r"(?:=+|-+)[ \t]*$")
+UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+DELIMITER_CELL = re.compile(r":?-+:?")
+ALERT = re.compile(r"\[!([A-Za-z0-9_-]+)\](?![(\[:])")
+
+# Inline text. No expression here may scan far and fail at every start: a 1 MB line of one repeated
+# character has to stay readable.
+INLINE = re.compile(
+    r"\\[!-/:-@\[-`{-~]|`+|&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});"
+    r"|<|!?\[|\]|\*+|_+|~+"
+)
+AUTOLINK = re.compile(r"<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*|[\w.+-]+@[\w.-]+)>")
+HTML_TAG = re.compile(
+    r"""</?[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][\w.:-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*"""
+    r"\s*/?>"
+)
+A_HREF = re.compile(r"""<a\s(?:.*?\s)?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I | re.S)
+SPACES = re.compile(r"\s*")
+LINK_ADDRESS = re.compile(
+    r"<((?:[^<>\n\\]|\\.)*)>"
+    r"|((?!<)(?:[^\s()\\]|\\[()]|\\(?![()])"
+    r"|\((?:[^\s()\\]|\\[()]|\\(?![()])|\([^\s()]*\))*\))*)"
+)
+LINK_TITLE = re.compile(r""""(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)""", re.S)
+LINK_LABEL = re.compile(r"\[((?:[^\[\]\\]|\\.){0,999})\]", re.S)
+LINK_DEFINITION = re.compile(r"\[(?!\^)((?:[^\[\]\\]|\\.){1,999})\]:", re.S)
+REST_OF_LINE_BLANK = re.compile(r"[ \t]*(?:\n|$)")
+ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+#: What GitHub keeps in an anchor: these categories, and the symbols Unicode counts as letters
+#: (`Ⓐ`), beside the space, the hyphen and the two joiners.
+ANCHOR_CATEGORIES = ("Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Me", "Nd", "Nl", "Pc")
+CIRCLED_LETTERS = re.compile(
+    "[\u24b6-\u24e9\U0001f130-\U0001f149\U0001f150-\U0001f169\U0001f170-\U0001f189]"
+)
 
 RULES = {
     "R1": "a document over %d lines, README aside, carries an index covering every '##'"
@@ -152,27 +209,410 @@ class Finding:
 # ── Parsing ───────────────────────────────────────────────────────────────────
 
 
-def strip_fences(lines: list[str]) -> list[str]:
-    """Blank out fenced blocks, keeping the line count so reported numbers stay true."""
-    out: list[str] = []
-    inside = False
-    for line in lines:
-        if FENCE.match(line):
-            inside = not inside
-            out.append("")
+class Heading(NamedTuple):
+    """An ATX heading. `nested` is one inside a quote or a list item: it has an anchor, no section."""
+
+    line: int
+    level: int
+    text: str
+    shown: str
+    anchor: str
+    nested: bool
+
+
+class Page(NamedTuple):
+    """One document as GitHub reads it. Every line number is the file's own, 1-indexed."""
+
+    #: The file's lines, with what is not text (code blocks, comments, front matter) blanked, so
+    #: the count and the reported numbers stay true.
+    lines: list[str]
+    headings: list[Heading]
+    #: (header's line number, [(line number, cells), ...]); the first row is always the header.
+    #: Each row carries its OWN line number: the delimiter row is not in the list and still takes
+    #: a line, so an offset from the start drifts by one — measured on `docs/REFERENCE.md` of
+    #: `solvelab/ferdinand@66346d4`, where a cell at line 219 was reported at 220.
+    tables: list[tuple[int, list[tuple[int, list[str]]]]]
+    #: (line number, type) of every alert marker.
+    alerts: list[tuple[int, str]]
+    #: (first line number, source) of every paragraph and table cell, in page order.
+    texts: list[tuple[int, str]]
+    #: Address of every link definition, by normalized label.
+    refs: dict[str, str]
+
+
+def front_matter(lines: list[str]) -> int:
+    """How many lines the YAML front matter takes; 0 when the page only opens with a rule."""
+    if not lines or lines[0].rstrip(" \t") != "---":
+        return 0
+    first = next((l for l in lines[1:] if l.strip() and not l.startswith("#")), "")
+    if not YAML_KEY.match(first):
+        return 0
+    return next((n for n, l in enumerate(lines[1:], 2) if l.rstrip(" \t") in ("---", "...")), 0)
+
+
+def skip_space(line: str, pos: int, col: int) -> tuple[int, int]:
+    """Position and column of the next character that is not blank; a tab stops every 4 columns."""
+    while pos < len(line) and line[pos] in " \t":
+        col += 4 - col % 4 if line[pos] == "\t" else 1
+        pos += 1
+    return pos, col
+
+
+def pass_quote_mark(line: str, pos: int, col: int) -> tuple[int, int, int]:
+    """`skip_space` from after the `>` at `pos`, and the column the quote's content starts at."""
+    base = col + 1
+    pos, col = skip_space(line, pos + 1, base)
+    return pos, col, base + (col > base)  # one space belongs to the mark
+
+
+def cells_of(row: str) -> list[str]:
+    """The cells of a table line. `\\|` is text inside the cell, code spans included (#257)."""
+    cells = [c.strip(" \t").replace("\\|", "|") for c in UNESCAPED_PIPE.split(row.strip(" \t"))]
+    # An outer pipe leaves an empty piece at its end of the line, and outer pipes are optional.
+    if not cells[0]:
+        del cells[0]
+    if cells and not cells[-1]:
+        del cells[-1]
+    return cells
+
+
+def read_blocks(source: str) -> Page:
+    """Walk the page once, as GitHub's parser does: quotes and list items that hold one open leaf.
+
+    What a line is depends on where it sits: `## x` is a heading, a line of code or the rest of a
+    paragraph. Not a full parser: Setext headings, and HTML blocks other than comments, are read as
+    paragraphs.
+    """
+    lines = LINE_END.split(source)
+    if not lines[-1]:
+        lines.pop()
+    found: list[tuple[int, int, str, bool]] = []
+    tables: list[tuple[int, list[tuple[int, list[str]]]]] = []
+    alerts: list[tuple[int, str]] = []
+    texts: list[tuple[int, str | list[str]]] = []  # a cell, or the lines of a paragraph
+    # Open containers, outermost first: 0 for a quote, the content's indent for a list item.
+    stack: list[int] = []
+    quotes: list[int] = []  # where the quotes are in `stack`, so a blank line costs no walk
+    leaf = ""  # what the last line left open: "text", "table", "fence", "comment" or nothing
+    fence = ""
+    fresh = False  # the innermost container is a quote with nothing in it yet
+    hollow = False  # the last line opened a list item and wrote nothing in it
+
+    head = front_matter(lines)
+    lines[:head] = [""] * head
+    for i in range(head, len(lines)):
+        line = lines[i]
+        if leaf == "comment":
+            # Not closed by its container: the browser hides everything up to the `-->`.
+            lines[i] = ""
+            leaf = "" if "-->" in line else leaf
             continue
-        out.append("" if inside else line)
+
+        # Which open containers does the line continue? `base` is the column their content starts at.
+        pos, col = skip_space(line, 0, 0)
+        depth = base = 0
+        while depth < len(stack):
+            if pos == len(line):  # a blank line stays in list items and leaves the first quote
+                at = bisect_left(quotes, depth)
+                depth = quotes[at] if at < len(quotes) else len(stack)
+                break
+            if stack[depth] and col - base >= stack[depth]:
+                base += stack[depth]
+            elif not stack[depth] and col - base < 4 and line[pos] == ">":
+                pos, col, base = pass_quote_mark(line, pos, col)
+            else:
+                break
+            depth += 1
+        if leaf == "fence" and depth == len(stack):
+            lines[i] = ""
+            mark = line[pos:].rstrip(" \t")
+            if col - base < 4 and len(mark) >= len(fence) and not mark.strip(fence[0]):
+                leaf = ""
+            continue
+        if hollow and pos == len(line) and depth == len(stack):
+            depth -= 1  # an item may start with one blank line, not with two
+        hollow = False
+
+        # A thematic break is the rest of the line made of one mark. Where that rest starts is found
+        # once, because `- - - x` asks at every item.
+        mark = line.rstrip(" \t")[-1:]
+        rule_from = len(line.rstrip(" \t" + mark)) if mark in ("-", "*", "_") else len(line)
+        while True:
+            goes_on = leaf == "text" and depth == len(stack)
+            start = BLOCK_START.match(line, pos) if col - base < 4 else None
+            kind = (start.lastgroup or "") if start else ""
+            if pos == len(line):
+                kind = "blank"
+            elif col - base >= 4:
+                kind = "" if leaf == "text" else "code"
+            elif goes_on and SETEXT_UNDERLINE.match(line, pos):
+                kind = "rule"  # a Setext heading is not read, but it ends the paragraph
+            elif pos >= rule_from and line.count(mark, pos) >= 3:
+                kind = "rule"
+            elif kind == "item" and goes_on and (
+                int(start["number"] or 1) != 1 or not line[start.end():].strip(" \t")
+            ):
+                kind = ""  # neither an empty item nor a list that starts at 2 ends a paragraph
+
+            if not kind and leaf == "text":
+                # Also a line that left its quote or item: a paragraph goes on without the marks.
+                table = goes_on and col - base < 4 and line[pos] in "|:-"
+                cells = cells_of(line[pos:]) if table else []
+                if cells and all(DELIMITER_CELL.fullmatch(c) for c in cells):
+                    header = cells_of(texts[-1][1][-1])
+                    if len(header) == len(cells):
+                        texts[-1][1].pop()
+                        tables.append((i, [(i, header)]))
+                        texts.extend((i, c) for c in header)
+                        leaf = "table"
+                        break
+                texts[-1][1].append(line[pos:])
+                break
+            if not kind and leaf == "table" and depth == len(stack):
+                # GitHub drops the cells past the header's.
+                cells = cells_of(line[pos:])[: len(tables[-1][1][0][1])]
+                if cells:
+                    tables[-1][1].append((i + 1, cells))
+                    texts.extend((i + 1, c) for c in cells)
+                    break
+
+            if depth < len(stack):
+                del stack[depth:]
+                del quotes[bisect_left(quotes, depth):]
+                fresh = False
+            leaf = ""
+            if kind == "blank":
+                break
+            opens_quote, fresh = fresh, kind == "quote"
+            if kind == "quote":
+                quotes.append(depth)
+                stack.append(0)
+                pos, col, base = pass_quote_mark(line, pos, col)
+            elif kind == "item":
+                after = col + start.end() - pos
+                pos, col = skip_space(line, start.end(), after)
+                hollow = pos == len(line)
+                # Five spaces or more after the marker are one space and indented code.
+                content = after + 1 if hollow or col - after > 4 else col
+                stack.append(content - base)
+                base = content
+            elif kind == "heading":
+                text = line[start.end():].strip(" \t")
+                bare = text.rstrip("#")
+                if not bare or bare[-1] in " \t":
+                    text = bare.rstrip(" \t")
+                found.append((i + 1, len(start[0]), text, bool(stack)))
+                break
+            elif kind == "":
+                texts.append((i + 1, [line[pos:]]))
+                leaf = "text"
+                alert = ALERT.match(line, pos) if opens_quote else None
+                if alert:
+                    alerts.append((i + 1, alert[1]))
+                break
+            else:
+                if kind == "fence":
+                    leaf, fence = kind, start[0]
+                elif kind == "comment" and "-->" not in line[pos:]:
+                    leaf = kind
+                if kind != "rule":
+                    lines[i] = ""
+                break
+            depth = len(stack)
+
+    refs: dict[str, str] = {}
+    blocks = [
+        (n, t if isinstance(t, str) else take_definitions("\n".join(t), refs)) for n, t in texts
+    ]
+    return Page(lines, number_headings(found, refs), tables, alerts, blocks, refs)
+
+
+def label_key(label: str) -> str:
+    return " ".join(label.split()).casefold()
+
+
+def take_definitions(text: str, refs: dict[str, str]) -> str:
+    """The paragraph without the link definitions it opens with, which go to `refs`."""
+    at = 0
+    while True:
+        label = LINK_DEFINITION.match(text, at)
+        address, end = read_target(text, label.end()) if label else ("", 0)
+        rest = REST_OF_LINE_BLANK.match(text, end)
+        if not address or not rest:
+            return text[at:]
+        refs.setdefault(label_key(label[1]), address)
+        at = rest.end()
+
+
+def number_headings(found: list[tuple[int, int, str, bool]], refs: dict[str, str]) -> list[Heading]:
+    """Every heading with its anchor. A repeated one gets `-1`, `-2`, counted over the whole page."""
+    out = []
+    seen: dict[str, int] = {}
+    for line, level, text, nested in found:
+        shown = rendered_text(text, refs)
+        base = anchor = anchor_of(shown)
+        while anchor in seen:
+            seen[base] += 1
+            anchor = "%s-%d" % (base, seen[base])
+        seen[anchor] = 0
+        out.append(Heading(line, level, text, shown, anchor, nested))
     return out
 
 
-def headings(lines: list[str]) -> list[tuple[int, int, str]]:
-    """(line number, level, text) for every ATX heading outside a fence."""
-    found = []
-    for i, line in enumerate(lines, start=1):
-        m = HEADING.match(line)
-        if m:
-            found.append((i, len(m.group(1)), m.group(2)))
-    return found
+def headings(page: Page) -> list[Heading]:
+    """The headings that open a section."""
+    return [h for h in page.headings if not h.nested]
+
+
+def read_target(source: str, at: int) -> tuple[str, int]:
+    """Address of a link written from `at`, and where it and its optional title end."""
+    m = LINK_ADDRESS.match(source, SPACES.match(source, at).end())
+    if not m:
+        return "", at
+    end = m.end()
+    gap = SPACES.match(source, end).end()
+    title = LINK_TITLE.match(source, gap) if gap > end else None
+    return html.unescape(ESCAPED.sub(r"\1", m[1] or m[2] or "")), title.end() if title else end
+
+
+def is_punctuation(char: str) -> bool:
+    return char in "$+<=>^`|~" or unicodedata.category(char)[0] == "P"
+
+
+def drop_emphasis(marks: list[list], out: list[str]) -> None:
+    """Remove from `out` the `*`, `_` and `~` that pair up; one that pairs with nothing is text.
+
+    CommonMark's delimiter algorithm. `floor` remembers where a search already failed, which keeps
+    a long line of unpaired marks from being searched again for each one of them.
+    """
+    openers: list[list] = []
+    floor: dict[tuple[str, bool, int], int] = {}
+    for closer in marks:
+        slot, char, size, opens, closes = closer
+        key = (char, opens, size if char == "~" else size % 3)
+        while closes and closer[2]:
+            at = len(openers) - 1
+            while at >= 0 and openers[at][0] >= floor.get(key, 0):
+                other = openers[at]
+                if other[1] == char and (
+                    other[5] == size
+                    if char == "~"
+                    else not ((other[4] or opens) and (other[5] + size) % 3 == 0 and size % 3)
+                ):
+                    break
+                at -= 1
+            else:
+                floor[key] = slot
+                break
+            used = size if char == "~" else 2 if min(openers[at][2], closer[2]) >= 2 else 1
+            openers[at][2] -= used
+            closer[2] -= used
+            out[openers[at][0]] = char * openers[at][2]
+            del openers[at + bool(openers[at][2]):]
+        out[slot] = char * closer[2]
+        if opens and closer[2]:
+            openers.append(closer + [size])
+
+
+def read_inline(source: str, refs: dict[str, str]) -> tuple[str, list[str]]:
+    """What a reader sees of inline Markdown, and the address of every link in it."""
+    out: list[str] = []
+    addresses: list[str] = []
+    marks: list[list] = []  # [index in out, character, how many left, can open, can close]
+    brackets: list[tuple[int, int, bool, int]] = []  # (index in out, position, image, len(marks))
+    newest = -1  # position of the last bracket opened
+    linked = -1  # a link holds no link: a `[` before this position can only be text
+    ticks: dict[int, list[int]] = {}
+    for m in re.finditer("`+", source):
+        ticks.setdefault(len(m[0]), []).append(m.start())
+    last_comment_end = source.rfind("-->")
+
+    at = 0
+    while True:
+        m = INLINE.search(source, at)
+        if not m:
+            out.append(source[at:])
+            break
+        out.append(source[at:m.start()])
+        token, start, at = m[0], m.start(), m.end()
+        if token[0] == "\\":
+            out.append(token[1])
+        elif token[0] == "&":
+            out.append(html.unescape(token))
+        elif token[0] == "`":
+            closing = ticks.get(len(token), [])
+            n = bisect_left(closing, at)
+            if n == len(closing):
+                out.append(token)
+                continue
+            code = source[at:closing[n]].replace("\n", " ")
+            at = closing[n] + len(token)
+            out.append(code[1:-1] if code[0] == code[-1] == " " and code.strip(" ") else code)
+        elif token == "<":
+            if source.startswith("<!--", start) and last_comment_end >= start + 2:
+                at = source.index("-->", start + 2) + 3
+                continue
+            auto = AUTOLINK.match(source, start)
+            tag = auto or HTML_TAG.match(source, start)
+            at = tag.end() if tag else at
+            out.append(auto[1] if auto else "" if tag else token)
+            href = A_HREF.match(tag[0]) if tag and not auto else None
+            if href:
+                addresses.append(html.unescape(href[1] or href[2] or href[3] or ""))
+        elif token in ("[", "!["):
+            brackets.append((len(out), start, token == "![", len(marks)))
+            newest = start
+            out.append(token)
+        elif token == "]":
+            address = None
+            slot, opened, image, inner = brackets.pop() if brackets else (0, -1, False, 0)
+            if opened >= 0 and (image or opened > linked):
+                if source.startswith("(", at):
+                    address, end = read_target(source, at + 1)
+                    end = SPACES.match(source, end).end() + 1
+                    address = address if source.startswith(")", end - 1) else None
+                if address is None:
+                    label = LINK_LABEL.match(source, at)
+                    end = label.end() if label else at
+                    name = label[1] if label else ""
+                    # `[text][]` and `[text]` name themselves, unless a bracket was opened inside.
+                    if not name and opened == newest:
+                        name = source[opened + 1 + image:start]
+                    address = refs.get(label_key(name)) if refs else None
+            if address is None:
+                out.append(token)
+                continue
+            at = end
+            drop_emphasis(marks[inner:], out)
+            del marks[inner:]
+            if image:
+                del out[slot:]
+            else:
+                out[slot] = ""
+                addresses.append(address)
+                linked = opened
+        else:
+            before, after = source[start - 1:start] or " ", source[at:at + 1] or " "
+            left = not after.isspace() and (
+                not is_punctuation(after) or before.isspace() or is_punctuation(before)
+            )
+            right = not before.isspace() and (
+                not is_punctuation(before) or after.isspace() or is_punctuation(after)
+            )
+            opens, closes = left, right
+            if token[0] == "_":  # inside a word it is part of the word
+                opens = left and (not right or is_punctuation(before))
+                closes = right and (not left or is_punctuation(after))
+            if (opens or closes) and not token.startswith("~~~"):
+                marks.append([len(out), token[0], len(token), opens, closes])
+            out.append(token)
+    drop_emphasis(marks, out)
+    return "".join(out), addresses
+
+
+def rendered_text(source: str, refs: dict[str, str] | None = None) -> str:
+    """What a reader sees of `source`: no marks, tags, images or link addresses."""
+    return read_inline(source, refs or {})[0]
 
 
 def fold(text: str) -> str:
@@ -186,52 +626,41 @@ def fold(text: str) -> str:
     return "".join(c for c in stripped if unicodedata.category(c) != "Mn" and c.isalpha())
 
 
-def anchor_of(text: str) -> str:
-    """GitHub's anchor for a heading. Calibrated against returned HTML, not against the rule text.
+def lower(text: str) -> str:
+    """Lowercase one character at a time, as GitHub does: `Σ` never becomes a final `ς`."""
+    return "".join(map(str.lower, text))
 
-    The code-span text stays: `#### \\`LEADER_TERM\\`` becomes `#leader_term`. Accents stay too;
-    stripping them would reprove a link that works.
+
+def anchor_of(shown: str) -> str:
+    """GitHub's anchor for a heading, from its rendered text and before the number of a repeated one.
+
+    Calibrated against returned HTML, not against the rule text. Accents and vowel signs stay;
+    stripping them would reprove a link that works. So does the hyphen of a space whose neighbour
+    was dropped: `## 🚀 Deploy` is `#-deploy`.
     """
-    text = text.replace("`", "")
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    text = text.strip().lower()
-    text = re.sub(r"[^\w \-]", "", text, flags=re.UNICODE)
-    return text.replace(" ", "-")
+    return "".join(
+        "-" if c == " " else c
+        for c in lower(shown)
+        if c in " -\u200c\u200d"
+        or unicodedata.category(c) in ANCHOR_CATEGORIES
+        or CIRCLED_LETTERS.match(c)
+    )
 
 
-def tables(lines: list[str]) -> list[tuple[int, list[tuple[int, list[str]]]]]:
-    """(first row's line number, [(line number, cells), ...]) for every pipe table outside a fence.
-
-    Each row carries its OWN line number rather than an offset from the table's start. The divider
-    row is dropped from the list but still occupies a line, so an offset drifts by one for every
-    row after it — measured on `docs/REFERENCE.md` of `solvelab/ferdinand@66346d4`, where a cell
-    reported at line 220 was actually at 219 and the line the reader opened had no defect in it.
-    """
-    found = []
-    current: list[tuple[int, list[str]]] = []
-    start = 0
-    for i, line in enumerate(lines, start=1):
-        m = TABLE_ROW.match(line)
-        if m:
-            if not current:
-                start = i
-            if not TABLE_DIVIDER.match(line):
-                # `\|` is text inside the cell — GitHub renders `p \| q` as one cell. Splitting on
-                # it measured a 141-character cell as two short halves (#257).
-                current.append((i, [c.strip() for c in ESCAPED_PIPE_SPLIT.split(m.group(1))]))
-            continue
-        if current:
-            found.append((start, current))
-            current = []
-    if current:
-        found.append((start, current))
+def linked_anchors(page: Page, first: int, last: int) -> set[str]:
+    """The anchors linked from the text between two lines, both excluded, in any form of link."""
+    found = set()
+    for n in range(bisect_left(page.texts, (first + 1,)), bisect_left(page.texts, (last,))):
+        for address in read_inline(page.texts[n][1], page.refs)[1]:
+            if address.startswith("#"):
+                found.add(lower(unquote(address[1:])))
     return found
 
 
 # ── The checks ────────────────────────────────────────────────────────────────
 
 
-def check_index(path: str, lines: list[str]) -> list[Finding]:
+def check_index(path: str, page: Page) -> list[Finding]:
     """R1 — a long document carries an index, and the index covers every `##`.
 
     A README, or its mirror, is exempt: its contents are a closed list (#417).
@@ -240,44 +669,43 @@ def check_index(path: str, lines: list[str]) -> list[Finding]:
     350-line catalog made only of `###` passed here in silence (`docs/SIGNALS.md` of
     `solvelab/ferdinand`, #257).
     """
-    if len(lines) <= INDEX_REQUIRED_ABOVE_LINES or README_OR_MIRROR.match(Path(path).name):
+    if len(page.lines) <= INDEX_REQUIRED_ABOVE_LINES or README_OR_MIRROR.match(Path(path).name):
         return []
 
-    hs = headings(lines)
+    hs = headings(page)
+    # A page may carry two headings with an index name, such as `Contents` and a closing `Summary`.
+    # The index is the one that links; only it owes no link to itself.
     index_names = {fold(h) for h in INDEX_HEADINGS}
-    level_of_sections = 2 if any(lv == 2 and fold(t) not in index_names for _, lv, t in hs) else 3
-    sections = [text for _, level, text in hs if level == level_of_sections]
+    blocks = []
+    for n, h in enumerate(hs):
+        if h.level == 2 and fold(h.shown) in index_names:
+            # Only the index block counts: from the index heading to the next heading of any level.
+            # A link to the section from the body does not put it in the index, and counting the
+            # whole document accepted an index missing a section the body happened to cite (#257).
+            end = hs[n + 1].line if n + 1 < len(hs) else len(page.lines) + 1
+            blocks.append((h, linked_anchors(page, h.line, end)))
+    index, linked = next((b for b in blocks if b[1]), blocks[0] if blocks else (None, set()))
+
+    # A heading with no text has nothing to list.
+    others = [h for h in hs if h is not index and h.text]
+    level_of_sections = 2 if any(h.level == 2 for h in others) else 3
+    sections = [h for h in others if h.level == level_of_sections]
     if not sections:
         return []
 
-    index_start = None
-    for line_no, level, text in hs:
-        if level == 2 and fold(text) in {fold(h) for h in INDEX_HEADINGS}:
-            index_start = line_no
-            break
-
-    if index_start is None:
+    if index is None:
         return [
-            Finding(path, 0, "R1", "%d lines and no index; a reader has no way in" % len(lines))
+            Finding(
+                path, 0, "R1", "%d lines and no index; a reader has no way in" % len(page.lines)
+            )
         ]
 
-    # Only the index block counts: from the index heading to the next heading of any level. A link
-    # to the section from the body does not put it in the index, and counting the whole document
-    # accepted an index missing a section the body happened to cite (#257).
-    index_end = next((n for n, _, _ in hs if n > index_start), len(lines) + 1)
-    linked = {
-        t.lower() for line in lines[index_start:index_end - 1] for t in LINK_TARGET.findall(line)
-    }
-    # The index heading is not a section the index owes a link to. Folded, or `Índice` is reported
-    # as missing from its own list — measured on `docs/SETUP.md` of `solvelab/ferdinand@66346d4`.
-    missing = [
-        s for s in sections if anchor_of(s) not in linked and fold(s) not in index_names
-    ]
+    missing = [h.text for h in sections if h.anchor not in linked]
     if missing:
         return [
             Finding(
                 path,
-                index_start,
+                index.line,
                 "R1",
                 "the index misses %d of %d sections: %s"
                 % (len(missing), len(sections), ", ".join(missing[:5])),
@@ -286,26 +714,30 @@ def check_index(path: str, lines: list[str]) -> list[Finding]:
     return []
 
 
-def check_cell_length(path: str, lines: list[str]) -> list[Finding]:
-    """R2 — a cell over the limit is prose, and prose does not fit a cell."""
+def check_cell_length(path: str, page: Page) -> list[Finding]:
+    """R2 — a cell over the limit is prose, and prose does not fit a cell.
+
+    Measured on what the reader sees: a long address behind a short link is not prose.
+    """
     out = []
-    for _, rows in tables(lines):
+    for _, rows in page.tables:
         for line_no, row in rows:
             for cell in row:
-                if len(cell) > MAX_CELL_CHARS:
+                size = len(rendered_text(cell, page.refs))
+                if size > MAX_CELL_CHARS:
                     out.append(
                         Finding(
                             path,
                             line_no,
                             "R2",
                             "cell of %d characters; the limit is %d — this is a section, not a row"
-                            % (len(cell), MAX_CELL_CHARS),
+                            % (size, MAX_CELL_CHARS),
                         )
                     )
     return out
 
 
-def check_option_table(path: str, lines: list[str]) -> list[Finding]:
+def check_option_table(path: str, page: Page) -> list[Finding]:
     """R3 — past the threshold, a catalog is navigated, not scanned.
 
     Counted per table AND per document. A per-table threshold alone is evaded by splitting one
@@ -315,11 +747,9 @@ def check_option_table(path: str, lines: list[str]) -> list[Finding]:
     """
     out = []
     total = 0
-    anchored = sum(
-        1 for _, level, text in headings(lines) if level == 4 and OPTION_NAME.match(text.strip())
-    )
-    for start, rows in tables(lines):
-        options = [cells for _, cells in rows if cells and OPTION_NAME.match(cells[0])]
+    anchored = any(OPTION_NAME.match(h.text) for h in headings(page))
+    for start, rows in page.tables:
+        options = [cells for _, cells in rows[1:] if cells and OPTION_NAME.match(cells[0])]
         total += len(options)
         if len(options) > MAX_OPTION_TABLE_ROWS:
             out.append(
@@ -331,7 +761,7 @@ def check_option_table(path: str, lines: list[str]) -> list[Finding]:
                     "per option, so each one gets an anchor" % (len(options), MAX_OPTION_TABLE_ROWS),
                 )
             )
-    if total > MAX_OPTION_TABLE_ROWS and anchored == 0:
+    if total > MAX_OPTION_TABLE_ROWS and not anchored:
         out.append(
             Finding(
                 path,
@@ -345,15 +775,16 @@ def check_option_table(path: str, lines: list[str]) -> list[Finding]:
     return out
 
 
-def check_anatomy(path: str, lines: list[str]) -> list[Finding]:
+def check_anatomy(path: str, page: Page) -> list[Finding]:
     """R4 — an option section repeats the same fields in the same order, or it is six documents."""
     out = []
-    hs = headings(lines)
-    for idx, (line_no, level, text) in enumerate(hs):
-        if level != 4 or not OPTION_NAME.match(text.strip()):
+    hs = headings(page)
+    for idx, h in enumerate(hs):
+        if h.level != 4 or not OPTION_NAME.match(h.text):
             continue
-        end = hs[idx + 1][0] - 1 if idx + 1 < len(hs) else len(lines)
-        body = [l for l in lines[line_no:end] if l.strip()]
+        line_no = h.line
+        end = hs[idx + 1].line - 1 if idx + 1 < len(hs) else len(page.lines)
+        body = [l for l in page.lines[line_no:end] if l.strip()]
         if not body:
             out.append(Finding(path, line_no, "R4", "option entry with no body"))
             continue
@@ -388,17 +819,18 @@ def check_anatomy(path: str, lines: list[str]) -> list[Finding]:
     return out
 
 
-def check_long_section(path: str, lines: list[str]) -> list[Finding]:
+def check_long_section(path: str, page: Page) -> list[Finding]:
     """R6 — reports, never judges. A long parent with many children is where the tree lies."""
     out = []
-    hs = [(n, lv, t) for n, lv, t in headings(lines) if lv in (2, 3)]
-    for idx, (line_no, level, text) in enumerate(hs):
+    hs = [(h.line, h.level) for h in headings(page) if h.level <= 3]
+    for idx, (line_no, level) in enumerate(hs):
         if level != 2:
             continue
-        end = len(lines)
+        end = len(page.lines)
         children = 0
-        for next_no, next_level, _ in hs[idx + 1 :]:
-            if next_level == 2:
+        for later in range(idx + 1, len(hs)):
+            next_no, next_level = hs[later]
+            if next_level <= 2:
                 end = next_no - 1
                 break
             children += 1
@@ -416,19 +848,18 @@ def check_long_section(path: str, lines: list[str]) -> list[Finding]:
     return out
 
 
-def check_alerts(path: str, lines: list[str]) -> list[Finding]:
+def check_alerts(path: str, page: Page) -> list[Finding]:
     """R7 — an alert type GitHub does not know renders as a plain quote, silently."""
     out = []
-    for i, line in enumerate(lines, start=1):
-        m = ALERT.match(line)
-        if m and m.group(1).upper() not in GFM_ALERTS:
+    for line_no, kind in page.alerts:
+        if kind.upper() not in GFM_ALERTS:
             out.append(
                 Finding(
                     path,
-                    i,
+                    line_no,
                     "R7",
                     "unknown alert type %r; GitHub renders only %s and shows the rest as a plain "
-                    "blockquote" % (m.group(1), ", ".join(GFM_ALERTS)),
+                    "blockquote" % (kind, ", ".join(GFM_ALERTS)),
                 )
             )
     return out
@@ -451,23 +882,23 @@ def owner_of(heading: str, tree: str) -> str:
     return "no slot in the map: declare a page in the index, or cut it"
 
 
-def check_readme_budget(path: str, lines: list[str]) -> list[Finding]:
+def check_readme_budget(path: str, page: Page) -> list[Finding]:
     """R8 — a README over the budget, with its longest sections and where each one goes.
 
     Lines are counted the way R1 counts them. Sections are the `##` (or, with none, the `###`, as in
     R1), each from its heading to the next heading of the same or a higher level.
     """
     name = Path(path).name
-    if not README_NAME.match(name) or len(lines) <= README_MAX_LINES:
+    if not README_NAME.match(name) or len(page.lines) <= README_MAX_LINES:
         return []
 
-    hs = headings(lines)
-    level = 2 if any(lv == 2 for _, lv, _ in hs) else 3
-    tops = [(n, lv, t) for n, lv, t in hs if lv <= level]
+    hs = headings(page)
+    level = 2 if any(h.level == 2 for h in hs) else 3
+    tops = [(h.line, h.level, h.text) for h in hs if h.level <= level]
     sizes = []
     for idx, (line_no, lv, text) in enumerate(tops):
         if lv == level:
-            end = tops[idx + 1][0] if idx + 1 < len(tops) else len(lines) + 1
+            end = tops[idx + 1][0] if idx + 1 < len(tops) else len(page.lines) + 1
             sizes.append((end - line_no, text))
     longest = sorted(sizes, key=lambda s: -s[0])[:README_SECTIONS_NAMED]
     tree = readme_tree(name)
@@ -480,7 +911,7 @@ def check_readme_budget(path: str, lines: list[str]) -> list[Finding]:
             0,
             "R8",
             "%d lines; the README budget is %d. Longest sections: %s"
-            % (len(lines), README_MAX_LINES, named or "none, the README has no sections"),
+            % (len(page.lines), README_MAX_LINES, named or "none, the README has no sections"),
         )
     ]
 
@@ -497,11 +928,11 @@ CHECKS = {
 
 
 def scan(path: Path, rules: list[str]) -> list[Finding]:
-    raw = path.read_text(encoding="utf-8").splitlines()
-    lines = strip_fences(raw)
+    # A page that is not UTF-8 is still a page: GitHub shows it with the bytes replaced.
+    page = read_blocks(path.read_bytes().decode("utf-8-sig", "replace"))
     out: list[Finding] = []
     for rule in rules:
-        out.extend(CHECKS[rule](str(path), lines))
+        out.extend(CHECKS[rule](str(path), page))
     return sorted(out, key=lambda f: (f.path, f.line, f.rule))
 
 
@@ -542,6 +973,25 @@ SELFTEST_CASES = {
     # One line over the budget, and the same for the mirror (#397).
     "R8": "# T\n\n## Configuration\n\n" + "x\n" * (README_MAX_LINES - 3),
     "R8-mirror": "# T\n\n## Configuração\n\n" + "x\n" * (README_MAX_LINES - 3),
+    # Markdown read the way GitHub reads it (#431). Each page hid its defect from the old reader.
+    # Four spaces make indented code, not a fence that hides the rest of the page.
+    "R7-fence-indented-by-4": "Text.\n\n    ```\n\n> [!DANGER]\n",
+    # A fence opened on a list item's line closes there, instead of opening a second one.
+    "R7-fence-on-list-line": "- ```\n  code\n  ```\n\n> [!DANGER]\n",
+    # A backtick in the info string makes it inline code.
+    "R7-inline-triple-backtick": "```x``` runs.\n\n> [!DANGER]\n",
+    # A heading may be indented by up to three spaces.
+    "R1-heading-indented": "   ## A\n\n" + "x\n" * 120,
+    # The byte order mark does not hide the first heading.
+    "R1-byte-order-mark": "\ufeff## A\n\n" + "x\n" * 120,
+    # The second `## Setup` is `#setup-1`.
+    "R1-repeated-first-only": "## Index\n\n- [S](#setup)\n\n## Setup\n\n## Setup\n\n" + "x\n" * 120,
+    # Only the heading used as the index is exempt, not every heading with an index name.
+    "R1-index-named-section": "## Contents\n\n- [S](#setup)\n\n## Setup\n\n## Summary\n\n"
+    + "x\n" * 120,
+    "R2-no-outer-pipes": "a | b\n--|--\nx | %s\n" % ("y" * 130),
+    "R2-table-in-quote": "> | a |\n> |---|\n> | %s |\n" % ("y" * 130),
+    "R7-alert-hyphen": "> [!SEE-ALSO]\n",
 }
 
 #: A case whose file name matters is written under that name; every other case is `case-<key>.md`.
@@ -569,6 +1019,80 @@ SELFTEST_SILENT = {
     "R8-under": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 5)),
     "R8-at": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 4)),
     "R8-not-a-readme": ("GUIDE.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 3)),
+    # What GitHub does not render as content, or renders differently (#431).
+    # A fence closes only on its own character, at least as long as the one that opened it.
+    "R7-fence-in-longer-fence": ("GUIDE.md", "````\n```\n> [!DANGER]\n````\n"),
+    "R7-fence-of-other-kind": ("GUIDE.md", "```\n~~~\n> [!DANGER]\n```\n"),
+    "R7-html-comment": ("GUIDE.md", "<!--\n> [!DANGER]\n-->\n"),
+    "R7-indented-code": ("GUIDE.md", "Text.\n\n    > [!DANGER]\n"),
+    "R7-fence-in-quote": ("GUIDE.md", "> ```\n> [!DANGER]\n> ```\n"),
+    # A YAML comment in the front matter is not a section.
+    "R1-front-matter": (
+        "GUIDE.md",
+        "---\ntitle: T\n## note\n---\n\n## Index\n\n- [A](#a)\n\n## A\n\n" + "x\n" * 120,
+    ),
+    "R1-closing-hashes": ("GUIDE.md", "## Index\n\n- [A](#a)\n\n## A ##\n\n" + "x\n" * 120),
+    # U+2028 does not end a Markdown line.
+    "R7-line-separator": ("GUIDE.md", "text\u2028> [!DANGER]\n"),
+    "R1-link-title": ("GUIDE.md", '## Index\n\n- [A](#a "T")\n\n## A\n\n' + "x\n" * 120),
+    "R1-percent-encoded-link": (
+        "GUIDE.md",
+        "## Index\n\n- [C](#caf%C3%A9)\n\n## Café\n\n" + "x\n" * 120,
+    ),
+    "R1-reference-link": (
+        "GUIDE.md",
+        "## Index\n\n- [A][r]\n\n[r]: #a\n\n## A\n\n" + "x\n" * 120,
+    ),
+    # The anchor comes from the text a reader sees.
+    "R1-emphasis-in-heading": (
+        "GUIDE.md",
+        "## Index\n\n- [S](#setup)\n\n## _Setup_\n\n" + "x\n" * 120,
+    ),
+    "R1-html-in-heading": (
+        "GUIDE.md",
+        '## Index\n\n- [S](#setup)\n\n## <a name="i"></a>Setup\n\n' + "x\n" * 120,
+    ),
+    # Vowel signs stay in the anchor.
+    "R1-combining-marks": (
+        "GUIDE.md",
+        "## Index\n\n- [H](#हिन्दी)\n\n## हिन्दी\n\n" + "x\n" * 120,
+    ),
+    # No delimiter row, no table.
+    "R2-pipes-no-delimiter": ("GUIDE.md", "| %s |\n" % ("y" * 130)),
+    # A link counts by its text, not by its address.
+    "R2-link-address": (
+        "GUIDE.md",
+        "| a |\n|---|\n| [s](https://example.com/%s) |\n" % ("p/" * 70),
+    ),
+    # The header is not an option, even in code style.
+    "R3-header": (
+        "GUIDE.md",
+        "| `NAME` | d |\n|---|---|\n" + "".join("| `V%02d` | d |\n" % i for i in range(25)),
+    ),
+    # An option section has an anchor at any heading level.
+    "R3-level-3-sections": (
+        "GUIDE.md",
+        "".join(
+            "| v |\n|---|\n" + "".join("| `V%d_%02d` |\n" % (g, i) for i in range(13)) + "\n"
+            for g in range(2)
+        )
+        + "### `V0_00`\n",
+    ),
+    # A level-1 heading ends a `##` section.
+    "R6-level-1-ends-section": (
+        "GUIDE.md",
+        "## Setup\n\n# Two\n\n" + "".join("### C%d\n\n%s" % (i, "x\n" * 25) for i in range(4)),
+    ),
+    # An alert marker counts only on the first line of a quote.
+    "R7-marker-mid-quote": ("GUIDE.md", "> Text\n> [!DANGER] is not used.\n"),
+    # `#setup-1` is the second heading of that name, here the only `##` one.
+    "R1-repeated-second-linked": (
+        "GUIDE.md",
+        "## Index\n\n- [S](#setup-1)\n\n### Setup\n\n## Setup\n\n" + "x\n" * 120,
+    ),
+    # Known limit, not a fix: a field that does not apply is omitted, so a missing one passes.
+    # The old script was silent here too.
+    "R4-omitted-field": ("GUIDE.md", "#### `A_VAR`\n\n**Tipo** port\n"),
 }
 
 #: A document that violates nothing implemented here. A check firing on it is a false positive.
@@ -580,7 +1104,26 @@ SELFTEST_CLEAN = (
 )
 
 
+#: A `##` over the R6 threshold with four subsections, and nothing else to report (#431).
+SELFTEST_LONG_PARENT = "## P\n\n" + "".join("### C%d\n\n%s" % (i, "x\n" * 19) for i in range(4))
+
+#: What only `main` decides, on a folder of files (#431): (files, exit code, text in the output).
+SELFTEST_COMMANDS = {
+    "report-only-exit": ({"p.md": SELFTEST_LONG_PARENT.encode()}, 0, "[R6]"),
+    "report-and-failure-exit": (
+        {"p.md": (SELFTEST_LONG_PARENT + "\n> [!DANGER]\n").encode()},
+        1,
+        "[R7]",
+    ),
+    # A folder named like a page is walked, not read.
+    "folder-named-like-page": ({"guide.md/intro.md": b"# T\n"}, 0, "in 1 file(s)"),
+    "not-utf-8": ({"p.md": b"# T\n\xff\n"}, 0, "in 1 file(s)"),
+}
+
+
 def selftest() -> int:
+    import contextlib
+    import io
     import tempfile
 
     failures = []
@@ -615,15 +1158,33 @@ def selftest() -> int:
         if noise:
             failures.append("clean document reproved: %s" % "; ".join(noise))
 
+        for case, (files, code, text) in SELFTEST_COMMANDS.items():
+            folder = Path(tmp) / case
+            for name, data in files.items():
+                (folder / name).parent.mkdir(parents=True, exist_ok=True)
+                (folder / name).write_bytes(data)
+            output = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    got = main([str(folder)])
+            except Exception as error:  # a traceback is the failure under test
+                failures.append("command case %s raised %s" % (case, type(error).__name__))
+                continue
+            if got != code or text not in output.getvalue():
+                failures.append("command case %s returned %d, expected %d with %r" % (case, got, code, text))
+
     for line in failures:
         print("selftest: %s" % line, file=sys.stderr)
     missed = [f for f in failures if "did not fire" in f or "without naming" in f]
     loud = [f for f in failures if f.startswith("boundary")]
+    broken = [f for f in failures if f.startswith("command")]
     print(
-        "selftest: %d/%d injected defects detected; %d/%d boundary cases silent; clean document %s"
+        "selftest: %d/%d injected defects detected; %d/%d boundary cases silent; clean document %s; "
+        "%d/%d command-line cases"
         % (len(SELFTEST_CASES) - len(missed), len(SELFTEST_CASES),
            len(SELFTEST_SILENT) - len(loud), len(SELFTEST_SILENT),
-           "silent" if not any(f.startswith("clean") for f in failures) else "REPROVED")
+           "silent" if not any(f.startswith("clean") for f in failures) else "REPROVED",
+           len(SELFTEST_COMMANDS) - len(broken), len(SELFTEST_COMMANDS))
     )
     return 1 if failures else 0
 
@@ -671,9 +1232,13 @@ def main(argv: list[str] | None = None) -> int:
     files: list[Path] = []
     for raw in args.paths:
         p = Path(raw)
-        if p.is_dir():
-            files.extend(sorted(p.rglob("*.md")))
-        elif p.is_file():
+        if os.path.isdir(p):
+            # A folder may be named like a page and a link may point nowhere. What cannot even be
+            # looked at is kept, so the read below reports it.
+            files.extend(
+                f for f in sorted(p.rglob("*.md")) if os.path.isfile(f) or not os.path.lexists(f)
+            )
+        elif os.path.isfile(p):
             files.append(p)
         else:
             print("check-doc-structure: no such path: %s" % raw, file=sys.stderr)
@@ -689,8 +1254,13 @@ def main(argv: list[str] | None = None) -> int:
         ]
 
     findings: list[Finding] = []
+    unread = 0
     for f in files:
-        findings.extend(scan(f, rules))
+        try:
+            findings.extend(scan(f, rules))
+        except OSError as error:
+            unread += 1
+            print("check-doc-structure: cannot read %s: %s" % (f, error.strerror), file=sys.stderr)
 
     for finding in findings:
         print(finding.render())
@@ -698,8 +1268,12 @@ def main(argv: list[str] | None = None) -> int:
         "findings: %d in %d file(s); rules run: %s"
         % (len(findings), len(files), ",".join(rules))
     )
-    return 1 if findings else 0
+    failed = any(f.rule not in REPORT_ONLY for f in findings)
+    return 2 if unread else 1 if failed else 0
 
 
 if __name__ == "__main__":
+    # A finding quotes the page and its path: neither may stop the run on a narrow output encoding.
+    sys.stdout.reconfigure(errors="backslashreplace")
+    sys.stderr.reconfigure(errors="backslashreplace")
     sys.exit(main())
