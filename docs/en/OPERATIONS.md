@@ -264,12 +264,12 @@ instead of matching a prompt. It runs for `Write|Edit|MultiEdit|NotebookEdit` an
 **path** and the written **content** to
 [`check-identifier-locale.py`](../../skills/code-locale/references/check-identifier-locale.py).
 
-- On `PostToolUse` — the event it has today — it **informs**: the findings, including the advisory
+- On `PostToolUse`, after the write, it **informs**: the findings, including the advisory
   `en-unknown` question ("is this word English?"), travel in `hookSpecificOutput.additionalContext`,
   not on plain stdout — `PostToolUse` is not one of the events that turn stdout into context
   (`UserPromptSubmit`, `UserPromptExpansion`, `SessionStart` are), so a hook that printed would be
   silently useless. The file is already on disk when it speaks.
-- Since #137 (v2.22.0) the same hook also runs on `PreToolUse` with the same matcher: there a gating
+- On `PreToolUse`, before the write, with the same matcher (since #137, v2.22.0): there a gating
   finding (`pt-*`, `path-pt-*`) **denies the write** through
   `hookSpecificOutput.permissionDecision: "deny"`, with every finding and the exits in the reason, and
   the file is never written. The event decides the envelope, not the measurement.

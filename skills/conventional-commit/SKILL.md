@@ -10,7 +10,7 @@ description: >-
   items (that is `backlog`).
 metadata:
   author: solvelab
-  version: 1.3.3
+  version: 1.3.4
   category: git
 license: MIT
 compatibility: Works in any environment with git access.
@@ -39,8 +39,7 @@ the type.
 <optional body explaining the "why", not the "what">
 ```
 
-- Subject line language follows the repo's existing convention (solvelab project repos use
-  Portuguese; this catalog repo uses English) — check `git log` and match it. The **code** the
+- Subject line language follows the repo's existing convention — check `git log` and match it. The **code** the
   commit carries is English regardless, and so is the `scope`, which names a module (`code-locale`).
 - Imperative mood, no trailing period.
 - Scope is optional but encouraged when the change is localized to a module/folder.
@@ -122,8 +121,9 @@ mandatory by this convention. Never let the emoji *replace* the type.
     default PR body template appends such a line, strip it before submitting.
   - **Rationale:** the work is a human–AI interaction where the human is the author and idealizer; AI
     is a tool. Git artifacts must not attribute authorship to the AI.
-- Always use the `git commit -m "$(cat <<'EOF' ... EOF)"` heredoc pattern to avoid shell escaping
-  issues.
+- Pass the message with `git commit -F <file>` or with the quoted heredoc
+  `git commit -m "$(cat <<'EOF' ... EOF)"`, never inline in double quotes: the shell would expand what is
+  in it. A command batch takes the file (`agent-delegation`).
 - Only stage files relevant to the change being committed — never `git add -A`/`git add .` blindly.
 - Prefer new commits over `--amend` unless the user explicitly asks to amend.
 

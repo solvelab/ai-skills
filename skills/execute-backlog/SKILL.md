@@ -14,7 +14,7 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.23.1
+  version: 1.24.0
   category: process
 license: MIT
 compatibility: >-
@@ -107,7 +107,8 @@ it can discover there (tests/lint/build/typecheck).
    params, DB tables and columns, enum values, event and topic names, config keys and log field keys
    are English even when the issue, the commits and the comments are not. Names come from the item's
    Glossary; a domain term with no faithful translation is kept only when that Glossary lists it. An
-   unlisted term always stops and asks, never an improvised translation (`code-locale`).
+   unlisted term always stops and asks, never an improvised translation (`code-locale`), and never an
+   inline `locale-ok` in place of the question: the reason in the code records the answer, it does not give it.
    A comment posted on the issue is prose: it follows the language the item is written in, never the
    language of the conversation.
 9. **The project's rite wins** — at every stage the card advances, discover and follow the target
@@ -156,7 +157,8 @@ it can discover there (tests/lint/build/typecheck).
 3. **Completeness gate** — the item must have enough to execute: goal, scope, acceptance
    criteria. Also re-check against the *current* codebase (drift since grooming: files renamed,
    feature landed meanwhile). Gaps/contradictions → report and ask: proceed as-is (user accepts
-   risk), refine first (point to `/backlog`), or abort. Never guess missing scope. A code-producing
+   risk), refine first (`/backlog refine #<n>`, which edits this issue after its own preview; this run ends and
+   starts again at step 1), or abort. Never guess missing scope. A code-producing
    item with no Glossary is a soft signal, not a gap — flag it and derive the rows in step 5.
    **An open blocker stops the run here**, with the card where it is: name each one and ask — go ahead
    anyway, work on the blocker instead (it starts at step 1), or stop. `hidden_blockers` above zero stops
@@ -167,6 +169,10 @@ it can discover there (tests/lint/build/typecheck).
    assignee and ask — take it over (`gh issue edit <n> --remove-assignee <login> --add-assignee "@me"`,
    at step 8), work alongside (only `--add-assignee "@me"`, at step 8), or stop. Assigned only to the
    session's account is not a stop.
+   **Gaps, blockers and assignee go in one message, as separate numbered questions**, each with its own choices:
+   check the three before asking. Each gate needs its own answer: silence, a general "ok" or "go ahead", or the
+   answer to another question does not answer a gate that offers choices. Ask again only what is still open, and
+   move no card before every one is answered. An answer that ends the run ends it, whatever the others say.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
@@ -253,7 +259,8 @@ it can discover there (tests/lint/build/typecheck).
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
     back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
     for a decision before any PR is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
-    of the sweep, not a separate afterthought. On the last open part of a set, the parent's criteria are
+    of the sweep, not a separate afterthought. Its archive task is the exception: step 15 does it after the merge, so here
+    it stays open and is not a gap. On the last open part of a set, the parent's criteria are
     swept too, in the same gate (*The last part* in `references/split-sets.md`).
 13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, and a second closing line for
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left

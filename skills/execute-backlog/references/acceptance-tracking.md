@@ -54,8 +54,8 @@ Rules:
    heading/spacing/markdown normalization, no trailing-newline changes.
 3. **Diff before writing.** `diff` the fetched body against the edited file; every hunk must be a
    checkbox flip. Any other hunk → abort the edit and report it.
-4. Never untick a box someone else ticked; a box already `[x]` that the run disproved → leave it,
-   report the contradiction, ask.
+4. Never untick a box someone else ticked. A box already `[x]` that the run disproved stays as it is and
+   goes to the question of *Gate before the PR*, with what disproved it.
 
 ## Evidence table
 
@@ -82,10 +82,19 @@ The result of this walk is written down (*What is recorded* in `references/execu
 
 A criterion this run tried and could not solve needs a decision: say what was tried and what came out.
 
-With a gap that the person has not decided yet → stop, present the list with the reason of each one, and ask:
+Two more entries wait for a decision of the person, and enter the same list instead of a question of their own:
+
+- **A box already ticked that the run disproved**, when this run cannot solve it → say what disproved it. The
+  box is not changed before the answer, which may be to untick it.
+- **A criterion rewritten during the run** → show the old and the new text, and leave its box empty. The
+  answer says which text counts; one this run can still meet goes back to implementation.
+
+With an entry that the person has not decided yet → stop, present the list with the reason of each one, and ask
+once for the whole list. Each entry needs its own answer: a general "ok" does not decide one that offers a
+choice, and what is left open is asked again before any PR. The answers:
 
 - open the PR with the gap documented — a **Known gaps** section in the PR body listing each
-  unticked criterion, why this run cannot solve it and how to verify it, plus the same list in the
+  unticked or disproved criterion, why this run cannot solve it and how to verify it, plus the same list in the
   issue comment, or
 - abort.
 
@@ -103,4 +112,4 @@ question of step 14, not discovered after it.
 |---|---|
 | `gh issue edit` fails | report the exact command and the body-file path; the execution result stands, the ticks are pending |
 | body changed between fetch and edit | discard the edit, re-fetch, re-map, redo the flip |
-| criterion text no longer matches (item was rewritten mid-run) | do not guess a mapping; report the mismatch and ask |
+| criterion text no longer matches (item was rewritten mid-run) | do not guess a mapping; leave the box empty and put the mismatch in the question of *Gate before the PR* |

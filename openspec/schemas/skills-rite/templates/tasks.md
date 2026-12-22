@@ -80,4 +80,5 @@
 - [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
 - [ ] V.3 README / docs updated where the change alters catalog composition or usage
-- [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`
+- [ ] V.4 After the pull request of this change is merged: `openspec archive <id> --yes`, on its own branch
+      and pull request. Stays open until then, and is not a gap (`execute-backlog`)

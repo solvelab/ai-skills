@@ -127,6 +127,22 @@ gh issue edit ISSUE_URL --add-label NAME
 A board field is filled with its `gh project item-edit` line from *Set fields*, or with the call in *Org
 issue fields* below when it is one of those.
 
+## Refine an existing issue
+
+Only the one issue the person names as the one to change, after its preview is approved (*Refine an issue the
+person names* in `../SKILL.md`). `old-<n>.json` was saved before the preview and `new-<n>.md` is the approved text:
+
+```bash
+gh issue view <n> -R OWNER/REPO --json title,body > old-<n>.json       # before the preview
+gh issue view <n> -R OWNER/REPO --json title,body > now-<n>.json       # right before writing
+cmp old-<n>.json now-<n>.json \
+  && gh issue edit <n> -R OWNER/REPO --body-file new-<n>.md            # --title "TITLE" when it was approved too
+gh issue view <n> -R OWNER/REPO --json body --jq .body | diff -B - new-<n>.md   # read back; -B: a last blank line is no difference
+```
+
+`cmp` reports a difference → somebody changed the issue after the preview: write nothing and show a new preview.
+Approved card values are filled with *Fill what is missing* and *Set fields*, Status never.
+
 ## Org issue fields (Priority/Effort mirrored into the board)
 
 A single-select field that `gh project field-list` returns with an **empty options array** is

@@ -184,7 +184,7 @@ openspec/
 | Propose | `/opsx:propose <idea>` | Scaffolds proposal → spec deltas → design → tasks with the gates below |
 | Validate | `openspec validate <id> --strict` + `./scripts/validate-rite.sh` | Gate before any code |
 | Apply | `/opsx:apply <id>` | Implements each task, ticks `[x]` with evidence |
-| Archive | `/opsx:archive <id>` | Merges deltas into `specs/`, moves the change to `archive/` |
+| Archive | `/opsx:archive <id>` | After the pull request is merged, on its own branch: merges deltas into `specs/`, moves the change to `archive/` |
 
 ## The four mandatory gates
 
@@ -198,7 +198,7 @@ openspec/
 - `tasks.md` → `## Quality Gates (MANDATORY)` (second-to-last group) — adversarial review of every
   touched skill: uniform frontmatter, English-only content, testable non-colliding triggers.
 - `tasks.md` → `## Validation & Closure (MANDATORY)` (last group) — strict validation green, catalog
-  discovery intact, docs updated, then archive.
+  discovery intact, docs updated, and the archive after the merge.
 
 `tasks.md` also opens with `## Evidence & Sources (MANDATORY)` (first group) — what was read and
 probed before anything was written. Evidence is what you *read*; simulation is what you *ran*.
