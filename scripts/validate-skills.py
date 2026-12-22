@@ -17,8 +17,8 @@ Implements the mechanically checkable half of openspec/specs/skills-authoring:
   C12 out-of-skill path                     (a path that resolves only in a full checkout of this repo)
   C13 anti-trigger clause                   (the description says where the skill does NOT apply)
 
-Before any of them, every *.md under skills/ is opened: one that cannot be read as UTF-8 text is an
-`unreadable file` finding, and the checks go on. It has no number because it is not an authoring rule.
+Besides them, every page these checks read that is not UTF-8 text, or cannot be opened, is an `unreadable
+file` finding, and the checks go on. It has no number because it is not an authoring rule.
 
 Exit 1 on any finding. Run from the repo root.
 """
@@ -98,13 +98,24 @@ def read_page(path: Path) -> tuple[str, str]:
 
 
 def check_readable() -> list[Path]:
-    """Report every *.md under skills/ that cannot be read, and return the ones that can."""
+    """Report every page under skills/ that cannot be read, and return the ones that can.
+
+    The walk alone is not enough: `rglob` does not enter a linked directory, while the loops in `main` do
+    when the link is the skill or its references/. A page they read and this function missed would lose its
+    reason, and the run would pass.
+    """
+    pages = {*(ROOT / "skills").rglob("*.md"), *SKILLS}
+    for p in SKILLS:
+        pages.update((p.parent / "references").rglob("*.md"))
     readable = []
-    for path in sorted((ROOT / "skills").rglob("*.md")):
+    for path in sorted(pages):
+        rel = path.relative_to(ROOT)
+        name = rel.as_posix()
         problem = read_page(path)[1]
+        if not problem and _printable(name) != name:
+            problem = "the file name is not UTF-8"       # the C9 checker ends when it prints such a name
         if problem:
-            rel = path.relative_to(ROOT)
-            add(rel.parts[1], "unreadable file", f"{rel.as_posix()}: {problem}")
+            add(rel.parts[1], "unreadable file", f"{name}: {problem}")
         else:
             readable.append(path)
     return readable
@@ -392,9 +403,10 @@ def check_tags(skill: str, text: str) -> None:
 # "When to use this skill" was added after skills/api-resilience-testing shipped one for months
 # under the four original titles' noses: same content as its description, read only after routing.
 # The forms are the ones Markdown renders as the same heading (issue #443): up to three spaces before
-# the hashes, spaces or tabs after them, and a closing run that a space or tab separates from the text.
-META_HEADING = re.compile(r"^ {0,3}##[ \t]+(How to Use|When to use this skill|Trigger Test Cases|Prompt|Usage)"
-                          r"(?:[ \t]+#+)?[ \t]*$", re.M | re.I)
+# the hashes, spaces or tabs after them and between the words, and a closing run that a space or tab
+# separates from the text. The tail is `\s*`, which also takes the no-break space a renderer keeps.
+META_TITLES = "How to Use|When to use this skill|Trigger Test Cases|Prompt|Usage".replace(" ", r"[ \t]+")
+META_HEADING = re.compile(rf"^ {{0,3}}##[ \t]+({META_TITLES})(?:[ \t]+#+)?\s*$", re.M | re.I)
 
 
 def check_meta(skill: str, text: str) -> None:
@@ -403,12 +415,14 @@ def check_meta(skill: str, text: str) -> None:
     Triggers and anti-triggers belong in the frontmatter description, which is what the model
     reads when choosing a skill.
 
+    Only the body is judged: an indented `## Usage` in the frontmatter is a YAML comment or folded text.
+
     KNOWN LIMIT — one line is judged at a time, with no Markdown parser:
       - Silent although it renders: the heading on the line of a list marker, inside a list item indented
         by more than three spaces, inside a blockquote, underlined with dashes, or with markup in its text.
-      - Reported although it does not render: the heading inside a fenced block or an HTML comment.
+      - Reported although it does not render: the heading inside a fenced block or an HTML block or comment.
     """
-    for m in META_HEADING.finditer(text):
+    for m in META_HEADING.finditer(text.split("---", 2)[-1]):
         add(skill, "C8 meta section", f"`{m.group(0).strip()}` — move its content to the description")
 
 
@@ -486,9 +500,8 @@ def check_limits(skill: str, text: str) -> None:
 
 # ── C11: orphan reference ─────────────────────────────────────────────────
 def _cited_files(skill_dir: Path, path: Path, text: str) -> set[Path]:
-    """Files under skill_dir/references/ that `path` cites by link or inline path, resolved."""
+    """Files that `path` cites by link or inline path, resolved."""
     text = FENCE.sub("", text)
-    refs = skill_dir / "references"
     out: set[Path] = set()
     targets = [m.group(1) for m in LINK.finditer(text)]
     targets += [m.group(1).strip() for m in INLINE.finditer(text)]
@@ -502,11 +515,7 @@ def _cited_files(skill_dir: Path, path: Path, text: str) -> set[Path]:
             t = t[len(prefix):]
         for b in (path.parent, skill_dir):
             cand = b / t
-            if cand.is_file():
-                try:
-                    cand.resolve().relative_to(refs.resolve())
-                except ValueError:
-                    continue
+            if cand.is_file():                       # the caller keeps only the ones under references/
                 out.add(cand.resolve())
     return out
 
@@ -530,7 +539,8 @@ def check_orphan_refs(skill: str, skill_dir: Path) -> None:
     if not refs.is_dir():
         return
     # a directory named `x.md` or a dangling link is already an `unreadable file`
-    all_md = {p.resolve() for p in refs.rglob("*.md") if p.is_file()}
+    pages = {p.resolve(): p for p in refs.rglob("*.md") if p.is_file()}
+    all_md = pages.keys()
     entry = skill_dir / "SKILL.md"
     reached = _cited_files(skill_dir, entry, read_page(entry)[0]) & all_md
     frontier = set(reached)
@@ -542,7 +552,7 @@ def check_orphan_refs(skill: str, skill_dir: Path) -> None:
         reached |= nxt
     for orphan in sorted(all_md - reached):
         add(skill, "C11 orphan reference",
-            f"{orphan.relative_to(skill_dir.resolve()).as_posix()} is linked from neither SKILL.md "
+            f"{pages[orphan].relative_to(skill_dir).as_posix()} is linked from neither SKILL.md "
             "nor a reachable reference")
 
 
