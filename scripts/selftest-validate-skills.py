@@ -166,6 +166,7 @@ CASES = {
  "C8 silent: indented by a tab is code": heading(b"\t## Usage"),
  "C8 silent: hashes glued to the word are text": heading(b"## Usage##"),
  "C8 silent: a second closing run is text": heading(b"## Usage # #"),
+ "C8 silent: a no-break space after the hashes makes them text": heading(b"## Usage ##\xc2\xa0"),
  "C8 silent: no space after the hashes": heading(b"##Usage"),
  "C8 silent: one hash is another heading": heading(b"# Usage"),
  "C8 silent: three hashes are another heading": heading(b"### Usage"),

@@ -404,9 +404,10 @@ def check_tags(skill: str, text: str) -> None:
 # under the four original titles' noses: same content as its description, read only after routing.
 # The forms are the ones Markdown renders as the same heading (issue #443): up to three spaces before
 # the hashes, spaces or tabs after them and between the words, and a closing run that a space or tab
-# separates from the text. The tail is `\s*`, which also takes the no-break space a renderer keeps.
+# separates from the text. With no closing run the tail is `\s*`, which also takes a no-break space; after
+# one, that space makes the hashes part of the text.
 META_TITLES = "How to Use|When to use this skill|Trigger Test Cases|Prompt|Usage".replace(" ", r"[ \t]+")
-META_HEADING = re.compile(rf"^ {{0,3}}##[ \t]+({META_TITLES})(?:[ \t]+#+)?\s*$", re.M | re.I)
+META_HEADING = re.compile(rf"^ {{0,3}}##[ \t]+({META_TITLES})(?:[ \t]+#+[ \t]*|\s*)$", re.M | re.I)
 
 
 def check_meta(skill: str, text: str) -> None:
