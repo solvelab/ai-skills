@@ -102,7 +102,8 @@ The maintainer approved US$ 5 in total. The cost is the `total_cost_usd` of Clau
 ## Amendment 1, 2026-12-22, after round 1 and before any score was read
 
 Both sessions of `diff-blocks` were cut by their cap, and rule 5 of *Money* stopped the measurement with US$ 2.58 spent.
-The person in charge of the queue approved what follows, inside the same limit.
+The coordinator of the queue decided what follows, inside the same limit and under a delegation to review plans. The
+maintainer did not decide it.
 
 1. `diff-blocks` leaves because of its cost, at both levels. Its two sessions stay in the total, and nothing is compared
    between levels from them. The gap is averaged over the two reviews.
