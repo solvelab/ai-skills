@@ -39,6 +39,8 @@
 - [ ] 2.1 C8 reconhece o título com recuo de até 3 espaços, espaços ou tab e cerquilhas de fechamento; o que fica de fora está escrito nela
 - [ ] 2.2 Um arquivo que não pode ser lido vira um achado com o caminho e o motivo, uma vez só, e as outras checagens continuam
 - [ ] 2.3 C9 recebe só os arquivos legíveis e continua olhando as outras skills
+- [ ] 2.4 `check_readable` olha tudo o que as checagens leem, também atrás de uma pasta que é um link, e relata o nome que não é UTF-8
+- [ ] 2.5 C8 lê só o corpo e aceita qualquer espaço no fim da linha; C11 não termina com uma página que é um link para fora da skill
 
 ## 3. Self-test
 
@@ -46,7 +48,8 @@
 - [ ] 3.2 Casos em silêncio: recuo de 4 espaços, `## Usage##`, `### Usage`
 - [ ] 3.3 `SKILL.md` e página de `references/` que não são UTF-8: o caminho no achado, e um defeito de C8 e um de C9 em outras skills relatados
 - [ ] 3.4 Pasta e link quebrado com nome `.md` em `references/`
-- [ ] 3.5 O self-test novo contra o script de `1ca8bab`: cada caso falha, menos os de silêncio
+- [ ] 3.5 Um caso para cada achado da revisão adversarial e para cada mudança que o self-test não notava
+- [ ] 3.6 O self-test novo contra o script de `1ca8bab`: cada caso falha, menos os de silêncio
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

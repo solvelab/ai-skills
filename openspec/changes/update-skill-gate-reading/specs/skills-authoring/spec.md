@@ -11,7 +11,7 @@ when choosing a skill.
 The check SHALL recognise such a section by its level-two hash heading wherever the heading stands on a line of
 its own indented by at most three spaces, with any spaces or tabs between the hashes and the text, and with or
 without a closing run of hashes separated from the text. A line indented by four spaces is code and SHALL NOT be
-reported. The forms the check does not tell apart SHALL be named in the check itself.
+reported, and neither SHALL a line of the frontmatter. The forms the check does not tell apart SHALL be named in the check itself.
 
 Folding a trigger into the description SHALL respect the size limit fixed by *Uniform frontmatter
 metadata*. When the description cannot hold everything, what stays is what routes: the quoted
@@ -62,7 +62,8 @@ that restates triggers.
 
 A Markdown file under `skills/` that cannot be read as UTF-8 text SHALL be one finding of the skill check, carrying
 the path of the file and the reason, and SHALL NOT end the run. This covers a `SKILL.md`, a page under
-`references/`, a directory carrying the file suffix and a link to a file that does not exist. The other skills SHALL
+`references/`, a page reached through a linked directory, a directory carrying the file suffix, a link to a file
+that does not exist and a file whose name is not UTF-8. The other skills SHALL
 still be checked by every check, the ones that run in a separate process included: a check that such a file silences
 for the whole catalog reports a clean result nobody measured. When the check goes on over the text with replacement
 characters, the finding SHALL be recorded regardless of what the other checks say.
@@ -82,3 +83,18 @@ characters, the finding SHALL be recorded regardless of what the other checks sa
 
 - **WHEN** `references/` holds a directory named `x.md`, or a link to a file that does not exist
 - **THEN** the check reports it by its path instead of ending the run
+
+#### Scenario: A page behind a linked directory
+
+- **WHEN** a skill, or its `references/`, is a link to a directory, and a page in it carries a byte that is not UTF-8
+- **THEN** the check reports that page, instead of reading it and passing
+
+#### Scenario: A name that is not UTF-8
+
+- **WHEN** a readable page has a file name that is not UTF-8, and another skill carries a Portuguese identifier
+- **THEN** the check reports the name and the identifier
+
+#### Scenario: A page that links outside its skill
+
+- **WHEN** a page under `references/` is a link to a file outside the skill
+- **THEN** the run does not end, and the page is an orphan only when nothing in the skill cites it
