@@ -33,21 +33,30 @@
 
 ## 4. Simulation & Field Proof (MANDATORY)
 
-- [ ] S.1 The documented command run on real folders, before and after
-- [ ] S.2 The 31 cases as counts, the self-test, and every page tracked in this repository with both versions
-- [ ] S.3 What escaped or behaved differently than expected
+- [x] S.1 Entry point `python3 skills/documentation/references/check-doc-structure.py --exclude 'spikes/*' README.md docs/`
+      -> before `findings: 0 in 6 file(s)`; after `docs/en/SKILLS.md:5: [R1] the index misses 3 of 11 sections`, exit 1:
+      three links land on an earlier `###` of the same name. On a folder `guide.md/` holding a page with one long
+      section -> before `IsADirectoryError`, after the `[R6]` line and exit 0
+- [x] S.2 The recorded pages of 27 cases: 77/81 right after, 0/81 before; the other 4 are the R4 known limit. The four
+      cases with hand-written pages: 4/4. `--selftest`: 33/33 defects, 40/40 silent, 4/4 command lines; each of the 30
+      fixed cases fails on `69fa4f3`. Every tracked page, 1121 files: 1082 findings before, 1021 after, each difference
+      explained in the pull request. 20,000 random pages against cmark-gfm: 19,861 equal
+- [x] S.3 The adversarial review found ten points: nine fixed, one (an `<a name>` written by hand) written as a
+      known limit. It also found three self-tests that passed for the wrong reason; each gained a case that does not.
+      Escapes that stay are in the docstring
 
 ## 5. Quality Gates (MANDATORY)
 
-- [ ] Q.1 Frontmatter of `documentation` uniform
-- [ ] Q.2 All touched skill content in English
-- [ ] Q.3 Description triggers unchanged, or still testable
-- [ ] Q.4 No duplicated doctrine
-- [ ] Q.5 Every code example uses English identifiers
+- [x] Q.1 `python3 scripts/validate-skills.py` -> `skills checked: 41   findings: 0`
+- [x] Q.2 All added skill text is English; Portuguese and Hindi appear only as test page content
+- [x] Q.3 No description changed
+- [x] Q.4 No rule restated in a sibling skill (design.md table)
+- [x] Q.5 No code example added to the skill text
 
 ## 6. Validation & Closure (MANDATORY)
 
-- [ ] V.1 `openspec validate update-doc-structure-markdown-reading --strict` green
-- [ ] V.2 `npx skills add <repo> --list` finds every skill
-- [ ] V.3 README and docs updated where the change alters usage
+- [x] V.1 `openspec validate update-doc-structure-markdown-reading --strict` -> `is valid`
+- [x] V.2 `npx -y skills add . --list` -> `Found 41 skills`, 41 directories under `skills/`
+- [x] V.3 `information-architecture.md` updated: exit codes, visible text, index choice, repeated headings. README and
+      `docs/` describe none of it
 - [ ] V.4 After the merge, `openspec archive update-doc-structure-markdown-reading --yes` on its own branch and pull request
