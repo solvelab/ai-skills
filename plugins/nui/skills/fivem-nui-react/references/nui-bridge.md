@@ -78,7 +78,7 @@ end
 
 -- ONE callback endpoint; route by context/event (validate the payload — it is forgeable).
 RegisterNUICallback("nuiCallback", function(body, cb)
-  cb({ ok = true })
+  cb({ received = true })   -- a receipt only: nothing ran yet, so never report success here
   if type(body) ~= "table" then return end
   if body.event == "uiReady" then
     uiReady = true
@@ -102,6 +102,11 @@ AddEventHandler("onResourceStop", function(name)
   if name == GetCurrentResourceName() then toggleNUI(false) end
 end)
 ```
+
+The receipt frees the `fetch`; it does not say whether the action worked. When the player waits on the
+result of a `server` event (a purchase, a save), the UI must also hear the failure: keep `cb` and answer it
+after the outcome, with the request id and the deadline of `fivem-fallback` (*NUI callbacks must signal
+failure*), and read that answer in React instead of dropping the `fetch` result.
 
 ## Test harness sketch (vitest + happy-dom)
 

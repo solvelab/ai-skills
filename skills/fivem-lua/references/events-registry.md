@@ -74,5 +74,8 @@ Envs.resources = {
 ```
 
 New resource = one ordered entry here + the server cfg `ensure` + the dev ensure-script (see the
-"New resource checklist" in the skill). A resource missing from the boot list fails LOUDLY at the
-orchestrator instead of silently never starting its gameplay loop.
+"New resource checklist" in the skill). A resource missing from the boot list silently never
+starts its gameplay loop: the orchestrator walks only the names it has, so it cannot report the one it
+does not have. Tried on 2026-12-22 on FXServer v1.0.0.35245 with server-side events: both resources were
+`started`, the listed one got its `:start`, the other got nothing, and the console printed no error. An
+entry whose resource does not exist is silent too.

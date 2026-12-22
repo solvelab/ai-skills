@@ -186,11 +186,11 @@ deployment:
     type: Recreate
   containers:
     - name: your-app
+      fixedNameImage: true
       image: your-registry/your-app:1.0.0
       ports:
-        - name: "app"
-          number: 3001
-          protocol: TCP
+        name: "app"
+        number: 3001
       resources:
         requests:
           memory: "128Mi"

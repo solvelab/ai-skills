@@ -9,7 +9,7 @@ description: >-
   services use backend-resilience instead.
 metadata:
   author: solvelab
-  version: 1.5.0
+  version: 1.5.1
   category: fivem
 license: MIT
 compatibility: Works in any environment with filesystem access.

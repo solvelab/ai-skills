@@ -60,4 +60,7 @@ RESTRICTOR=0
 2. Recount: blocks == `MAX_CLIENTS`.
 3. Cross-check: every MODEL in `CARS`; every MODEL/SKIN dir exists on disk.
 4. `AI=Fixed` present on every traffic block, absent on human blocks.
-5. Run `validate-config.sh` (it enforces 2–4 mechanically).
+5. Run `validate-config.sh`. It refuses a wrong count (step 2), a MODEL or SKIN dir missing on disk
+   (step 3) and, with AI on, a list with no AI slot at all. It accepts a gap or a repeated index
+   (step 1), a MODEL outside `CARS` (step 3; only `CAR_0` is compared, with the first id) and a single
+   block with the wrong `AI=` (step 4): check those by hand.
