@@ -66,7 +66,7 @@
   "against": "skills/k8s-tune-resources/SKILL.md:122",
   "against_quote": "NO_CHANGE",
   "effect": "runs the rollback in every repository; where the loop made no commit, it reverts the last commit of somebody else and pushes it",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "revert only the repositories the run recorded as changed, by commit id"
  },
  {
@@ -108,7 +108,7 @@
   "against": "skills/observability/SKILL.md:142",
   "against_quote": "readiness green",
   "effect": "can fail readiness while the service runs on fallbacks, which takes a working service out of rotation",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "say that readiness stays green and the detailed endpoint reports the state"
  },
  {
@@ -122,7 +122,7 @@
   "against": "skills/log-event-collector/SKILL.md:69",
   "against_quote": "open(\"rb\")",
   "effect": "opens the file as text, so the byte offset the same section requires is no longer one",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "keep the binary read and decode per line"
  },
  {
@@ -150,7 +150,7 @@
   "against": "skills/backlog/SKILL.md:86",
   "against_quote": "never edit items that existed before this run",
   "effect": "offers a way out that does not exist: `backlog` may not edit an issue that existed before",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "maintainer chooses: let `backlog` edit the one issue named, or refine by a comment"
  },
  {
@@ -178,7 +178,7 @@
   "against": "skills/code-locale/SKILL.md:104",
   "against_quote": "the code carries an inline waiver naming the reason",
   "effect": "stops on a term that the language rule lets the code keep with an inline reason",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "the stop was set on purpose; the maintainer decides which of the two texts holds"
  },
  {
@@ -192,7 +192,7 @@
   "against": "skills/backlog/SKILL.md:244",
   "against_quote": "made after the item is created",
   "effect": "offers the board correction in the middle of creating an item",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "show one line in the wizard and make the offer after the item exists"
  },
  {
@@ -206,7 +206,7 @@
   "against": "skills/backlog/references/backlog-config.md:192",
   "against_quote": "warn and leave Status unset",
   "effect": "stops before the preview over a field that can be changed later",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "leave the field empty and name it in the preview"
  },
  {
@@ -248,7 +248,7 @@
   "against": "skills/agent-delegation/SKILL.md:138",
   "against_quote": "to a file, and the",
   "effect": "\"always\" forbids the message file that command batches need",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "allow `git commit -F <file>`"
  },
  {
@@ -262,7 +262,7 @@
   "against": "skills/execute-backlog/references/spec-rite.md:126",
   "against_quote": "so the change stays **active** in that PR",
   "effect": "archives before the pull request, since the closing group is swept there",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "move the archive after the merge, in the skill and in the schema template"
  },
  {
@@ -276,7 +276,7 @@
   "against": "skills/assettoserver-plugin/SKILL.md:159",
   "against_quote": "the host itself supports both",
   "effect": "routes on a ban the body withdrew",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "say \"house rules\" in the description"
  },
  {
@@ -290,7 +290,7 @@
   "against": "skills/assettoserver-plugin/SKILL.md:60",
   "against_quote": "net9.0</TargetFramework>",
   "effect": "told to avoid a fallback and shown one as the example",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "maintainer says which form the build should carry"
  },
  {
@@ -318,7 +318,7 @@
   "against": "skills/fivem-lua/SKILL.md:130",
   "against_quote": "silently never started",
   "effect": "expects an error where the skill says there is none",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "keep one of the two, after a check on a server"
  },
  {
@@ -346,7 +346,7 @@
   "against": "skills/fivem-fallback/SKILL.md:94",
   "against_quote": "must tell the UI when it fails",
   "effect": "copies the example as written: answers success before the action runs",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "name the reply as receipt only, or answer after the outcome"
  },
  {
@@ -360,7 +360,7 @@
   "against": "skills/helm-migration/SKILL.md:27",
   "against_quote": "rather than emitting a field the chart will ignore",
   "effect": "emits a field the chart ignores",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "report the field as not found"
  },
  {
@@ -374,7 +374,7 @@
   "against": "skills/helm-migration/SKILL.md:89",
   "against_quote": "always explicit",
   "effect": "copies the example as written: the single-port example has no `protocol`",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "add `protocol: TCP`"
  },
  {
@@ -388,7 +388,7 @@
   "against": "skills/python-rest-api/references/fastapi-envelope.md:147",
   "against_quote": "and 422 when",
   "effect": "writes a test that expects 400 and gets 422 with the handlers of the reference",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "state both codes and when each applies"
  },
  {
@@ -402,7 +402,7 @@
   "against": "skills/python-rest-api/SKILL.md:66",
   "against_quote": "details: Any | None = None",
   "effect": "copies the example as written: the error body carries `data`, a key its own schema does not have",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "use `details` in the handler"
  },
  {
@@ -514,7 +514,7 @@
   "against": "skills/r3f-fundamentals/references/jsx-elements.md:30",
   "against_quote": "deprecated, use pointer",
   "effect": "copies the example as written: uses a deprecated field, and never reads it",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "drop it"
  },
  {
@@ -528,7 +528,7 @@
   "against": "skills/r3f-shaders/references/uniforms.md:38",
   "against_quote": "gl_FragCoord.xy / resolution",
   "effect": "copies the example as written: world units where the shader divides pixels",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "use `size` times the pixel ratio"
  },
  {
@@ -570,7 +570,7 @@
   "against": "skills/sprite-animation/SKILL.md:84",
   "against_quote": "182 px tall",
   "effect": "passes a seated figure as tall as a standing one, the fault the skill tells about",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "limit the check to sheets of the same posture"
  },
  {
@@ -584,7 +584,7 @@
   "against": "skills/documentation/SKILL.md:386",
   "against_quote": "written in English",
   "effect": "writes Portuguese field names in the English tree; the shipped checker accepts only those",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "accept both languages, in the text and in `check-doc-structure.py:72`"
  },
  {
@@ -598,7 +598,7 @@
   "against": "skills/documentation/SKILL.md:226",
   "against_quote": "carries an index",
   "effect": "cannot obey both: the README list has no index, and a page over 100 lines must have one",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "maintainer chooses: add the index to the list, or exempt the README"
  },
  {
@@ -612,7 +612,7 @@
   "against": "skills/documentation/references/information-architecture.md:63",
   "against_quote": "owes no index",
   "effect": "adds an index to one-off records that owe none",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "name the exception"
  },
  {
@@ -640,7 +640,7 @@
   "against": "skills/documentation/references/information-architecture.md:357",
   "against_quote": "Cutting a mandatory part of the closed list",
   "effect": "may cut the quick start that the skill calls mandatory",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "list the same mandatory parts"
  },
  {
@@ -710,7 +710,7 @@
   "against": "skills/bug-hunter/references/track-python-pytest.md:18",
   "against_quote": "100+, not two",
   "effect": "may settle for two requests, which the line above calls blind",
-  "source": "two instructions disagree, and the model \"often settles on the more cautious rule\" (prompt-audit guide, Group 2)",
+  "source": "two instructions disagree, and models \"often settle on the more cautious rule\" (prompt-audit guide, Group 2)",
   "fix": "remove the sentence"
  }
 ]
