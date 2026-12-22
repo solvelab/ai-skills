@@ -2974,6 +2974,12 @@ page checker SHALL report a README over the budget as a finding that names its l
 where the map gives one, the document each belongs to; a README within the budget SHALL produce no
 such finding. Shortening a mandatory part of the list to meet the budget SHALL be stated as a defect.
 
+A page SHALL be able to meet every rule the skill publishes at once. A `README.md` and its mirrors SHALL owe no page
+index, whatever their length, because their contents are already a closed list; the skill SHALL name the other pages
+that owe none, the one-shot records. The page checker SHALL accept the field names of an option entry in English and in
+the project's language (Portuguese), with the same order rule. The templates SHALL identify each owned table where the
+skeleton that carries it is, and a worked example SHALL NOT list in its index a section it omits without saying so.
+
 #### Scenario: A README over the budget names where its sections go
 
 - **WHEN** the page checker runs on a `README.md` of 201 lines whose longest section is `## Configuration`
@@ -3033,6 +3039,16 @@ such finding. Shortening a mandatory part of the list to meet the budget SHALL b
   a rate above the one that already sent a page rule to review-only
 - **THEN** the rule ships review-only with the count recorded, rather than as a gate
 
+#### Scenario: A README over 100 lines carries no index
+
+- **WHEN** the page checker runs on a `README.md`, or a mirror of it, of more than 100 lines with no index
+- **THEN** it reports no index finding, and it still reports one for another document of that length
+
+#### Scenario: Field names in either language
+
+- **WHEN** an option entry carries its facts line as `**Type** … **Default** …`, or as `**Tipo** … **Padrão** …`
+- **THEN** the page checker accepts it, and reports the same entry with the two fields swapped
+
 ### Requirement: Sprite sheet animation has a canonical home
 
 The catalog SHALL carry one skill that governs the reproduction of ready-made frame-sheet art:
@@ -3049,6 +3065,9 @@ The skill SHALL state its boundary against `svg-animation` in both directions: `
 owns understanding an object before drawing it and choosing the technology when no art exists;
 `sprite-animation` owns replaying art that already exists as numbered frames. Neither reproduces
 the other's mechanisms.
+
+The height check of the cut SHALL compare sheets of the same posture for scale, and SHALL fail a seated or crouched
+figure that is as tall as the standing one.
 
 #### Scenario: A walking figure's feet slide and nothing fails
 
@@ -3085,6 +3104,11 @@ the other's mechanisms.
 - **THEN** the README skill table and count, `generate.sh`, the embedding plugin and the
   `claude/skills/` mirror are updated in the same change, so `npx skills add <repo> --list` finds
   it with no orphan and no stale count
+
+#### Scenario: A seated figure as tall as the standing one
+
+- **WHEN** the height check runs on a standing group and a seated group of the same character, both of one median height
+- **THEN** it fails, and it passes a seated group clearly shorter than the standing one
 
 ### Requirement: The board transition is enforced outside the model's discretion
 
@@ -3436,6 +3460,11 @@ session SHALL NOT take a lock the user's own commands need.
 
 - **WHEN** the shipped status line runs in a repository with stat-dirty files
 - **THEN** no `.git/index.lock` is created
+
+#### Scenario: Status line empty case
+
+- **WHEN** the empty-case command of `claude-statusline` is run as written
+- **THEN** the output is the two lines the skill shows
 
 ### Requirement: UI design has a canonical home
 

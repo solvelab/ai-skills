@@ -43,4 +43,4 @@
 - [x] V.1 `openspec validate update-documentation-rule-agreement --strict` -> `is valid`
 - [x] V.2 `npx -y skills add . --list` -> `Found 41 skills`, 41 directories under `skills/`
 - [x] V.3 No catalog composition or usage change: README and docs need no edit
-- [ ] V.4 `openspec archive update-documentation-rule-agreement --yes` after all groups above are `[x]`
+- [x] V.4 `openspec archive update-documentation-rule-agreement --yes` after all groups above are `[x]`
