@@ -155,6 +155,7 @@ REFUSED_HEADINGS = (
      "- a\n\n  ```md\n  x\n```\n## When to invoke\n```"),
     ("six spaces after a list marker, an indented block", "-      ## When to invoke"),
     ("four spaces past the text of a list item", "- a\n\n      ## When to invoke"),
+    ("four spaces after a line of spaced dashes, which opens no list", "- - -\n    ## When to invoke"),
     ("a list marker indented by four spaces, an indented block", "    - ## When to invoke"),
 )
 ACCEPTED_HEADINGS = (
@@ -185,6 +186,8 @@ ACCEPTED_HEADINGS = (
     ("after a list fence that only the end of the item closes", "- a\n  ```bash\n  x\n\n## When to invoke"),
     ("in a nested item, after a closed fence", "- a\n  - b\n\n    ```\n    x\n    ```\n    ## When to invoke"),
     ("after an item with three spaces past its marker", "-   ```\n    x\n  ## When to invoke"),
+    ("under two list markers on one line", "- -\n    ## When to invoke"),
+    ("after a line of spaced asterisks and a fence", "* * *\n\n  ```\nx\n  ```\n\n## When to invoke"),
     ("after a fence in a nested item", "- a\n  - b\n\n    ```\n    x\n    ```\n\n## When to invoke"),
 )
 

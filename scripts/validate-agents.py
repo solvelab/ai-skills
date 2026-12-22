@@ -27,9 +27,10 @@ WHAT THIS DOES NOT COVER, on purpose:
     #432). A6 reads the hash form only. `When to invoke` underlined with `---`, inside a blockquote or
     with emphasis in its text is refused although it renders. HTML blocks, comments included, are read as
     Markdown: a heading inside one is accepted although it does not render, and a fence inside one that
-    nothing closes hides the headings after it. In a list, a line that continues the item without its
-    indentation and an empty item are not followed: 100 wrong answers in 45957 generated bodies with
-    lists, none in 60000 without, against commonmark 0.31.2 on 2026-12-22.
+    nothing closes hides the headings after it. Around a list, three forms are not followed: a line that
+    continues the item without its indentation, an empty item, and a number that continues a paragraph.
+    Against commonmark 0.31.2 on 2026-12-22 that gave 97 wrong answers in 49032 generated bodies with
+    lists; in 60000 without lists there was none.
   - The three admission tests. They are written per agent in docs/en/ARCHITECTURE.md and read by a human.
 
 The limits come from the agent format the harness documents, recorded in the add-agents-layer
@@ -64,7 +65,9 @@ NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]\Z")
 WHEN_TO_INVOKE = re.compile(r"#{2,6} +When to invoke(?: +#+)? *", re.I)
 # A backtick fence has no backtick after the opening run; a tilde fence has no such rule.
 FENCE_OPEN = re.compile(r"(`{3,})[^`]*\Z|(~{3,})")
-LIST_MARKER = re.compile(r"(?:[-+*]|\d{1,9}[.)])( +|\Z)")
+LIST_MARKER = re.compile(r"(?:[-+*]|[0-9]{1,9}[.)])( +|\Z)")
+# `* * *` is a line across the page, not three nested items.
+THEMATIC_BREAK = re.compile(r"([-*])(?: *\1){2,} *")
 
 if yaml is not None:
     class _NoAliasLoader(yaml.SafeLoader):
@@ -147,7 +150,8 @@ def renders_heading(body: str) -> bool:
                 fence = ""
             continue
         fence = ""
-        while column - (items[-1] if items else 0) <= 3 and (marker := LIST_MARKER.match(text)):
+        while (column - (items[-1] if items else 0) <= 3 and not THEMATIC_BREAK.fullmatch(text)
+               and (marker := LIST_MARKER.match(text))):
             # Five spaces or more after the marker are one space and an indented code block.
             width = len(marker[0]) if len(marker[1]) in (1, 2, 3, 4) else len(marker[0].rstrip()) + 1
             items.append(column + width)
