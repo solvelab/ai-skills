@@ -15,7 +15,7 @@ keeps each fact in the document that owns it, and keeps the language trees in st
 
 Exit codes: 1 when any finding is reported, 0 when none, 2 on a usage error or when
 `check-doc-structure.py` cannot be used. That file has to be in the same folder, from the same version of
-the skill: it decides where a fenced block starts and ends, so both checkers read a page the same way.
+the skill: it is what decides where a fenced block starts and ends.
 
 KNOWN LIMIT — what this script does NOT judge, and why:
 
@@ -41,8 +41,12 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      over meaning costs (7 of 10 wrong for heading nesting, 3 of 4 for justification prose). A
      mirror that changes only a fence's info string (```bash -> ```sh) also escapes: the fence line
      is dropped before the blocks are compared. So does a block GitHub does not show as fenced, such
-     as one indented by six spaces under a `- ` item: its text is not compared, and L7 reads an owned
-     table written in it.
+     as one indented by six spaces under a `- ` item or one between two `---` lines read as front
+     matter: its text is not compared, and L7 reads an owned table written in it. And code in a list
+     item with too little indentation ends the item, so the page's next fence opens a block instead of
+     closing one, as on GitHub: L6 then reports a block that differs where the prose was translated.
+  Text in an HTML comment counts as text, and a fenced block in a comment does not count as fenced. So
+     a `##` or an owned table inside such a block can give a false L1, L6 or L7 (#441).
   L6 knows a language tree by a CLOSED list of tags. An unusual tag is invisible rather than
      guessed: measured 2026-09-12, an earlier two-letter pattern read `docs/db/` and `docs/ui/` as
      languages and produced six findings against a correct repository.
@@ -222,8 +226,8 @@ def load_page_reader():
         if "fences" in module.Page._fields:
             return module.read_blocks
         problem = "the one there is older"
-    except Exception as error:
-        problem = "%s: %s" % (type(error).__name__, error)
+    except (Exception, SystemExit) as error:  # a file that exits would pass for a verdict
+        problem = " ".join(("%s: %s" % (type(error).__name__, error)).split())
     print("check-doc-layout: needs %s in the same folder, from the same version of the skill (%s)"
           % (name, problem), file=sys.stderr)
     sys.exit(2)
@@ -851,6 +855,7 @@ FENCED_EXAMPLES = {
     "item-ends-block": "- a\n\n  ```\n  code\n\n",
     "in-comment": "<!--\n```\n-->\n\n",
     "line-separator": "text\u2028```\n\n",
+    "longer-close": "```\ncode\n````\n\n",  # was right before #441 too; it holds the "at least"
 }
 NESTED = FENCED_EXAMPLES["nested"]
 OWNED_TABLE = ("| Variable | Type | Default | Required | Description |\n|---|---|---|---|---|\n"
@@ -872,13 +877,20 @@ SELFTEST_CASES.update({
         "\ufeff```\ncode\n```\n\n## 1. A\n"),
     "L6-nested-differs": _pair("SETUP.md", "## 1. A\n\n" + NESTED,
                                "## 1. A\n\n" + NESTED.replace("code", "other")),
+    # These two were right before #441 too. The last line of a block is code: only the block differs, not the number of sections
+    "L6-heading-in-block": _pair("SETUP.md", "## 1. A\n\n```\n## x\n```\n", "## 1. A\n\n```\n# x\n```\n"),
+    "L7-line-after-block": _pair("ARCHITECTURE.md", "# A\n\n```\na\nb\nc\n```\n\n" + OWNED_TABLE),
     "L7-after-nested": _pair("ARCHITECTURE.md", "# A\n\n" + NESTED + OWNED_TABLE),
 })
 
-#: What a finding must also say: these cases fired before #441 too, naming the wrong defect.
+#: What a finding must also say: most of these cases fired before #441 too, naming the wrong defect.
 SELFTEST_MESSAGES = {case: "1 '##' sections against 2"
                      for case in SELFTEST_CASES if case.startswith("L6-section-after-")}
-SELFTEST_MESSAGES["L6-nested-differs"] = "1 code block(s) differ"
+SELFTEST_MESSAGES.update({
+    "L6-nested-differs": "1 code block(s) differ",
+    "L6-heading-in-block": "1 code block(s) differ",
+    "L7-line-after-block": "ARCHITECTURE.md:9: ",
+})
 
 #: Overlays that must produce NO finding for the named rule. A detector with no vocabulary for
 #: "stay silent here" only ever grows: every false positive measured on a real repository became a
@@ -887,6 +899,8 @@ SELFTEST_SILENT = {
     "L6": [
         # two-letter directories that are not languages
         {"docs/db/schema.md": "# S\n", "docs/ui/components.md": "# C\n"},
+        # spaces at the end of a line of code
+        _pair("SETUP.md", "## 1. A\n\n```\ncode\n```\n", "## 1. A\n\n```\ncode  \n```\n"),
     ],
     "L4": [
         # `diagnostic` is not a word in `DIAGNOSTICS`, nor `progress` one in `progress-bar`
@@ -918,9 +932,11 @@ SELFTEST_SILENT = {
 
 #: What stands beside a copy of this file, for a run that must end with 2 and no verdict (#441).
 SELFTEST_SIBLINGS = {
-    "missing": None,
-    "older": "from typing import NamedTuple\n\n\nclass Page(NamedTuple):\n    lines: list\n",
-    "broken": "def read_blocks(:\n",
+    "missing": (None, "FileNotFoundError"),
+    "older": ("from typing import NamedTuple\n\n\nclass Page(NamedTuple):\n    lines: list\n\n\n"
+              "def read_blocks(source):\n    return Page(source.split('\\n'))\n", "older"),
+    "broken": ("def read_blocks(:\n", "SyntaxError"),
+    "exits": ("raise SystemExit(0)\n", "SystemExit"),
 }
 
 
@@ -957,7 +973,7 @@ def selftest() -> int:
             found = audit(base, [rule], [])
             if rule not in [f.rule for f in found]:
                 failures.append("%s did not fire on its own injected defect" % case)
-            elif not any(SELFTEST_MESSAGES.get(case, "") in f.message for f in found):
+            elif not any(SELFTEST_MESSAGES.get(case, "") in f.render() for f in found):
                 failures.append("%s fired without naming %r" % (case, SELFTEST_MESSAGES[case]))
 
         for rule, overlays in SELFTEST_SILENT.items():
@@ -969,14 +985,15 @@ def selftest() -> int:
                     failures.append("%s fired on a layout it must accept: %s"
                                     % (rule, "; ".join(fired)))
 
-        for case, sibling in SELFTEST_SIBLINGS.items():
+        for case, (sibling, problem) in SELFTEST_SIBLINGS.items():
             copy = Path(tmp) / ("sibling-" + case) / "check-doc-layout.py"
             copy.parent.mkdir()
             copy.write_bytes(Path(__file__).read_bytes())
             if sibling is not None:
                 copy.with_name("check-doc-structure.py").write_text(sibling, encoding="utf-8")
             proc = subprocess.run([sys.executable, str(copy), str(clean)], capture_output=True, text=True)
-            if proc.returncode != 2 or proc.stdout or "needs check-doc-structure.py" not in proc.stderr:
+            said = proc.stderr.splitlines()
+            if proc.returncode != 2 or proc.stdout or len(said) != 1 or problem not in said[0]:
                 failures.append("sibling case %s returned %d, expected 2 and no verdict"
                                 % (case, proc.returncode))
 

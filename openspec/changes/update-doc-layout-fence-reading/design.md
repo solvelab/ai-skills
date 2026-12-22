@@ -40,6 +40,15 @@ layout checker keeps counting as today.
 - **A block that GitHub does not render as a fence is not compared by L6.** In a `- ` item, a fence indented by six
   spaces is indented code or plain text on GitHub. Today L6 compares it by accident. It becomes a written
   known limit, and so does an owned table written inside such a block, which L7 would then read.
+- **Same lines as the page checker.** `read_or_report` drops the byte order mark and ends a line only at LF, CR or
+  CRLF. `splitlines` also broke at U+2028 and others, so a mark after one of them opened a fence that does not exist.
+- **Any failure to load the sibling ends with 2**, a `SystemExit` raised in it included: it would end the run with
+  the sibling's own code, 0 among them.
+- **A fenced block inside an HTML comment is a known limit, and a regression.** The old toggle hid it. Now it is not a
+  fence, and the layout rules read comments as text, so a `##` or an owned table in it can give a false L1, L6 or L7.
+  Alternative considered: judge `Page.lines`, which has no comments, indented code or front matter. Rejected because
+  it gives new findings to pages that pass today: a README that opens with a rule and a `Word:` line loses its index
+  (a wrong finding), and a declaration written in a comment stops counting. It also changes what the rules read.
 - **CI:** the layout self-test gets its own step. A change in the page checker can now break the layout checker, and
   nothing in the pipeline runs that self-test today.
 
@@ -56,4 +65,8 @@ layout checker keeps counting as today.
   in `solvelab` and `didevlab` found no copy outside this repository; other owners were not searched.
 - L6 stops comparing a fence indented too far (above) → known limit in the docstring. In this repository 72 pages have
   such a block, all under `openspec/`, which the checker skips; no section or table of any of the 1133 tracked pages is read differently.
+- The regression above is rare: 6 of 25,893 distinct Markdown files of one machine have the shape, and none of the
+  six has a section or a table read differently.
+- Code in a list item with too little indentation ends the item, on GitHub too, and the next fence opens a block. L6
+  then reports a block where the prose was translated → known limit in the docstring.
 - A page is parsed in full to find its fences → the run on this repository went from 0.65 s to 0.80 s.
