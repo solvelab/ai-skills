@@ -34,8 +34,8 @@
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: um repositório com o formato SHA-256, e um filtro `clean`/`smudge` próprio. Medidos `core.autocrlf` e
-      `ident`: o identificador não bate, vale a ordem das pastas e o resultado é o de antes.
+      Não medido: um repositório com o formato SHA-256, e um filtro `clean`/`smudge` próprio. Medidos `core.autocrlf`, em
+      que o identificador bate com o texto em LF, e `ident`, em que não bate e o resultado é o de antes.
 
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
@@ -71,27 +71,52 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      O exemplo da issue, sem alteração, num repositório descartável, com o detector de antes e o desta change:
+      ```
+      git diff | python3 "$CHECK" --diff - --no-english           -> antes: findings: 0 ; agora: findings: 0
+      cd pkg && git diff | python3 "$CHECK" --diff - --no-english -> antes: findings: 1 ; agora: findings: 0
+      ```
+      O `pre-commit-locale.sh` instalado, com commits feitos de `pkg/`: a frase em português entrou, e `usuario_count` foi
+      recusado na linha 8. O `locale-stop-gate.py`, com um evento `Stop` e `cwd` em `pkg/`: vazio para a frase, `block` com
+      `x.py:9` para o identificador.
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Prosa plantada numa docstring de 6 arquivos deste repositório que têm par em `plugins/`, lida da subpasta: falsos
+        achados antes 6/6, agora 0/6.
+      - Identificador plantado nos mesmos arquivos: 6/6 acusados antes e agora. Resultado igual ao da raiz: antes 0/6, agora 6/6.
+      - 200 commits reais, da raiz e de três subpastas: 0 de 200 com resultado diferente entre as versões.
+      - Casos novos do selftest: 21/21. Com a busca publicada no lugar da nova, 6 de 21 falham, todos numa subpasta.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      A primeira versão desta change exigia as linhas de contexto e deixava passar um identificador no pre-commit quando a
+      linha vizinha mudava depois do `git add`. A revisão achou, e a regra saiu (design.md, D4).
+      A segunda revisão achou uma linha cortada numa quebra de página e começada por `index` que deixava de ser contada:
+      corrigido, com caso no selftest.
+      Continua como antes: se o arquivo da raiz foi editado depois do `git add` e o da subpasta tem as mesmas linhas nos
+      mesmos números, a subpasta lê o arquivo dela (KNOWN LIMIT 7).
+
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -101,10 +126,16 @@
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `npx -y skills add <worktree> --list` -> `Found 41 skills`, o número de pastas em `skills/`.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `README.md` não descreve a busca do arquivo; composição do catálogo inalterada.
+
 - [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)

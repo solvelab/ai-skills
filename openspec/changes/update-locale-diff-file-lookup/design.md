@@ -19,7 +19,7 @@ Neste repositório a colisão é comum: 48 caminhos da raiz existem também dent
   ler o arquivo da raiz quando ele tem a mesma linha no mesmo número. A linha `index` do diff traz o identificador da
   versão nova, e ele só bate com o arquivo certo. Ele escolhe, não exclui: sem nenhum que bata, vale o primeiro.
 - **D3 — A raiz é a pasta com `.git`, sem chamar o git.** A função já usa essa marca como limite, e ela vale para
-  worktree e submódulo. Sem `.git` acima, a ordem continua a de hoje.
+  worktree e submódulo. Sem `.git` acima, a busca continua a de hoje: para no primeiro arquivo que existe.
 
 - **D4 — As linhas de contexto não são condição.** O plano aprovado conferia também essas linhas, e a revisão mostrou que
   isso recusa o arquivo certo. Basta uma linha vizinha editada depois do `git add`, ou `diff.submodule=log` na
@@ -43,6 +43,6 @@ As variantes foram medidas (achados certos entre parênteses):
 ## Risks / Trade-offs
 
 - O identificador não bate com arquivo nenhum quando ele foi editado depois do `git add`, passa por um filtro de conteúdo
-  ou o diff não tem a linha `index`. Aí vale o primeiro que tem as linhas adicionadas, que pode ser o outro. O caso é
+  que não seja o de fim de linha, ou o diff não tem a linha `index`. Aí vale o primeiro que tem as linhas adicionadas, que pode ser o outro. O caso é
   declarado no KNOWN LIMIT 7. No diff comum ele já existia.
 - O identificador é conferido só em SHA-1. Num repositório SHA-256 vale a ordem das pastas.
