@@ -13,12 +13,17 @@ Blocks boot (start-server.sh calls it) when any of these fail:
 - [ ] `[CAR_0]` exists; its `MODEL` == first id in `CARS`; its `SKIN` dir exists
 - [ ] Every `MODEL`/`SKIN` of every `[CAR_N]` exists under `content/cars/`
 - [ ] `TRACK` dir and `CONFIG_TRACK` layout dir exist under `content/tracks/`
-- [ ] `MAX_CLIENTS` ≤ number of `[CAR_N]` blocks
+- [ ] `MAX_CLIENTS` == number of `[CAR_N]` blocks (AI slots included; more or fewer is refused)
+- [ ] Every `AllowedLanes` value in `extra_cfg.yml` is `Left`, `Middle` or `Right`
 - [ ] `WELCOME_MESSAGE` points to an existing FILE (inline text rejected)
 - [ ] `[PRACTICE] TIME` ≠ 0 (warning — restart-loop hazard)
 - [ ] AI gate: if `EnableAi: true` → at least one `AI=Auto|Fixed` slot AND
       `tracks/<track>/ai/fast_lane.ai|.aip` present; otherwise FAIL with
       "keep traffic disabled"
+
+It passes a configuration with these mistakes, so check them by hand: `[CAR_N]` indexes with a gap or a
+repeat, a `MODEL` other than `CAR_0`'s that is not in `CARS`, a traffic block without `AI=Fixed`, a human
+block with it.
 
 ## 2. Content ↔ config agreement
 

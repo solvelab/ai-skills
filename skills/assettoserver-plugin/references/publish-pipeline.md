@@ -26,9 +26,12 @@ script checks for the rite proof (below) before copying.
 # TFM comes from upstream, never hardcoded (reads net11.0 at v0.0.55-pre49, net9.0 at v0.0.55-pre25, net8.0 at v0.0.54):
 target_framework="$(awk -F'[><]' '/<TargetFramework>/{print $3; exit}' \
   "$ASSETTOSERVER_SOURCE_DIR/AssettoServer/AssettoServer.csproj")"
+# No fallback: a version that was not detected stops the publish.
+[[ "$target_framework" =~ ^net[0-9]+\.[0-9]+$ ]] ||
+  fail "TargetFramework not detected in AssettoServer.csproj (read: '$target_framework')"
 
-# The property must reach the restore too: `dotnet publish -p:TargetFramework=...` alone fails with
-# NU1201 when the csproj fallback differs from the detected TFM (measured at v0.0.55-pre49).
+# The property must reach the restore too: `dotnet publish -p:TargetFramework=...` alone stops at the
+# implicit restore, which does not receive it (measured at v0.0.55-pre25 and v0.0.55-pre49).
 dotnet restore "$PROJECT_PATH" \
   -p:AssettoServerSourceDir="$ASSETTOSERVER_SOURCE_DIR" \
   -p:TargetFramework="$target_framework"
@@ -102,5 +105,5 @@ artifacts/plugins/<Plugin>/  # publish output (git-ignored)
 ```
 
 `Directory.Build.props` stays minimal (`ImplicitUsings`, `Nullable`, `DebugType=embedded`,
-`LangVersion=latest`) and deliberately does NOT set `TargetFramework`. `global.json` pins the SDK
+`LangVersion=latest`) and deliberately does NOT set `TargetFramework`; neither does the plugin csproj. `global.json` pins the SDK
 (`rollForward: major`).

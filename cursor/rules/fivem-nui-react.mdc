@@ -20,7 +20,7 @@ visibility.
 - **Outbound (NUI → Lua)**: `fetch("https://<resource>/<endpoint>")` POST. Multiplex EVERYTHING
   through a single endpoint (`nuiCallback`) with a `{ context: 'client'|'server', event, payload }`
   body — one `RegisterNUICallback` on the Lua side routes by `context`/`event` instead of N
-  registrations drifting apart.
+  registrations drifting apart. Its immediate reply is a **receipt**, never the outcome of the action.
 - **`uiReady` handshake (mandatory)**: the NUI sends `uiReady` once after mount (with a settle
   delay); Lua gates its FIRST `SendNUIMessage` on it. Without this, data sent during CEF page load
   is silently lost.

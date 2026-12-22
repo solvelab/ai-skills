@@ -15,8 +15,10 @@ Reference files (`references/…` below) live at https://github.com/solvelab/ai-
 > excerpt` and is skipped by design); the 8 runtime functions named here (`RegisterNetEvent`,
 > `RegisterNUICallback`, `TriggerClientEvent`, `SetNuiFocus`, `SendNUIMessage`, `CreateThread`,
 > `Wait`, `SetTimeout`) resolve in `ext/native-decls/` or
-> `data/shared/citizen/scripting/lua/scheduler.lua`. Not probed: no FXServer build ran this code —
-> the runtime rules were observed on the DriveZone servers and carry no artifact number here.
+> `data/shared/citizen/scripting/lua/scheduler.lua`. Probed on 2026-12-22 on `FXServer-master
+> v1.0.0.35245 linux`: a running resource with no entry in the declared boot order never got its
+> `<resource>:start`, and the console printed no error. Not probed: no FXServer build ran the other code —
+> those runtime rules were observed on the DriveZone servers and carry no artifact number here.
 
 Generic conventions for writing maintainable server/client Lua resources on FiveM (CitizenFX).
 Project-agnostic: resource prefixes, exact endpoints, and keybind registries belong in the project's

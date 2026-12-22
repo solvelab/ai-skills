@@ -1,6 +1,6 @@
 ---
 description: >-
-  Conventions for writing C#/.NET plugins for the AssettoServer runtime (compujuckel/AssettoServer, the CSP-aware Assetto Corsa dedicated server), distilled from a production DriveZone plugin. Use when creating or reviewing an AssettoServer plugin — AssettoServerModule entrypoint, plugin YAML config, Qmmands chat commands (ACModuleBase), ChatMessage packets, IHostedService lifecycle, calling an external backend from inside the runtime, or publishing for the plugin AssemblyLoadContext. Covers the runtime's forbidden constructs (command-module DI), the host-scoped ones (System.Threading.Lock on net8.0 hosts only) and the bug-hunter gate that enforces them. Do NOT use for stock acServer configuration or server operation (that is assettoserver-ops), FiveM/CitizenFX resources (that is fivem-lua), or general .NET services.
+  Conventions for writing C#/.NET plugins for the AssettoServer runtime (compujuckel/AssettoServer, the CSP-aware Assetto Corsa dedicated server), distilled from a production DriveZone plugin. Use when creating or reviewing an AssettoServer plugin — AssettoServerModule entrypoint, plugin YAML config, Qmmands chat commands (ACModuleBase), ChatMessage packets, IHostedService lifecycle, calling an external backend from inside the runtime, or publishing for the plugin AssemblyLoadContext. Covers the house rules on command-module DI (the host supports it), the one host limit (System.Threading.Lock on net8.0 hosts only) and the bug-hunter gate that enforces them. Do NOT use for stock acServer configuration or server operation (that is assettoserver-ops), FiveM/CitizenFX resources (that is fivem-lua), or general .NET services.
 alwaysApply: false
 ---
 
@@ -42,25 +42,28 @@ former, the clone's `git describe` the latter). Anything else is undefined behav
 
 Encode this in the build, don't rely on discipline:
 
-- Do NOT hardcode the TFM — inherit it from upstream. **A fallback default here is a trap**: it is
-  used exactly when detection failed, which is when you can least afford a guess. Pin it to the
-  runtime you actually target and treat a mismatch as an error, not a default:
-  `<TargetFramework Condition="'$(TargetFramework)' == ''">net9.0</TargetFramework>` — upstream
-  **v0.0.55-pre25 targets `net9.0`** (read from its `AssettoServer.csproj` at that tag; `v0.0.54`
-  targeted `net8.0`, which is why a fallback frozen at one release goes stale). Upstream's own
-  plugins (`SamplePlugin.csproj`) hardcode `net9.0`; this rule is stricter on purpose. In the
-  publish script detect the real one:
+- Do NOT hardcode the TFM — inherit it from upstream, and write **no `<TargetFramework>` in the plugin
+  csproj, not even as a fallback**. A fallback is used exactly when detection failed, which is when you
+  can least afford a guess, and it can fail in silence: a `net11.0` fallback against a `net9.0` host
+  published with exit 0 and a DLL for the wrong runtime (measured on SDK 11.0.101). Upstream
+  **v0.0.55-pre25 targets `net9.0`** (read from its `AssettoServer.csproj` at that tag); `v0.0.54`
+  targeted `net8.0`. Upstream's own plugins (`SamplePlugin.csproj`) hardcode `net9.0`; this rule is
+  stricter on purpose. In the publish script detect the real one:
   `awk -F'[><]' '/<TargetFramework>/{print $3; exit}' "$ASSETTOSERVER_SOURCE_DIR/AssettoServer/AssettoServer.csproj"`,
   then pass `-p:TargetFramework="$target_framework"` to an explicit `dotnet restore` and to
-  `dotnet publish --no-restore`. Passing it to `dotnet publish` alone fails at the implicit restore
-  whenever the csproj fallback differs from the detected TFM (`error NU1201: Project AssettoServer is
-  not compatible with net9.0 ... supports: net11.0`; measured on SDK 9.0.321 and 11.0.101). The
-  fallback and the detected value coincide at `v0.0.55-pre25`, which is why the single call seemed to
-  work. The checkout must keep its history: a `--depth 1` clone stops the host build with
+  `dotnet publish --no-restore`. Passing it to `dotnet publish` alone stops at the implicit restore,
+  which does not receive the property (measured on SDK 9.0.321 and 11.0.101). The checkout must keep its
+  history: a `--depth 1` clone stops the host build with
   `Shallow clone lacks the objects required to calculate version height` (Nerdbank.GitVersioning), so
   `git fetch --unshallow` after cloning a tag.
+- An IDE passes no TFM, so the project does not build there until you give it by hand: start the IDE, or
+  a plain `dotnet build`, with `TargetFramework=net9.0` (the host's value) in the environment. A test
+  project that references the plugin needs that variable too; there `-p:` is not enough. A
+  `<Plugin>.csproj.user` file does not work, it is read too late. All three measured with `dotnet build` on
+  SDK 9.0.321; no IDE was opened.
 - Add an MSBuild guard target that hard-errors before Restore/Build/Publish when the upstream
-  checkout is missing:
+  checkout is missing or the TFM was not detected (without it the SDK stops with `NETSDK1013`, which
+  does not say what to do):
 
 ```xml
 <Target Name="ValidateAssettoServerSourceDir" BeforeTargets="Restore;Build;Publish">
@@ -68,6 +71,8 @@ Encode this in the build, don't rely on discipline:
          Text="Set -p:AssettoServerSourceDir=... or export ASSETTOSERVER_SOURCE_DIR." />
   <Error Condition="!Exists('$(AssettoServerSourceDir)/AssettoServer/AssettoServer.csproj')"
          Text="AssettoServer.csproj not found under $(AssettoServerSourceDir)." />
+  <Error Condition="'$(TargetFramework)' == ''"
+         Text="TargetFramework was not detected. Read it from AssettoServer.csproj and pass -p:TargetFramework=... to 'dotnet restore', then to 'dotnet publish --no-restore'." />
 </Target>
 ```
 

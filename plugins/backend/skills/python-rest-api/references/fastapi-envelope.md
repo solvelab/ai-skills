@@ -7,7 +7,7 @@ Envelope:
 
 ```
 success: {"status": "success", "code": "...", "message": "...", "data": ...}   # data omitted if None
-error:   {"status": "error",   "code": "...", "message": "...", "path": "..."} # + details[] on 422
+error:   {"status": "error",   "code": "...", "message": "...", "path": "..."} # + details if any; a list on 422
 ```
 
 ## schemas/common.py
@@ -41,6 +41,7 @@ from typing import Any
 
 import structlog
 from fastapi import Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
@@ -54,11 +55,11 @@ logger = structlog.get_logger()
 
 class AppException(Exception):
     def __init__(self, message: str, status_code: int = 500,
-                 code: str | None = None, data: Any = None) -> None:
+                 code: str | None = None, details: Any = None) -> None:
         self.message = message
         self.status_code = status_code
         self.code = code or RC.ERROR
-        self.data = data
+        self.details = details
         super().__init__(self.message)
 
 
@@ -67,8 +68,9 @@ class NotFoundException(AppException):
         super().__init__(message, status_code=404, code=code or RC.NOT_FOUND)
 
 class BadRequestException(AppException):
-    def __init__(self, message: str = "Invalid request", code: str | None = None, data: Any = None) -> None:
-        super().__init__(message, status_code=400, code=code or RC.BAD_REQUEST, data=data)
+    def __init__(self, message: str = "Invalid request", code: str | None = None,
+                 details: Any = None) -> None:
+        super().__init__(message, status_code=400, code=code or RC.BAD_REQUEST, details=details)
 
 class UnauthorizedException(AppException):
     def __init__(self, message: str = "Unauthorized", code: str | None = None) -> None:
@@ -86,8 +88,9 @@ class ValidationException(AppException):
     """Semantic validation a service performs AFTER pydantic accepted the shape
     (cross-field rules, business invariants). Pydantic's own rejection arrives as
     RequestValidationError and is handled separately."""
-    def __init__(self, message: str = "Validation error", code: str | None = None, data: Any = None) -> None:
-        super().__init__(message, status_code=422, code=code or RC.VALIDATION_ERROR, data=data)
+    def __init__(self, message: str = "Validation error", code: str | None = None,
+                 details: Any = None) -> None:
+        super().__init__(message, status_code=422, code=code or RC.VALIDATION_ERROR, details=details)
 
 
 async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
@@ -95,8 +98,8 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
                  status_code=exc.status_code, code=exc.code, message=exc.message)
     body: dict[str, Any] = {"status": "error", "code": exc.code,
                             "message": exc.message, "path": request.url.path}
-    if exc.data is not None:
-        body["data"] = exc.data
+    if exc.details is not None:
+        body["details"] = jsonable_encoder(exc.details)   # a raw Decimal or datetime would turn this into a 500
     return JSONResponse(status_code=exc.status_code, content=body)
 
 

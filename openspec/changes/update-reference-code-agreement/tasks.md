@@ -23,7 +23,7 @@
       dotnet build (com a trava)     -> error : TargetFramework not detected
       bash validate-config.sh        -> step2_max_below_blocks: exit 1 / step2_max_above_blocks: exit 1
                                         step1_gap: exit 0 / step3_model_not_in_CARS: exit 0 / step4_one_traffic_without_flag: exit 0
-      console do FXServer            -> zz415-listed GAMEPLAY LOOP STARTED; zz415-unlisted started, sem início e sem linha de erro
+      console do FXServer            -> resource na lista: GAMEPLAY LOOP STARTED; fora da lista: started, sem início e sem linha de erro
                                         json.decode html ok=true type=nil
       lua nui.lua <nui-bridge.md>    -> UI reply: ok=true / server action starts: buy / action failed
       helm template (exemplo 2)      -> deployment.yaml:224:54 <.ports.number>: can't evaluate field number in type interface {}
@@ -45,40 +45,63 @@
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
-      Sem edição, para quem decide depois: o template do chart não renderiza um Deployment sem `ports`; e a lista de pré-lançamento de
-      `assettoserver-ops` não cita a checagem de `AllowedLanes`, que o script faz.
+      Sem edição, para quem decide depois: o template do chart não renderiza um Deployment sem `ports`. Incluídos na execução: a checagem de
+      `AllowedLanes`, que o script faz e a lista não citava; o `Decimal` em `details`; e o projeto de teste que referencia o plugin.
 
 ## 2. Referências alinhadas
 
-- [ ] 2.1 `assettoserver-plugin`: sem framework padrão, trava no csproj e no script, descrição (R1, R2)
-- [ ] 2.2 `assettoserver-ops`: o que o validador confere e o que não confere (R3)
-- [ ] 2.3 `fivem-lua`: resource fora da ordem de boot (R4)
-- [ ] 2.4 `fivem-fallback`: referência ao laço e registro de verificação (R5)
-- [ ] 2.5 `fivem-nui-react`: recibo do callback (R6)
-- [ ] 2.6 `helm-migration`: campo não encontrado, formato de `ports`, exemplo 2 (R7, R8)
-- [ ] 2.7 `python-rest-api`: 422 e 400, `details` (R9, R10)
-- [ ] 2.8 Versões das sete skills e cópias geradas
+- [x] 2.1 `assettoserver-plugin`: sem framework padrão, trava no csproj e no script, descrição (R1, R2)
+- [x] 2.2 `assettoserver-ops`: o que o validador confere e o que não confere (R3)
+- [x] 2.3 `fivem-lua`: resource fora da ordem de boot (R4)
+- [x] 2.4 `fivem-fallback`: referência ao laço e registro de verificação (R5)
+- [x] 2.5 `fivem-nui-react`: recibo do callback (R6)
+- [x] 2.6 `helm-migration`: campo não encontrado, formato de `ports`, exemplo 2 (R7, R8)
+- [x] 2.7 `python-rest-api`: 422 e 400, `details` (R9, R10)
+- [x] 2.8 Versões das sete skills e cópias geradas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      ```
+      dotnet publish, nada detectado (SDK 9 e 11)  -> error : TargetFramework was not detected. Read it from AssettoServer.csproj and pass ...
+      script de publicação, csproj sem a tag       -> publish: TargetFramework not detected in AssettoServer.csproj (read: '')
+      script de publicação, versão detectada       -> exit 0, "tfm": "net9.0" no SDK 9 e "net11.0" no SDK 11
+      bash validate-config.sh                      -> lane_ok: exit 0 / lane_bad: exit 1
+      helm template (exemplo 2)                    -> exit 0, image: your-registry/your-app:1.0.0, containerPort: 3001
+      python api.py <repo> (3.12 e 3.14)           -> bad 400 keys=['code', 'details', 'message', 'path', 'status'] schema-ok
+      python details.py <repo>                     -> Decimal in details: 400 FILAMENT_STOCK_INSUFFICIENT
+      lua nui.lua <nui-bridge.md>                  -> UI reply: received=true / server action starts: buy
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Plugin: 12/12 execuções sem versão válida ou sem pasta de origem pararam com mensagem; 4/4 com a versão compilaram. Validador: 6/6
+      erros que a lista atribui ao script foram recusados; 5/5 que ela deixa para a pessoa passaram; 2/2 configurações certas passaram. Helm:
+      5/5 arquivos gerados e 4/4 formatos de `ports` renderizam. Python: 77 respostas em cada versão, 0 fora do
+      schema, e com os handlers publicados 0 de 20 corpos aninhados com 500. Boot: 1/1 resource sem entrada ficou parado e calado.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      O arquivo `.csproj.user`, primeira ideia para usar uma IDE, não funciona: é lido tarde demais. A variável de ambiente funciona. Um
+      projeto de teste que referencia o plugin parou de compilar sem ela, e o texto passou a dizer. Escape conhecido: `details` com um
+      `Decimal('NaN')` ou bytes que não são UTF-8 ainda vira 500; o valor vem do código do serviço, não da requisição.
+
 
 ## 4. Quality Gates (MANDATORY)
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+- [x] Q.2 All touched skill content in English (catalog locale)
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
@@ -86,8 +109,8 @@
 
 ## 5. Validation & Closure (MANDATORY)
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
 - [ ] V.4 `openspec archive <id> --yes` after all groups above are `[x]`

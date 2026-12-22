@@ -92,7 +92,7 @@ fastapi 0.168.0 / pydantic 2.14.4, Python 3.12 and 3.14:
 
 | Input | Stock behavior | Must be |
 |---|---|---|
-| 2 KB body of nested brackets (`"[" * 1000 + "]" * 1000`) | **500** (`RecursionError`) | 400 |
+| 2 KB body of nested brackets (`"[" * 1000 + "]" * 1000`) | **500** (`RecursionError`) | 422 or 400, see below |
 | 20 MB flat JSON body | **200** (fully buffered) | 413 |
 
 A 2 KB unauthenticated request that returns a 500 is a denial-of-service primitive, not an edge case.
@@ -109,6 +109,12 @@ class BodyLimit(BaseHTTPMiddleware):                 # -> 413 before anything is
 @app.exception_handler(RecursionError)               # -> 400, not the catch-all 500
 async def too_deep(request: Request, exc: RecursionError): ...
 ```
+
+With the handlers of `references/fastapi-envelope.md`, the nested body gets **422** `VALIDATION_ERROR` when
+the endpoint's schema rejects it, because that handler does not echo the input, and **400**
+`PAYLOAD_TOO_DEEP` when the endpoint accepts it and the recursion happens later, for example while returning
+it. A body so deep that the JSON parser gives up is a 400 `BAD_REQUEST`. A test asserts the code of its own
+case; none is a 500.
 
 Set `MAX_BODY_BYTES` from the largest legitimate payload, not from a round number, and enforce it at
 the reverse proxy too (`client_max_body_size`) so the app never buffers what it will reject. A

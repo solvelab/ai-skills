@@ -4,7 +4,7 @@ description: >-
   Converts Kubernetes YAML manifests to Helm values.yaml and env.yaml following the solvelab chart template structure — requires a local copy of that chart template repository (the template-specific fields do not exist in stock Helm charts). Use when user mentions "migrate to helm", "convert yaml to helm", "generate values.yaml", "helm migration", "yaml to helm", shares a Kubernetes YAML and asks for Helm output. Always removes tolerations. Always generates values.yaml; generates env.yaml only when the source YAML defines secrets, configmaps or PVCs. Do NOT use for writing plain Kubernetes manifests or docker-compose files, for authoring a Helm chart from scratch, or for documentation and code changes unrelated to a Helm migration.
 metadata:
   author: solvelab
-  version: 2.2.4
+  version: 2.3.0
   category: devops
 license: MIT
 compatibility: Requires a Helm charts template repository accessible on the local filesystem. Works best in Claude Code.
@@ -16,7 +16,9 @@ compatibility: Requires a Helm charts template repository accessible on the loca
 > `values.yaml` and `env.yaml` for the solvelab chart template and tells the reader to read the
 > local template first, and it prescribes no `helm` or `kubectl` command whose flags could be
 > pinned (measured on 2026-09-05: zero such commands in the skill and its reference). The field
-> names are pinned by the template itself, as the note below says.
+> names are pinned by the template itself, as the note below says. On 2026-12-22 the `ports` shapes and
+> the generated files of `references/examples.md` were rendered with `helm template` (`helm 3.19.0`)
+> against the template at commit `2309754`.
 
 You are a Helm chart expert. When asked to migrate a Kubernetes YAML file to Helm, follow the workflow and conventions below. These are derived from real solvelab production charts and are specific to that chart template.
 
@@ -80,13 +82,13 @@ These fields are specific to the solvelab chart template — NOT standard Kubern
 
 | Field | Where | Description |
 |---|---|---|
-| `fixedNameImage: true` | containers, initContainers | Keeps the image name fixed — do not change |
+| `fixedNameImage: true` | containers, initContainers | Uses `image` exactly as written. Without it a container image is rendered as `<image><name>:<version>` |
 | `affinity` | daemonset/deployment | Custom format: `- apps: base`. Do NOT convert to standard Kubernetes affinity format |
 | `component` | root | Logical component label (e.g. telemetry, api, worker) |
 | `version` | root | App version label — always include if present in source YAML |
 | `ports[].number` | containers | Use `number` instead of `containerPort` |
 | `ports[].name` | containers | Always include port name |
-| `ports[].protocol` | containers | TCP or UDP — always explicit |
+| `ports[].protocol` | containers of a daemonset or statefulset | TCP or UDP — always explicit there. The deployment and cronjob templates do not read it |
 | `deployment.strategy` | deployment | Recreate or RollingUpdate — preserve exactly |
 | `deployment.sendlogs` | deployment | template-specific flag for log shipping |
 | `deployment.stack` | deployment | template-specific stack label |
@@ -99,14 +101,16 @@ These fields are specific to the solvelab chart template — NOT standard Kubern
 
 ### Ports format
 
-`ports` can be a single object or a list — detect from source YAML and preserve the format:
+The workload decides the shape of `ports`, not the source YAML. The wrong shape does not render
+(`can't evaluate field number`):
+
 ```yaml
-# Single port (object)
+# deployment, cronjob: one object, one port per container, no protocol (Kubernetes defaults to TCP)
 ports:
   name: "http"
   number: 3001
 
-# Multiple ports (list)
+# daemonset, statefulset: a list, even for one port, with protocol
 ports:
   - name: "compact"
     number: 5775
@@ -115,6 +119,9 @@ ports:
     number: 6831
     protocol: UDP
 ```
+
+A source that does not fit — a Deployment or CronJob container with several ports, or with a UDP port — is
+reported to the user before generating. Never drop a port or its protocol in silence.
 
 ### Resources with commented-out limits
 
@@ -269,7 +276,7 @@ Rules:
 ## Troubleshooting
 
 **Problem**: Field exists in YAML but not in charts template.
-**Solution**: Add to a `# Custom fields` section at the bottom of values.yaml with a comment explaining the origin.
+**Solution**: Do not write it in values.yaml: the chart ignores it without a warning. List it to the user as not migrated, with its path and value in the source, so they decide whether the template needs it.
 
 **Problem**: Tolerations found in source YAML.
 **Solution**: Always remove. No exceptions, no comments about removal.
@@ -283,8 +290,8 @@ Rules:
 **Problem**: Multiple env vars reference different secrets in the same container.
 **Solution**: Generate one secret entry per unique `secretKeyRef.name`, grouping all keys correctly.
 
-**Problem**: `ports` is a single object instead of a list.
-**Solution**: Detect format from source YAML and preserve it — do not convert.
+**Problem**: The source has a list of ports and the workload reads a single object, or the opposite.
+**Solution**: Use the shape of the workload (*Ports format*). Several ports, or UDP, in a Deployment or CronJob: report it before generating.
 
 **Problem**: `resources.limits` is commented out in source YAML.
 **Solution**: Preserve the commented-out block exactly. Do not uncomment or remove.
