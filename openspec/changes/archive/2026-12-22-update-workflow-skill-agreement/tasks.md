@@ -171,6 +171,6 @@
 
       `docs/en/ARCHITECTURE.md`, `SETUP.md`, `SKILLS.md` e `OPERATIONS.md`. A composição do catálogo não muda.
 
-- [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
+- [x] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)

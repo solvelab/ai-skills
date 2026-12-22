@@ -147,6 +147,19 @@ When the check counts stalled cards or closed issues outside Done, the preview S
 and the command of the full list, whether or not the board is in the standard. With both at zero it SHALL say nothing.
 Cards that the check could not read SHALL be said to be not checked, with the reason.
 
+The setup wizard SHALL show the state of the board in one line and SHALL NOT offer the correction. When the board is out
+of the standard, the offer SHALL come only after the item exists.
+
+A proposed value that is not among the options GitHub returns SHALL leave its field empty, and the preview SHALL name the
+field, the value and the options that exist. It SHALL NOT stop the run before the preview.
+
+The skill SHALL edit an issue that existed before the run only when the person names that issue as the one to change, and
+only after the person approves a preview made for it. The preview SHALL carry the address of the issue and show what changes in the text and what stays. An
+issue the person only mentions, a candidate of the duplicate search the person did not choose, and every other issue
+SHALL NOT be edited. The language of the issue, its checked boxes with their text and its comments SHALL stay as they are. The skill SHALL
+read the issue again right before writing, and a text that changed after the preview SHALL cause a new preview. The card
+SHALL NOT change column. An issue that is split SHALL keep its text, as above.
+
 The body SHALL open with a summary of up to three lines, with no file path and no acronym, followed by
 what the person decides on: problem, goal, scope, what stays out and acceptance criteria. Technical
 material SHALL come after it in collapsible blocks, and acceptance criteria SHALL NOT be inside one.
@@ -289,6 +302,34 @@ Each section SHALL have one name per language, taken from a table in the templat
 - **WHEN** the check counts no stalled card and no closed issue outside Done
 - **THEN** the preview says nothing about the cards
 
+#### Scenario: The wizard finds a board out of the standard
+
+- **WHEN** the first run writes the configuration and the check reports deviations
+- **THEN** the wizard shows one line with the state of the board, and the run goes on to the item
+- **AND** the correction is offered only in the report, after the item was created
+
+#### Scenario: A proposed option does not exist
+
+- **WHEN** the proposed Priority is not among the options of the field
+- **THEN** the preview is shown with Priority empty, naming the proposed value and the options that exist
+- **AND** no question is asked before the preview
+
+#### Scenario: A named issue is refined
+
+- **WHEN** the person asks to refine issue 7, which has no acceptance criteria
+- **THEN** the preview shows the change to the text of issue 7, and nothing is written before the approval
+- **AND** after the approval only issue 7 is edited, with its card in the same column
+
+#### Scenario: The issue changed after the preview
+
+- **WHEN** somebody edits the issue between the preview and the approval
+- **THEN** nothing is written, and a new preview is made from the current text
+
+#### Scenario: A mentioned issue is not edited
+
+- **WHEN** the idea says "like issue 12" and the duplicate search also finds issue 12
+- **THEN** issue 12 is not edited, unless the person chooses it as the one to change
+
 ### Requirement: Backlog execution skill
 
 The catalog SHALL provide an `execute-backlog` skill that takes an existing GitHub issue (number,
@@ -369,6 +410,21 @@ say where it ran, and a pipeline result that was not read SHALL be reported as n
 what the fix touched SHALL be checked again before that run, and a second adversarial review SHALL happen
 only when the fix changed behaviour.
 
+The completeness gate SHALL ask everything it found in one message: the gaps, the open blockers and the assignee. Each
+one SHALL be a question of its own with its own answers. An answer SHALL name a choice of its question: silence,
+a general agreement and an answer to another question SHALL NOT answer one, not even the last one open. The card SHALL stay in its column until every one is answered; a question left without an answer SHALL be asked again, alone.
+An answer that stops the run SHALL stop it whatever the others say. Refining the item first SHALL mean running the
+`backlog` skill on that issue, by its address, and starting the execution again from the text it leaves.
+
+A domain term that the Glossary does not list SHALL stop the run and ask, always. An inline reason in the code SHALL NOT
+replace that question, and SHALL be written only after the answer entered the Glossary of the plan.
+
+A checked box that the run disproved and cannot solve, and a criterion whose text changed during the run, SHALL enter the question of the
+gate before the pull request, each as an entry of its own with its own answer, instead of a stop of their own. The box
+SHALL stay as the person left it until the answer, and no mapping between the old and the new text SHALL be guessed. One
+answer to open the pull request SHALL cover every other gap of that question. A disproved box that the run solved SHALL be
+named in the report.
+
 Before moving the card to the ready column, the skill SHALL read, through one call to its script, the
 native blockers of the issue, the count of open blockers in its dependency summary, the parent, the number
 of parts, the assignees and the login of the account the session runs as, and SHALL quote the answer before
@@ -394,6 +450,7 @@ absent. A closed blocker SHALL NOT be reported, visible or not.
   codebase
 - **THEN** the skill reports the gaps and asks whether to proceed anyway, refine the item first,
   or abort — it never fills missing scope by guessing
+- **AND** "refine first" names the issue to the `backlog` skill, which can edit it after its own preview is approved
 
 #### Scenario: Execution outcome is linked and tracked
 
@@ -562,6 +619,23 @@ absent. A closed blocker SHALL NOT be reported, visible or not.
 - **WHEN** a run starts on an issue, before its card leaves the default column
 - **THEN** the script answers the open blockers, the hidden blockers, the parent, the parts, the assignees and the session's login in one JSON object
 - **AND** a query that failed appears as null and in the list of unread keys, never as an empty list
+
+#### Scenario: A gap, a blocker and an assignee arrive together
+
+- **WHEN** the issue has no acceptance criteria, one open blocker and another login as assignee
+- **THEN** one message carries the three questions, each with its own answers, and the card stays in its column
+- **AND** when the person answers only two, the third is asked again and the card still does not move
+
+#### Scenario: A term outside the Glossary stops the run
+
+- **WHEN** the implementation needs a domain term that the approved Glossary does not list
+- **THEN** the run stops and asks, also when the code could carry an inline reason
+
+#### Scenario: A disproved box and a gap are one question
+
+- **WHEN** the sweep meets a criterion that needs a person and a box somebody checked that the run disproved
+- **THEN** one question lists both, each with its reason and its own answer
+- **AND** the checked box is not changed before the answer, and no pull request is opened before it
 
 ### Requirement: Observability has a canonical home
 
@@ -1239,6 +1313,9 @@ columns and indexes, enum values, event and topic names, configuration keys, str
 keys and test names — is English and ASCII. The user's rules MAY fix the language of the issue tracker
 for every repository; that language then wins over the repository's working language, for issue text only.
 
+The canonical skill SHALL say what the session hook does at each moment: before the write it denies one with a gating
+finding, and after the write it informs. It SHALL NOT say that the hook only informs.
+
 The doctrine SHALL be stack-agnostic. Skills that state a format-level naming convention for one
 stack — a test-method naming pattern, a DTO naming triple, a config-file naming scheme — SHALL keep
 that text and link to the canonical skill for the language rule rather than restating it.
@@ -1297,6 +1374,8 @@ Portuguese.
 - **THEN** the term is kept, ASCII-folded, inside English grammar
 - **AND** it is legitimate only when the change's glossary lists it or the code carries an inline
   waiver naming the reason, so that "it is a domain term" cannot become an unbounded exception
+- **AND** during a run of `execute-backlog` a term the glossary does not list stops the run and asks, even
+  with an inline waiver; outside that run the inline waiver is enough
 
 #### Scenario: A foreign payload is mirrored at the boundary, not carried inward
 
@@ -4165,4 +4244,37 @@ total deadline. Such an example SHALL be executed before publication, in a throw
 
 - **WHEN** a read, or a write with an idempotency key, keeps failing
 - **THEN** the attempts are separated by a jittered wait and the caller receives the failure within the stated total deadline
+
+### Requirement: The archive of a change comes after the merge
+
+Every text of the catalog that says when a change is archived SHALL place `openspec archive` after the merge of the pull
+request that implements the change, on a branch and a pull request of its own: the skills that run the rite, and the schema
+and template that generate the task list. The archive SHALL also wait for every other task of the change. Its task SHALL stay open in the pull request of
+the implementation, and SHALL NOT count as a gap there.
+
+#### Scenario: The generated task list places the archive
+
+- **WHEN** a change is scaffolded with the `skills-rite` schema
+- **THEN** its archive task says that it runs after the merge, on its own branch
+
+#### Scenario: The sweep before the pull request
+
+- **WHEN** every task of the closing group is done except the archive
+- **THEN** the pull request is opened, and the archive is left to the closing check after the merge
+
+### Requirement: The commit skill allows a message file
+
+The `conventional-commit` skill SHALL accept a commit message read from a file (`git commit -F <file>`) as well as from a
+quoted heredoc, because a command batch receives its texts as files. It SHALL tell the reader to take the language of the
+subject from `git log`, and SHALL NOT name a language for a repository.
+
+#### Scenario: A batch commits from a file
+
+- **WHEN** the calling loop wrote the commit message to a file and a batch runs the commit
+- **THEN** `git commit -F <file>` follows the skill
+
+#### Scenario: The language of the subject
+
+- **WHEN** a commit is written in this repository, whose history is in Portuguese
+- **THEN** the skill leads to a Portuguese subject, from `git log`
 
