@@ -4,8 +4,8 @@
 
 Every text of the catalog that says when a change is archived SHALL place `openspec archive` after the merge of the pull
 request that implements the change, on a branch and a pull request of its own: the skills that run the rite, and the schema
-and template that generate the task list. The archive task SHALL stay open in the pull request of the implementation, and
-SHALL NOT count as a gap there.
+and template that generate the task list. The archive SHALL also wait for every other task of the change. Its task SHALL stay open in the pull request of
+the implementation, and SHALL NOT count as a gap there.
 
 #### Scenario: The generated task list places the archive
 
@@ -109,9 +109,9 @@ A proposed value that is not among the options GitHub returns SHALL leave its fi
 field, the value and the options that exist. It SHALL NOT stop the run before the preview.
 
 The skill SHALL edit an issue that existed before the run only when the person names that issue as the one to change, and
-only after the person approves a preview made for it. The preview SHALL show what changes in the text and what stays. An
+only after the person approves a preview made for it. The preview SHALL carry the address of the issue and show what changes in the text and what stays. An
 issue the person only mentions, a candidate of the duplicate search the person did not choose, and every other issue
-SHALL NOT be edited. The language of the issue, its checked boxes and its comments SHALL stay as they are. The skill SHALL
+SHALL NOT be edited. The language of the issue, its checked boxes with their text and its comments SHALL stay as they are. The skill SHALL
 read the issue again right before writing, and a text that changed after the preview SHALL cause a new preview. The card
 SHALL NOT change column. An issue that is split SHALL keep its text, as above.
 
@@ -366,17 +366,19 @@ what the fix touched SHALL be checked again before that run, and a second advers
 only when the fix changed behaviour.
 
 The completeness gate SHALL ask everything it found in one message: the gaps, the open blockers and the assignee. Each
-one SHALL be a question of its own with its own answers, and an answer to one SHALL NOT count as an answer to another. The
-card SHALL stay in its column until every one is answered; a question left without an answer SHALL be asked again, alone.
+one SHALL be a question of its own with its own answers. An answer to one SHALL NOT count as an answer to another, and
+with more than one open a general agreement SHALL NOT answer any. The card SHALL stay in its column until every one is answered; a question left without an answer SHALL be asked again, alone.
 An answer that stops the run SHALL stop it whatever the others say. Refining the item first SHALL mean running the
 `backlog` skill on that issue, by its number, and starting the execution again from the text it leaves.
 
 A domain term that the Glossary does not list SHALL stop the run and ask, always. An inline reason in the code SHALL NOT
-replace that question.
+replace that question, and SHALL be written only after the answer entered the Glossary of the plan.
 
-A checked box that the run disproved, and a criterion whose text changed during the run, SHALL enter the question of the
+A checked box that the run disproved and cannot solve, and a criterion whose text changed during the run, SHALL enter the question of the
 gate before the pull request, each as an entry of its own with its own answer, instead of a stop of their own. The box
-SHALL stay as the person left it until the answer, and no mapping between the old and the new text SHALL be guessed.
+SHALL stay as the person left it until the answer, and no mapping between the old and the new text SHALL be guessed. One
+answer to open the pull request SHALL cover every other gap of that question. A disproved box that the run solved SHALL be
+named in the report.
 
 Before moving the card to the ready column, the skill SHALL read, through one call to its script, the
 native blockers of the issue, the count of open blockers in its dependency summary, the parent, the number

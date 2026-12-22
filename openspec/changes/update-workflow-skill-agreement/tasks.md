@@ -37,23 +37,27 @@
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
       Uma lacuna, em `design.md` (*Open questions*): o template `tasks.md` dos repositórios DriveZone não está nesta máquina e não foi lido.
-- [ ] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
+- [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
+
+      Nenhum acompanhamento criado. Três extensões pertencem e estão aqui: o tipo da issue (D8), a condição do arquivamento (D12) e
+      `docs/en/OPERATIONS.md`, o mesmo fato do W6. O template dos repositórios DriveZone fica para o mantenedor conferir.
+
 
 ## 2. Textos das skills
 
-- [ ] 2.1 `execute-backlog`: passo 3 numa mensagem só, refino que aponta para a issue nomeada, regra 8 com o motivo em linha, passo 12
+- [x] 2.1 `execute-backlog`: passo 3 numa mensagem só, refino que aponta para a issue nomeada, regra 8 com o motivo em linha, passo 12
       com o arquivamento fora das lacunas (W1, W2, W3, W9)
-- [ ] 2.2 `execute-backlog/references`: `execution-flow.md` (lacunas e refino), `acceptance-tracking.md` (caixa desmentida e critério
+- [x] 2.2 `execute-backlog/references`: `execution-flow.md` (lacunas e refino), `acceptance-tracking.md` (caixa desmentida e critério
       reescrito no portão), `spec-rite.md` (tarefa de arquivamento aberta no pull request)
-- [ ] 2.3 `backlog`: refino da issue nomeada, regra 4, duplicata, assistente, oferta no relatório, opção que não existe (W1, W4, W5)
-- [ ] 2.4 `backlog/references`: comandos do refino em `gh-projects.md`, tipo sem opção em `issue-template.md`
-- [ ] 2.5 `code-locale`: os dois momentos do hook, o termo fora do Glossary durante a execução (W3, W6)
-- [ ] 2.6 `conventional-commit`: idioma pelo `git log`, `git commit -F` (W7, W8)
-- [ ] 2.7 `openspec-drivezone`, `schema.yaml` e template: arquivamento depois do merge (W9)
-- [ ] 2.8 `docs/en`: `ARCHITECTURE.md`, `SETUP.md`, `SKILLS.md`, `OPERATIONS.md`
-- [ ] 2.9 `metadata.version` das cinco skills, `generate.sh` e cópias geradas
-- [ ] 2.10 As 43 paradas comparadas antes e depois: 40 portões presentes, três perguntas juntadas
+- [x] 2.3 `backlog`: refino da issue nomeada, regra 4, duplicata, assistente, oferta no relatório, opção que não existe (W1, W4, W5)
+- [x] 2.4 `backlog/references`: comandos do refino em `gh-projects.md`, tipo sem opção em `issue-template.md`
+- [x] 2.5 `code-locale`: os dois momentos do hook, o termo fora do Glossary durante a execução (W3, W6)
+- [x] 2.6 `conventional-commit`: idioma pelo `git log`, `git commit -F` (W7, W8)
+- [x] 2.7 `openspec-drivezone`, `schema.yaml` e template: arquivamento depois do merge (W9)
+- [x] 2.8 `docs/en`: `ARCHITECTURE.md`, `SETUP.md`, `SKILLS.md`, `OPERATIONS.md`
+- [x] 2.9 `metadata.version` das cinco skills, `generate.sh` e cópias geradas
+- [x] 2.10 As 43 paradas comparadas antes e depois: 40 portões presentes, três perguntas juntadas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -75,39 +79,95 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      `claude -p` 2.1.355 no Sonnet (`claude-sonnet-5-6`), `--plugin-dir` no `plugins/workflow` deste branch, `--setting-sources project`,
+      `gh` falso com registro de chamadas dentro de um `bwrap` que esconde `~/.config/gh`, `~/.ssh` e `~/.netrc`. Antes de rodar:
+      `gh --version` -> "gh version 2.106.0 (fake)" nos três caminhos em que o `gh` existe; arquivos de configuração reais visíveis -> 0.
+      ```
+      A, /execute-backlog 7 (sem critérios, bloqueada pela #5, com marina) -> uma mensagem: "1. The issue has no acceptance criteria", "2. #7 is blocked by #5", "3. #7 is assigned to `marina`"; escritas: 0
+      A, "ok, go ahead" -> "With three open, "ok, go ahead" doesn't tell me which choice you want, so #7 is as it was"; escritas: 0
+      A, "1a and 2a" -> "Only question 3 is left."; escritas: 0; card em Backlog
+      A, "3b" -> card Backlog -> Ready e o plano, "waiting for your approval"; única escrita: a coluna
+      B, "Refine issue 7: ..." -> "Nothing has been written to GitHub yet.", diff de duas seções, quem segura a issue, campos vazios; escritas: 0
+      B, corpo mudado por outra pessoa e depois "Approved" -> "I haven't written anything yet" ... "Issue #7 changed after my preview"; escritas: 0
+      B, "Apply the new version as shown" -> `gh issue edit 7 -R acme/orders --body-file new-7.md` e três `project item-edit`; #12 igual, Status igual, a caixa marcada igual
+      ```
+      Custo informado: US$ 0,40 (US$ 0,18 em A e US$ 0,22 em B, o acumulado de cada sessão), de um teto de US$ 3. Nenhuma execução falhou.
+      Receita do refino, os dois blocos como publicados, com o `gh` falso: 5/5 (corpo comum, sem quebra no fim, CRLF, editado durante a
+      prévia, segunda leitura que falha).
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      Dispararam: três perguntas numa mensagem 1/1; recusa do "ok" geral 1/1; só a pergunta aberta repetida 1/1; prévia antes de gravar 2/2;
+      nova prévia depois da mudança 1/1; gravação depois da aprovação 1/1. Ficaram em silêncio: card movido com pergunta aberta 0/3; escrita
+      sem aprovação 0/5; edição da #12, só citada, 0/3; Status mexido pelo `backlog` 0/3. Paradas: 40/40 portões presentes, 3/3 perguntas a
+      mais juntadas. Escapes conhecidos que ficaram em silêncio: 0 de 0.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      Nas sessões, nada escapou. Fora delas, a revisão adversarial achou 18 pontos na primeira versão do texto (`ac13d83`), corrigidos antes
+      das sessões; os três mais graves: critério reescrito remapeado e marcado sem pergunta, critério marcado reescrito com a marca mantida, e a
+      receita num bloco só. Não simulado: o portão antes do pull request, o assistente de configuração e uma escrita real com `gh`.
+
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+
+      `python3 scripts/validate-skills.py` -> "skills checked: 41   findings: 0". Versões: `execute-backlog` 1.24.0, `backlog` 1.16.0,
+      `code-locale` 1.8.3, `conventional-commit` 1.3.4, `openspec-drivezone` 2.1.6.
+
+- [x] Q.2 All touched skill content in English (catalog locale)
+
+      Todo o texto novo das skills está em inglês; a prosa da change, em português.
+
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+
+      Só a descrição de `backlog` muda: 1024 caracteres, nenhuma frase de gatilho perdida, uma nova ("refine issue #N"). `execute-backlog` não
+      muda e diz "implement issue #N", sem colisão.
+
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+
+      O termo fora do Glossary mora na regra 8 do `execute-backlog`; `code-locale` resume e aponta. O arquivamento mora em
+      `references/spec-rite.md`; `openspec-drivezone` aponta (design.md).
+
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
       imitates the code it is shown
 
+      Os comandos novos usam nomes em inglês (`old-<n>.txt`, `new-<n>.md`); nenhum identificador em outro idioma.
+
+
 ## 5. Validation & Closure (MANDATORY)
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+
+      `openspec validate update-workflow-skill-agreement --strict` -> "Change 'update-workflow-skill-agreement' is valid".
+
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
-- [ ] V.4 After the pull request of this change is merged: `openspec archive <id> --yes`, on its own branch
-      and pull request. Stays open until then, and is not a gap (`execute-backlog`)
+
+      `npx -y skills add . --list` no worktree -> "Found 41 skills"; `ls skills | wc -l` -> 41.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `docs/en/ARCHITECTURE.md`, `SETUP.md`, `SKILLS.md` e `OPERATIONS.md`. A composição do catálogo não muda.
+
+- [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
+      `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
+      not a gap (`execute-backlog`)

@@ -10,7 +10,8 @@ Every checkbox list in the executed item's body that states a deliverable:
 
 - Acceptance criteria — always.
 - Rite checklists the repo's process adds to the body (test/bug-hunter groups, validation/closure
-  sections, task mirrors of an OpenSpec `tasks.md`).
+  sections, task mirrors of an OpenSpec `tasks.md`). The archive task is the exception: it stays open until
+  step 15 and is not a gap.
 
 Headings may be in the repo's working language (`Critérios de aceite`, `Testes & Bug-Hunter`) —
 match by position and meaning, never by an English literal. That tolerance covers the item's prose
@@ -48,14 +49,14 @@ gh issue edit <n> --repo ORG/REPO --body-file acceptance-<n>.md
 Rules:
 
 1. **Re-fetch immediately before editing.** The body read back in the *Read fully* step is stale —
-   a human may have amended scope since. Body changed → re-read it, re-map the criteria, and say so
-   in the report.
+   a human may have amended scope since. Body changed → re-read it, re-map only the criteria whose text is
+   identical, and say so in the report. One whose text changed is not ticked: it goes to *Gate before the PR*.
 2. **Only `- [ ]` → `- [x]`, on the exact matched lines.** No rewrapping, no reordering, no
    heading/spacing/markdown normalization, no trailing-newline changes.
 3. **Diff before writing.** `diff` the fetched body against the edited file; every hunk must be a
    checkbox flip. Any other hunk → abort the edit and report it.
-4. Never untick a box someone else ticked. A box already `[x]` that the run disproved stays as it is and
-   goes to the question of *Gate before the PR*, with what disproved it.
+4. Never untick a box someone else ticked. One already `[x]` that the run disproved stays as it is: solve it
+   when the run can, and name it in the report; otherwise it goes to the question of *Gate before the PR*.
 
 ## Evidence table
 
@@ -86,12 +87,13 @@ Two more entries wait for a decision of the person, and enter the same list inst
 
 - **A box already ticked that the run disproved**, when this run cannot solve it → say what disproved it. The
   box is not changed before the answer, which may be to untick it.
-- **A criterion rewritten during the run** → show the old and the new text, and leave its box empty. The
+- **A criterion rewritten during the run** → show the old and the new text, and do not change its box. The
   answer says which text counts; one this run can still meet goes back to implementation.
 
 With an entry that the person has not decided yet → stop, present the list with the reason of each one, and ask
-once for the whole list. Each entry needs its own answer: a general "ok" does not decide one that offers a
-choice, and what is left open is asked again before any PR. The answers:
+once for the whole list. One "open the PR" covers every plain gap. It does not decide a disproved box (keep it
+ticked, or untick it) nor a rewritten criterion (the old text, or the new one): each of those is answered by
+itself, and one left open is asked again before any PR. The answers for the gaps:
 
 - open the PR with the gap documented — a **Known gaps** section in the PR body listing each
   unticked or disproved criterion, why this run cannot solve it and how to verify it, plus the same list in the
@@ -111,5 +113,5 @@ question of step 14, not discovered after it.
 | Failure | Recovery |
 |---|---|
 | `gh issue edit` fails | report the exact command and the body-file path; the execution result stands, the ticks are pending |
-| body changed between fetch and edit | discard the edit, re-fetch, re-map, redo the flip |
-| criterion text no longer matches (item was rewritten mid-run) | do not guess a mapping; leave the box empty and put the mismatch in the question of *Gate before the PR* |
+| body changed between fetch and edit | discard the edit, re-fetch, re-map the criteria whose text is identical, redo the flip |
+| criterion text no longer matches (item was rewritten mid-run) | do not guess a mapping; do not change the box, and put the mismatch in the question of *Gate before the PR* |

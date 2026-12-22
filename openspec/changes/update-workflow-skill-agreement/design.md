@@ -33,6 +33,12 @@ em relação ao merge; os outros achados da auditoria (#408).
   prévia, e fica vazio com aviso.
 - **D9 — A tarefa V.4 fica aberta no pull request da implementação.** O passo 15 já arquiva depois do merge; a varredura do passo 12
   passa a dizer que essa linha não é lacuna. Sem isso o texto do grupo de fechamento puxaria o arquivamento para antes.
+- **D11 — Uma resposta "abre o pull request" vale para todas as lacunas comuns.** Só a caixa desmentida e o critério reescrito pedem
+  resposta própria, porque oferecem outra escolha. Exigir uma resposta por lacuna criaria paradas em vez de juntar (revisão adversarial).
+- **D12 — O arquivamento espera também as outras tarefas.** O texto antigo da V.4 dizia "after all groups above are `[x]`"; o CLI arquiva
+  com tarefa aberta e só avisa, então a condição fica escrita.
+- **D13 — A receita do refino são dois blocos.** O texto de antes da prévia nunca é lido de novo depois da aprovação: num bloco só, a
+  comparação daria sempre igual e apagaria uma edição feita durante a prévia (revisão adversarial, reproduzido com `gh` falso).
 - **D10 — Sem script novo.** A comparação das 43 paradas é evidência desta change, não uma checagem do CI.
   `lean: comparação à mão -> script quando outra change mexer nas paradas`.
 

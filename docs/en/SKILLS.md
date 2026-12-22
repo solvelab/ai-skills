@@ -154,7 +154,7 @@ The human-readable view of the catalog: every skill under `skills/`, grouped, wi
 
 **Triggers**: /backlog <idea>, "create a backlog item", "turn this idea into an issue"
 
-**What it does**: Turns a natural-language idea into a context-rich GitHub issue placed in a Project v2 with fields set — repo & multi-repo workspace modes, first-run config wizard, preview before creation; also refines the one existing issue you name, after a preview
+**What it does**: Turns a natural-language idea into a context-rich GitHub issue placed in a Project v2 with fields set — repo & multi-repo workspace modes, first-run config wizard, preview before creation; also refines the one existing issue you name as the one to change, after its preview is approved
 
 ### execute-backlog
 

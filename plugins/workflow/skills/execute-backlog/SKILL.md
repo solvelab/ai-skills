@@ -108,7 +108,8 @@ it can discover there (tests/lint/build/typecheck).
    are English even when the issue, the commits and the comments are not. Names come from the item's
    Glossary; a domain term with no faithful translation is kept only when that Glossary lists it. An
    unlisted term always stops and asks, never an improvised translation (`code-locale`), and never an
-   inline `locale-ok` in place of the question: the reason in the code records the answer, it does not give it.
+   inline `locale-ok` in place of the question. The answer enters the plan's Glossary, and only then the reason
+   goes in the code. A detector wrong about an English word is not a term: it keeps the exits of `code-locale`.
    A comment posted on the issue is prose: it follows the language the item is written in, never the
    language of the conversation.
 9. **The project's rite wins** — at every stage the card advances, discover and follow the target
@@ -157,8 +158,8 @@ it can discover there (tests/lint/build/typecheck).
 3. **Completeness gate** — the item must have enough to execute: goal, scope, acceptance
    criteria. Also re-check against the *current* codebase (drift since grooming: files renamed,
    feature landed meanwhile). Gaps/contradictions → report and ask: proceed as-is (user accepts
-   risk), refine first (`/backlog refine #<n>`, which edits this issue after its own preview; this run ends and
-   starts again at step 1), or abort. Never guess missing scope. A code-producing
+   risk), refine first (`/backlog refine <issue-url>`, which edits this issue after its own preview; this run
+   ends and starts again at step 1), or abort. Never guess missing scope. A code-producing
    item with no Glossary is a soft signal, not a gap — flag it and derive the rows in step 5.
    **An open blocker stops the run here**, with the card where it is: name each one and ask — go ahead
    anyway, work on the blocker instead (it starts at step 1), or stop. `hidden_blockers` above zero stops
@@ -170,9 +171,10 @@ it can discover there (tests/lint/build/typecheck).
    at step 8), work alongside (only `--add-assignee "@me"`, at step 8), or stop. Assigned only to the
    session's account is not a stop.
    **Gaps, blockers and assignee go in one message, as separate numbered questions**, each with its own choices:
-   check the three before asking. Each gate needs its own answer: silence, a general "ok" or "go ahead", or the
-   answer to another question does not answer a gate that offers choices. Ask again only what is still open, and
-   move no card before every one is answered. An answer that ends the run ends it, whatever the others say.
+   check the three before asking. Each gate needs its own answer. Silence never answers one, and with more than
+   one open, neither does a general "ok" or "go ahead", nor the answer to another question. Ask again only what is
+   still open, and move no card before every one is answered. Refining first, working on the blocker instead,
+   aborting and stopping each end this run, whatever the other answers say.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
@@ -258,7 +260,8 @@ it can discover there (tests/lint/build/typecheck).
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
     back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
-    for a decision before any PR is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
+    for a decision before any PR is opened, together with a ticked box the run disproved and a criterion rewritten
+    during it (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
     of the sweep, not a separate afterthought. Its archive task is the exception: step 15 does it after the merge, so here
     it stays open and is not a gap. On the last open part of a set, the parent's criteria are
     swept too, in the same gate (*The last part* in `references/split-sets.md`).
@@ -267,7 +270,7 @@ it can discover there (tests/lint/build/typecheck).
     out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
     run** section when a finding was solved here, the line of the check that nothing that belongs was left out,
     always, and a **Known gaps** section when the sweep left anything
-    unticked or a finding was set apart or left out.
+    unticked (the archive task aside) or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     Every pull request of the run is opened with `--assignee "@me"`; no `--reviewer`: reviewers come from the
     platform, such as a `CODEOWNERS` file. No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body

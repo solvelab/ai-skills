@@ -116,8 +116,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 
 ## Workflow
 
-1. **Parse** — the argument is the idea. Empty → ask for it and stop until answered. A request to refine or
-   complete an issue it names → *Refine an issue the person names*, not a new item.
+1. **Parse** — the argument is the idea. Empty → ask for it and stop until answered. A request to refine the
+   text of an issue it names → *Refine an issue the person names*, not a new item.
 2. **Preflight** — `gh auth status` must list the `project` scope; missing → print
    `gh auth refresh -s project,read:project` and stop (zero side effects). Detect mode and load
    config (see `references/backlog-config.md`):
@@ -200,7 +200,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    home, unless `issues_repo` is configured). Then propose the card, each value with a 1-line
    rationale (*Field guidance* in the template; the commands are in `references/gh-projects.md`): type,
    labels, field values and the links. A value that is not among the options GitHub returned leaves its field
-   empty, without a question here; the preview names it:
+   empty, without a question here, and the preview names it (an empty options array is an organization field:
+   read its options first, *Failure rules*):
    - **Type** — read from the owner of the repository that will hold the issue, which may not be the
      owner of the board: `gh api orgs/REPO_OWNER/issue-types`. A 404 is an owner without types.
    - **Blocker** — only an open issue that prevents this work from starting. A related issue, or one
@@ -254,13 +255,15 @@ mentioned ("like #12"), a candidate nobody chose, or a related one is never edit
 request to split an issue is not this: its text stays as it is (step 8).
 
 1. Steps 2 and 3 as for a new item. Read the issue with its comments and card, and save its title and body to files.
-2. Ask only what neither the issue nor the repository answers (step 5). Refined work that became several
-   results → step 6.
+2. Ask only what neither the issue nor the repository answers (step 5). Work that became several results →
+   step 6: from there it is a split, the text of this issue is not edited, and the preview says so.
 3. Change what is missing or wrong, and nothing else. The issue keeps its own language, its wording where it is
-   right, and its boxes as they are, ticked or not. A new section takes its name from *Section names* in
+   right, and every checked box with its text: a new requirement is a new, unticked line. A new section takes its name from *Section names* in
    `references/issue-template.md`, and the spec verdict is step 7.
-4. Preview: the number and title of the issue, the diff of the text, what each change is for, and the empty card
-   values it would fill. The Status is never one of them: the column belongs to `execute-backlog`. Wait for an
+4. Preview, explained in the language of the conversation: the URL and title of the issue, who holds it and any
+   open pull request, the diff of the text with what each change is for, the sections that stay as they are, and
+   the empty card values it would fill. The Status is never one of them: the column belongs to
+   `execute-backlog`. An issue that is not on the board stays off it: give the `item-add` command. Wait for an
    explicit approval.
 5. Read the issue again. Title or body different from the saved ones → write nothing, and make a new preview
    from the current text. The same → write, and read it back (*Refine an existing issue* in
@@ -277,7 +280,7 @@ request to split an issue is not this: its text stays as it is (step 8).
 4. Pick the default Status for new items (suggest "Backlog" if present).
 5. Write the config file, show it, suggest committing it so the whole team inherits the setup.
 6. Run the board check of step 2 now, once for this run, and show its first line: the state of the board, in the
-   standard or not. No offer here: the item comes first, and the offer closes the report (step 11).
+   standard, out of it, or not checked and why. No offer here: the item comes first, and the offer closes the report (step 11).
 
 ## Bring the board to the standard
 

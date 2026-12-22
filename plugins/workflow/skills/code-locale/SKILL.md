@@ -283,9 +283,10 @@ closes that distance: it runs on the two harness events around a file write and 
 content to the same check.
 
 - **Before the write (`PreToolUse`) it denies** one that carries a gating finding: a Portuguese identifier
-  in the added content, or a Portuguese segment in a path the write creates. The file is not written, and the
-  reason lists the findings and the exits. A denied write is the rule working, not a fault of the tool:
-  rename, or take one of the exits.
+  in the added content, a Portuguese segment in a path the write creates, or, where `.code-locale` declares the
+  prose, a comment or docstring clearly in the other language. The file is not written, and the reason lists the
+  findings and the exits. A denied write is the rule working, not a fault of the tool: rename, or take one of the
+  exits. During a run of `execute-backlog`, a domain term outside the Glossary asks first.
 - **After the write (`PostToolUse`) it informs**: words the check is not sure about, and the name of a file
   that already existed. The write stands.
 

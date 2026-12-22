@@ -303,7 +303,7 @@ python3 scripts/scan-secrets.py --history    # audit: what the published history
 Work arrives through the [backlog automation](SETUP.md#backlog-automation-quickstart-backlog--execute-backlog):
 `/backlog <idea>` creates the card on the org Project, `/execute-backlog <n>` drives it through this
 rite to a PR (real example: [PR #18](https://github.com/solvelab/ai-skills/pull/18) — proposal,
-gates, strict + rite-gate validation, archive, evidence table).
+gates, strict + rite-gate validation, evidence table), and archives the change after the merge.
 
 ## Shared Conventions
 

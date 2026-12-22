@@ -130,18 +130,30 @@ issue fields* below when it is one of those.
 ## Refine an existing issue
 
 Only the one issue the person names as the one to change, after its preview is approved (*Refine an issue the
-person names* in `../SKILL.md`). `old-<n>.json` was saved before the preview and `new-<n>.md` is the approved text:
+person names* in `../SKILL.md`). **Before the preview**, save what is there and start the new text from it:
 
 ```bash
-gh issue view <n> -R OWNER/REPO --json title,body > old-<n>.json       # before the preview
-gh issue view <n> -R OWNER/REPO --json title,body > now-<n>.json       # right before writing
-cmp old-<n>.json now-<n>.json \
-  && gh issue edit <n> -R OWNER/REPO --body-file new-<n>.md            # --title "TITLE" when it was approved too
-gh issue view <n> -R OWNER/REPO --json body --jq .body | diff -B - new-<n>.md   # read back; -B: a last blank line is no difference
+gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > old-<n>.txt    # line 1: the title
+tail -n +2 old-<n>.txt > new-<n>.md                         # edit this file in place: same line endings
+tail -n +2 old-<n>.txt | diff -u - new-<n>.md               # after the edit: the diff of the preview
 ```
 
-`cmp` reports a difference → somebody changed the issue after the preview: write nothing and show a new preview.
-Approved card values are filled with *Fill what is missing* and *Set fields*, Status never.
+**After the approval**, in a call of its own. Never save `old-<n>.txt` again here: it would hide a change made
+while the person was reading.
+
+```bash
+if ! gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > now-<n>.txt
+then echo "not read: nothing written"
+elif ! cmp -s old-<n>.txt now-<n>.txt; then echo "changed after the preview: nothing written"
+else gh issue edit <n> -R OWNER/REPO --body-file new-<n>.md          # and --title 'TITLE' when it was approved too
+  gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > after-<n>.txt; head -1 after-<n>.txt
+  if [ "$(tail -n +2 after-<n>.txt)" = "$(cat new-<n>.md)" ]
+  then echo "read back: the approved text"; else echo "read back: NOT the approved text"; fi
+fi
+```
+
+Changed after the preview → start again from the first block, with a new preview. Approved card values are filled
+with *Fill what is missing* and *Set fields*, Status never.
 
 ## Org issue fields (Priority/Effort mirrored into the board)
 
