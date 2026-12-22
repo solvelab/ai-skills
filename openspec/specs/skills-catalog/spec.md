@@ -1332,7 +1332,8 @@ those sources carry no pin. Both SHALL fix the shape of the diff they read so th
 a user's git configuration cannot empty it or alter its paths, and neither SHALL approve when it
 could not measure — a diff command that fails, or a detector that exits without completing its scan,
 fails the commit or the step. A line the change adds inside a comment or docstring SHALL be read as prose
-even when the block opens above the part of the file the diff shows. Each SHALL declare, in its own header, what it does not cover, and
+even when the block opens above the part of the file the diff shows. The file read to
+decide it SHALL be the one the change describes, whatever folder of the repository the detector runs in. Each SHALL declare, in its own header, what it does not cover, and
 SHALL name the exits the doctrine already defines — the inline waiver, the allowlist file, and the
 deliberate bypass — so that a refused commit or a failed pull request tells its author what to do
 next. The skill SHALL state which layer catches what: a session hook measures
@@ -1467,6 +1468,14 @@ Portuguese.
 - **WHEN** a Markdown file holds a paragraph on one line longer than the minified-file threshold
 - **THEN** the prose detector measures every paragraph of the file, and reports the ones in the other language
 - **AND** a source file with a line that long is still skipped and counted
+
+#### Scenario: The folder the detector runs in does not change the file it reads
+
+- **WHEN** a change adds a Portuguese line inside a docstring of a file, and the detector reads that change from a
+  subfolder that holds another file with the same relative path
+- **THEN** it reports nothing for that line, as it does from the root
+- **AND** a Portuguese identifier added in the same change is reported at the same line from both folders
+- **AND** a change produced with paths relative to the subfolder is judged by the subfolder's own file
 
 ### Requirement: A shipped enforcement script declares what escapes it
 
