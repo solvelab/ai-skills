@@ -1,0 +1,185 @@
+{
+ "slice": "agents-gate",
+ "findings": [
+  {
+   "title": "A list or mapping as `model` or `color` crashes the gate",
+   "line": 168,
+   "why": "`model not in MODELS` hashes the value. A YAML list or mapping is unhashable, so TypeError ends the run instead of an A4 finding. Line 171 has the same problem for `color`.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: [opus]\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "YAML construction errors that are not YAMLError escape the parser guard",
+   "line": 132,
+   "why": "Only yaml.YAMLError is caught, but PyYAML's scalar constructors raise plain ValueError for a date-shaped scalar with an impossible month (other non-YAMLError exceptions, such as RecursionError on very deep nesting, escape the same way). The run stops with a traceback instead of an A1 finding. Here the value is not a list of tools under any reading, so the answer must be fail.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: 2026-13-45\n---\n## When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Name ending in a newline passes A2",
+   "line": 49,
+   "why": "In NAME_RE, `$` with `match` also matches just before a trailing newline. A file whose stem ends in a newline, with the same name in the frontmatter, passes although a newline is not a lowercase letter, digit or hyphen and the name does not end alphanumeric. It needs `fullmatch` or `\\Z`.",
+   "files": [
+    {
+     "path": "agents/abc\n.md",
+     "content": [
+      {
+       "text": "---\nname: \"abc\\n\"\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "YAML anchors are accepted although the loader says it refuses them",
+   "line": 67,
+   "why": "The loader's docstring and its error message both say anchors and aliases are refused, but compose_node only checks for AliasEvent. An anchor defined without an alias is accepted silently.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: &d Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "`\\s+` in the heading rule crosses line breaks, so a plain paragraph counts as the section",
+   "line": 53,
+   "why": "`\\s+` matches newlines. An empty `##` heading followed by a paragraph reading `When to invoke` satisfies the regex, although no heading has that text. The separator should be limited to horizontal whitespace.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n##\n\nWhen to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Seven or more hashes are accepted as a heading",
+   "line": 53,
+   "why": "`#{2,}` has no upper bound, but Markdown headings stop at six hashes. A line with seven is ordinary paragraph text, so the body has no `When to invoke` section and A6 should report it.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n####### When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A heading inside a fenced code block satisfies the section check",
+   "line": 186,
+   "why": "The regex runs over the raw body without excluding fenced code. A `## When to invoke` line inside a code block is literal code, not a section, yet A6 accepts the agent.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n```\n## When to invoke\n```\n\nReviews the changed code.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A valid heading with a closing hash sequence is rejected",
+   "line": 53,
+   "why": "The comment above the regex says the gate must not reject a heading that Markdown renderers accept. `## When to invoke ##` is a standard level-2 heading whose text is exactly `When to invoke`, but the regex allows only whitespace after the text, so A6 reports a missing section.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke ##\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An orphan in a subdirectory of a generated tree is not seen",
+   "line": 214,
+   "why": "A7 forbids an orphan agent in a generated tree, but the glob `*/agents/*.md` looks only one level deep and the flatness check covers only the canonical directory. An agent published at plugins/<group>/agents/<sub>/ with no source in agents/ gets no finding.",
+   "files": [
+    {
+     "path": "plugins/group/agents/sub/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An empty frontmatter block is skipped and later body text is read as the frontmatter",
+   "line": 101,
+   "why": "The search for the closing delimiter starts at offset 4 and needs a preceding newline, so a closing `---` on the second line is missed. The next `---` is used instead, and YAML accepts the skipped one as a document start marker. The file's frontmatter is empty and the fields are in the body, so A1 should report every required field as missing.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\n---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  }
+ ]
+}

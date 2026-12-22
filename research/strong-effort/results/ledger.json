@@ -1,0 +1,134 @@
+[
+ {
+  "id": "24057ec4",
+  "slice": "agents-gate",
+  "round": 1,
+  "level": "high",
+  "cost": 0.25385840000000004,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "a461fa0706755708",
+  "output_tokens": 8120,
+  "cache_read": 5972,
+  "cache_write": 11281,
+  "turns": 4,
+  "seconds": 69.9
+ },
+ {
+  "id": "f4fc4fc7",
+  "slice": "agents-gate",
+  "round": 1,
+  "level": "medium",
+  "cost": 0.1868872,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "a461fa0706755708",
+  "output_tokens": 6712,
+  "cache_read": 10956,
+  "cache_write": 6305,
+  "turns": 4,
+  "seconds": 58.7
+ },
+ {
+  "id": "a6be1b2a",
+  "slice": "doc-structure",
+  "round": 1,
+  "level": "medium",
+  "cost": 0.34022379999999997,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "8ee32d64563bf316",
+  "output_tokens": 12713,
+  "cache_read": 16899,
+  "cache_write": 10320,
+  "turns": 5,
+  "seconds": 107.5
+ },
+ {
+  "id": "08ab66af",
+  "slice": "doc-structure",
+  "round": 1,
+  "level": "high",
+  "cost": 0.3957226,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "8ee32d64563bf316",
+  "output_tokens": 15575,
+  "cache_read": 17113,
+  "cache_write": 10097,
+  "turns": 5,
+  "seconds": 128.9
+ },
+ {
+  "id": "cb19f10e",
+  "slice": "diff-blocks",
+  "round": 1,
+  "level": "high",
+  "cost": 0.6762786000000001,
+  "cost_reported": true,
+  "status": "cut",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "d4c7b845f37e2fd1",
+  "input": "7325be88dc73cead",
+  "output_tokens": 198,
+  "cache_read": 9607,
+  "cache_write": 2829,
+  "turns": 13,
+  "seconds": 216.9
+ },
+ {
+  "id": "72f2745d",
+  "slice": "diff-blocks",
+  "round": 1,
+  "level": "medium",
+  "cost": 0.7297884,
+  "cost_reported": true,
+  "status": "cut",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "d4c7b845f37e2fd1",
+  "input": "7325be88dc73cead",
+  "output_tokens": 19569,
+  "cache_read": 17367,
+  "cache_write": 19328,
+  "turns": 11,
+  "seconds": 177.4
+ }
+]

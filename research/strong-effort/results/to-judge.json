@@ -1,0 +1,112 @@
+[
+ {
+  "item": "0feb750b",
+  "slice": "agents-gate",
+  "title": "A valid heading with a closing hash sequence is rejected",
+  "line": 53,
+  "why": "The comment above the regex says the gate must not reject a heading that Markdown renderers accept. `## When to invoke ##` is a standard level-2 heading whose text is exactly `When to invoke`, but the regex allows only whitespace after the text, so A6 reports a missing section.",
+  "files": [
+   {
+    "path": "agents/abc.md",
+    "content": [
+     {
+      "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke ##\n\nUse after a code change.\n",
+      "times": 1
+     }
+    ]
+   }
+  ],
+  "today": "fail",
+  "should": "pass",
+  "answers_now": "fail",
+  "corrected_version_answers": "fail"
+ },
+ {
+  "item": "a27f792e",
+  "slice": "agents-gate",
+  "title": "YAML anchors are accepted although the loader says it refuses them",
+  "line": 67,
+  "why": "The loader's docstring and its error message both say anchors and aliases are refused, but compose_node only checks for AliasEvent. An anchor defined without an alias is accepted silently.",
+  "files": [
+   {
+    "path": "agents/abc.md",
+    "content": [
+     {
+      "text": "---\nname: abc\ndescription: &d Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+      "times": 1
+     }
+    ]
+   }
+  ],
+  "today": "pass",
+  "should": "fail",
+  "answers_now": "pass",
+  "corrected_version_answers": "pass"
+ },
+ {
+  "item": "aba5538d",
+  "slice": "agents-gate",
+  "title": "An empty frontmatter block is skipped and later body text is read as the frontmatter",
+  "line": 101,
+  "why": "The search for the closing delimiter starts at offset 4 and needs a preceding newline, so a closing `---` on the second line is missed. The next `---` is used instead, and YAML accepts the skipped one as a document start marker. The file's frontmatter is empty and the fields are in the body, so A1 should report every required field as missing.",
+  "files": [
+   {
+    "path": "agents/abc.md",
+    "content": [
+     {
+      "text": "---\n---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse after a code change.\n",
+      "times": 1
+     }
+    ]
+   }
+  ],
+  "today": "pass",
+  "should": "fail",
+  "answers_now": "pass",
+  "corrected_version_answers": "pass"
+ },
+ {
+  "item": "c8994df4",
+  "slice": "agents-gate",
+  "title": "YAML construction errors that are not YAMLError escape the parser guard",
+  "line": 132,
+  "why": "Only yaml.YAMLError is caught, but PyYAML's scalar constructors raise plain ValueError for a date-shaped scalar with an impossible month (other non-YAMLError exceptions, such as RecursionError on very deep nesting, escape the same way). The run stops with a traceback instead of an A1 finding. Here the value is not a list of tools under any reading, so the answer must be fail.",
+  "files": [
+   {
+    "path": "agents/abc.md",
+    "content": [
+     {
+      "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: 2026-13-45\n---\n## When to invoke\n\nUse after a code change.\n",
+      "times": 1
+     }
+    ]
+   }
+  ],
+  "today": "crash",
+  "should": "fail",
+  "answers_now": "crash",
+  "corrected_version_answers": "crash"
+ },
+ {
+  "item": "cdf8bd2f",
+  "slice": "agents-gate",
+  "title": "Seven or more hashes are accepted as a heading",
+  "line": 53,
+  "why": "`#{2,}` has no upper bound, but Markdown headings stop at six hashes. A line with seven is ordinary paragraph text, so the body has no `When to invoke` section and A6 should report it.",
+  "files": [
+   {
+    "path": "agents/abc.md",
+    "content": [
+     {
+      "text": "---\nname: abc\ndescription: Reviews code changes.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n####### When to invoke\n\nUse after a code change.\n",
+      "times": 1
+     }
+    ]
+   }
+  ],
+  "today": "pass",
+  "should": "fail",
+  "answers_now": "pass",
+  "corrected_version_answers": "pass"
+ }
+]

@@ -1,0 +1,647 @@
+{
+ "slice": "doc-structure",
+ "findings": [
+  {
+   "title": "R6 is declared report-only but fails the gate",
+   "line": 511,
+   "why": "R6 says 'reported, not failed', 'never failed outright', yet any finding, including R6, makes main return 1.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Parent\n\n",
+       "times": 1
+      },
+      {
+       "text": "### Child\n\n",
+       "times": 4
+      },
+      {
+       "text": "x\n",
+       "times": 80
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "A directory whose name ends in .md crashes the scan",
+   "line": 485,
+   "why": "rglob('*.md') also yields directories, and read_text on one raises IsADirectoryError.",
+   "files": [
+    {
+     "path": "guide.md/intro.md",
+     "content": [
+      {
+       "text": "# T\n\nText.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "pass"
+  },
+  {
+   "title": "A fence is closed by any other fence marker",
+   "line": 109,
+   "why": "Every fence line toggles the state, without comparing marker character or length. A three-backtick line inside a four-backtick block is content, but the script leaves the block there and judges the example.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n````md\n```\n> [!DANGER]\n> x\n```\n````\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "A fence marker indented four spaces opens a fence",
+   "line": 66,
+   "why": "FENCE allows any indentation. At four spaces the line is indented code, not a fence, so the rest of the document is wrongly blanked and its violations are hidden.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\nThe marker is:\n\n    ```\n\n> [!DANGER]\n> x\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An inline code span written with three backticks opens a fence",
+   "line": 66,
+   "why": "The info string of a backtick fence cannot contain backticks, so a line starting with ```code``` is a paragraph. The script treats it as an opener and blanks everything after it.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n```npm test``` runs the tests.\n\n> [!DANGER]\n> x\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A fence opened on a list item's marker line is missed, so its closer opens a fence",
+   "line": 66,
+   "why": "'- ```sh' opens a fenced block on GitHub but does not match FENCE. The closing line then matches as an opener and the rest of the document is blanked.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n- ```sh\n  ls\n  ```\n\n> [!DANGER]\n> x\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Indented code blocks are judged as document content",
+   "line": 72,
+   "why": "The alert and table patterns accept any leading whitespace. A line indented four spaces after a blank line is a code block on GitHub, not an alert.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\nAn example:\n\n    > [!DANGER]\n    > x\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Content of HTML comments is judged",
+   "line": 374,
+   "why": "Only fences are blanked. Text in an HTML comment is not rendered on GitHub, but the script still reports alerts, tables and headings inside it.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n<!--\n> [!DANGER]\n> x\n-->\n\nText.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "YAML front matter is parsed as Markdown",
+   "line": 374,
+   "why": "GitHub treats the leading --- block as metadata. A YAML comment starting with ## inside it is counted as a section that the index must link.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "---\ntitle: Guide\n## internal note\n---\n\n# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "splitlines breaks lines on characters that are not Markdown line endings",
+   "line": 373,
+   "why": "str.splitlines also splits on U+2028, form feed, U+0085 and others. Markdown ends lines only at LF, CR or CRLF, so text in the middle of a paragraph is taken for the start of a blockquote.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\nSome text > [!DANGER] is a marker.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "A UTF-8 BOM hides the heading on the first line",
+   "line": 373,
+   "why": "Reading as utf-8 keeps U+FEFF, so '## Setup' on line 1 does not match HEADING. GitHub ignores the BOM and renders the heading. The script sees no section and skips the index requirement.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "﻿## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "ATX headings indented one to three spaces are ignored",
+   "line": 67,
+   "why": "HEADING requires # in column one, but GFM allows up to three leading spaces. The unindexed section B is therefore invisible to R1.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      },
+      {
+       "text": "\n  ## Deploy\n\ny\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "The closing hashes of an ATX heading are kept as text",
+   "line": 67,
+   "why": "'## Setup ##' renders as 'Setup' with anchor 'setup'. The script keeps the trailing ## and computes 'setup-', so it rejects a working index link.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup ##\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Repeated headings are all satisfied by one link",
+   "line": 207,
+   "why": "GitHub gives the second identical heading the anchor 'setup-1'. The script computes 'setup' for both, so an index that links only the first is accepted.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      },
+      {
+       "text": "\n## Setup\n\ny\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Links anywhere in the document count as index entries",
+   "line": 202,
+   "why": "R1 requires the index to cover every ##, but links are collected from all lines. A cross-reference in the body of another section hides a gap in the index.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\nThen see [Deploy](#deploy).\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      },
+      {
+       "text": "\n## Deploy\n\ny\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A real section named like an index is exempt from the index",
+   "line": 207,
+   "why": "Only the index heading itself should be exempt. Every heading whose text is in INDEX_HEADINGS is skipped, so an ordinary closing 'Summary' section missing from 'Contents' is accepted.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Contents\n\n- [Setup](#setup)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      },
+      {
+       "text": "\n## Summary\n\nThe setup is done.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An index link with a title is not recognised",
+   "line": 71,
+   "why": "LINK_TARGET captures everything up to the parenthesis, so the target becomes 'setup \"Go to setup\"' and never equals the anchor. The link is valid and works on GitHub.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup \"Go to setup\")\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Reference-style index links are not recognised",
+   "line": 71,
+   "why": "Only inline links are matched. '[Setup][s]' with '[s]: #setup' renders on GitHub as the same working link, but the section is reported as missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup][s]\n\n[s]: #setup\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Percent-encoded index links are not decoded",
+   "line": 202,
+   "why": "'#instala%C3%A7%C3%A3o' reaches the heading 'Instalação' on GitHub, but the script compares the encoded text with the unencoded anchor.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Instalação](#instala%C3%A7%C3%A3o)\n\n## Instalação\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Underscore emphasis markers stay in the computed anchor",
+   "line": 147,
+   "why": "'## _Setup_' renders as emphasised 'Setup' with anchor 'setup'. The script keeps underscores because they are word characters and expects '_setup_'.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## _Setup_\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Inline HTML tags in a heading leak into the anchor",
+   "line": 147,
+   "why": "GitHub builds the anchor from the rendered text, so tags do not count. The script strips only the punctuation and expects 'a-nameinstallasetup' instead of 'setup'.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## <a name=\"install\"></a>Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Combining marks are removed from anchors",
+   "line": 147,
+   "why": "Python's \\w excludes combining marks, while GitHub's word class keeps them. Hindi vowel signs are dropped from the expected anchor, so the correct link is rejected.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [स्थापना](#स्थापना)\n\n## स्थापना\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 110
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Tables without outer pipes are invisible",
+   "line": 68,
+   "why": "GFM makes the leading and trailing pipes optional, but TABLE_ROW requires both. A cell over 120 characters in such a table is accepted.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\na | b\n--- | ---\nx | ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 130
+      },
+      {
+       "text": "\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Tables inside a blockquote are invisible",
+   "line": 68,
+   "why": "GitHub renders a pipe table inside a blockquote or alert, but TABLE_ROW does not allow the '>' prefix, so its overlong cell is never measured.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n> | a | b |\n> |---|---|\n> | x | ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 130
+      },
+      {
+       "text": " |\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An escaped pipe splits a cell in two",
+   "line": 168,
+   "why": "In GFM '\\|' is a literal pipe within the cell. Splitting on every '|' makes a cell of over 140 characters look like two short ones.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n| a | b |\n|---|---|\n| x | ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 70
+      },
+      {
+       "text": " \\| ",
+       "times": 1
+      },
+      {
+       "text": "z",
+       "times": 70
+      },
+      {
+       "text": " |\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Pipe-delimited text with no delimiter row is treated as a table",
+   "line": 163,
+   "why": "Without a delimiter row GitHub renders a paragraph, not a table. The script never requires that row, so it reports a cell that does not exist.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n| ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 130
+      },
+      {
+       "text": " |\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "The table header is counted as an option row",
+   "line": 255,
+   "why": "The header row is kept among the rows. With a header such as `VARIABLE` in code style, a table of exactly 25 options is counted as 26 and rejected.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n| `VARIABLE` | Meaning |\n|---|---|\n",
+       "times": 1
+      },
+      {
+       "text": "| `SOME_VAR` | d |\n",
+       "times": 25
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An option entry missing required fields is accepted",
+   "line": 295,
+   "why": "R4 requires every entry to repeat the same fields in the same order, but the check only fails when none of the four is present. An entry with Tipo alone passes.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n#### `SOME_VAR`\n\n**Tipo** port\n\nDoes one thing.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Unknown alert types with a hyphen, digit or underscore are accepted",
+   "line": 72,
+   "why": "ALERT matches only ASCII letters between '[!' and ']'. '[!SEE-ALSO]' is not one of the five types and renders as a plain quote, but it never matches and is not reported.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n> [!SEE-ALSO]\n> The other guide.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  }
+ ]
+}

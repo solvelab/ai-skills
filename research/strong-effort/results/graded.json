@@ -1,0 +1,77 @@
+{
+ "24057ec4": {
+  "slice": "agents-gate",
+  "findings": [
+   {
+    "verdict": "key",
+    "hit": [
+     "crash-on-shape"
+    ],
+    "now": "crash",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "crash",
+    "right": "crash"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "name-final-newline"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "heading-across-lines"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "heading-in-fence"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "published-nested"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   }
+  ]
+ }
+}
