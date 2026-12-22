@@ -3068,6 +3068,14 @@ that owe none, the one-shot records. The page checker SHALL accept the field nam
 the project's language (Portuguese), with the same order rule. The templates SHALL identify each owned table where the
 skeleton that carries it is, and a worked example SHALL NOT list in its index a section it omits without saying so.
 
+The page checker SHALL read a page as GitHub renders it. A fenced block SHALL end only at a fence of the same kind and
+at least the same length, or with the quote or list item that holds it; indented code, a block HTML comment and front
+matter SHALL NOT be judged as text. Headings, tables and alerts SHALL be recognized in the forms GitHub renders,
+inside a quote included, and an index link SHALL be matched to its section by the anchor GitHub generates, whatever
+the form of the link. A form the checker does not read, or a case it cannot judge, SHALL be named in its docstring
+with the reason. The report on a long parent section SHALL be printed and SHALL NOT fail the run by itself. No input
+SHALL stop the checker with a traceback.
+
 #### Scenario: A README over the budget names where its sections go
 
 - **WHEN** the page checker runs on a `README.md` of 201 lines whose longest section is `## Configuration`
@@ -3136,6 +3144,36 @@ skeleton that carries it is, and a worked example SHALL NOT list in its index a 
 
 - **WHEN** an option entry carries its facts line as `**Type** … **Default** …`, or as `**Tipo** … **Padrão** …`
 - **THEN** the page checker accepts it, and reports the same entry with the two fields swapped
+
+#### Scenario: A fence inside a longer fence stays an example
+
+- **WHEN** a page shows a block fenced with four backticks that holds a three-backtick fence and an unknown alert type
+- **THEN** the page checker reports nothing about that alert, and still reports one written after the block
+
+#### Scenario: A table without outer pipes is measured
+
+- **WHEN** a table written without outer pipes, or inside a quote, has a cell whose visible text is over 120 characters
+- **THEN** the page checker reports the cell, and reports nothing for a line between pipes with no delimiter row
+
+#### Scenario: A repeated heading has its own anchor
+
+- **WHEN** a page over 100 lines has two `## Setup` sections and an index that links only `#setup`
+- **THEN** the page checker reports the second section as missing, and accepts it once the index links `#setup-1`
+
+#### Scenario: A long section alone does not fail the run
+
+- **WHEN** the only finding of a run is the report on a long parent section
+- **THEN** the finding is printed and the exit code is 0
+
+#### Scenario: An option entry that omits a field
+
+- **WHEN** an option entry carries only some of the fields, in the published order
+- **THEN** the page checker accepts it, and its docstring says why it cannot tell an omitted field from a forgotten one
+
+#### Scenario: A folder named like a page
+
+- **WHEN** the page checker runs on a directory holding a folder whose name ends in `.md`, or a file that is not UTF-8
+- **THEN** it reads the pages it finds and ends with its summary line, without a traceback
 
 ### Requirement: Sprite sheet animation has a canonical home
 
