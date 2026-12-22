@@ -12,7 +12,9 @@ Skill for repeating the cluster-wide resources tuning routine across different K
 > **Verified against**: `kubectl v1.36.1` · `git 2.47.3`. Every flag the workflow uses — `-l`,
 > `-A`, `--field-selector`, `-o jsonpath` — was probed against that client. The clone URL template
 > assumes Bitbucket over SSH; adapt the host for any other forge. Probed on 2026-08-06 (change
-> `onboard-k8s-tune-resources`, commit `d1e22a4`).
+> `onboard-k8s-tune-resources`, commit `d1e22a4`). Probed on 2026-12-22: the Step 2 loop and the rollback
+> ran in five throwaway repositories with local bare remotes, never against a real cluster or forge. The
+> repository the run did not change kept its last commit, and a commit pushed after the run was kept.
 >
 > **This skill pushes to many repositories.** The Step 2 loop runs with `DRY_RUN=1` by default and
 > never pushes until you set it to `0`. Read the dry-run report first — see *Safety notes*.
@@ -69,6 +71,7 @@ DRY_RUN=${DRY_RUN:-1}          # 1 = clone, patch and report; never push. Flip t
 mkdir -p "$WORK"
 LOG=$WORK/run.log
 : > "$LOG"
+PUSHED=$WORK/pushed-$(date +%Y%m%dT%H%M%S).tsv   # one per run: what a rollback may revert
 
 status() { printf '%-60s %s\n' "$1" "$2" | tee -a "$LOG"; }
 
@@ -83,7 +86,7 @@ while IFS= read -r repo; do
   fi
 
   cd "$WORK/$repo" || { status "$repo" "CD_FAIL"; continue; }
-  git fetch --quiet origin 2>>"$LOG"
+  git fetch --quiet origin 2>>"$LOG" || { status "$repo" "FETCH_FAIL"; continue; }
 
   if ! git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
     status "$repo" "NO_${BRANCH}_BRANCH"; continue
@@ -111,13 +114,15 @@ while IFS= read -r repo; do
     status "$repo" "NO_CHANGE"; continue
   fi
 
-  if [ "$DRY_RUN" = "1" ]; then
+  if [ "$DRY_RUN" != "0" ]; then            # unset or mistyped is dry too
     status "$repo" "WOULD_CHANGE"; git --no-pager diff --cached --stat >>"$LOG"; continue
   fi
 
   if ! git commit --quiet -m "$COMMIT_MSG" 2>>"$LOG"; then
     status "$repo" "COMMIT_FAIL"; continue
   fi
+  # Recorded before the push: a push can land and still report a failure.
+  printf '%s\t%s\n' "$repo" "$(git rev-parse HEAD)" >>"$PUSHED" || { status "$repo" "RECORD_FAIL"; continue; }
   if git push --quiet origin "$BRANCH" 2>>"$LOG"; then
     status "$repo" "PUSHED"
   else
@@ -129,23 +134,41 @@ echo "---DONE---" | tee -a "$LOG"
 
 ### Step 3 — Report
 
-Summarize per-repo status from the log: WOULD_CHANGE (dry run) / PUSHED / NO_CHANGE / CLONE_FAIL / NO_<BRANCH>_BRANCH / NO_VALUES_YAML / COMMIT_FAIL / PUSH_FAIL.
+Summarize per-repo status from the log: WOULD_CHANGE (dry run) / PUSHED / NO_CHANGE / CLONE_FAIL / FETCH_FAIL / NO_<BRANCH>_BRANCH / NO_VALUES_YAML / COMMIT_FAIL / RECORD_FAIL / PUSH_FAIL. After a real run, also give the path of its `pushed-<run-id>.tsv`.
 
 ## Safety notes
 
 - **Dry run first, always.** The loop above honours `DRY_RUN`; leave it at `1` for the first pass,
   read the report, and only then re-run with `DRY_RUN=0`. A prose instruction to "confirm scope" is
   not a safety mechanism — the flag is.
-- **Rollback plan before the push, not after.** Every repo lands exactly one commit, so the revert is
-  mechanical — but write it down before you start:
+- **Rollback plan before the push, not after.** The run records each commit it makes in
+  `$WORK/pushed-<run-id>.tsv`, and the rollback reverts those commits, by id, and nothing else. Never
+  revert `HEAD` across the list: where the run changed nothing, `HEAD` is somebody else's commit. The
+  rollback pushes too, so it runs dry first, and the person approves its report before `DRY_RUN=0`:
 
   ```bash
-  # per repo, from the same workdir, AFTER a bad run
-  cd "$WORK/$repo" && git revert --no-edit HEAD && git push origin "$BRANCH"
+  WORK=/tmp/<scope>-work
+  BRANCH=<branch>
+  PUSHED=$WORK/pushed-<run-id>.tsv         # the run to undo
+  # Not taken from the shell, where the run may have left it at 0. Edit it after the approval.
+  DRY_RUN=1
+
+  while read -r repo sha; do
+    cd "$WORK/$repo" && git fetch --quiet origin "$BRANCH" || { echo "$repo FETCH_FAIL"; continue; }
+    git merge-base --is-ancestor "$sha" FETCH_HEAD || { echo "$repo NOT_ON_REMOTE"; continue; }
+    [ "$DRY_RUN" != "0" ] && { echo "$repo WOULD_REVERT $sha"; continue; }
+    # From the current tip, so commits pushed after the run stay.
+    if git checkout --quiet --force -B "$BRANCH" FETCH_HEAD && git revert --no-edit "$sha" >/dev/null; then
+      git push --quiet origin "$BRANCH" && echo "$repo REVERTED" || echo "$repo PUSH_FAIL"
+    else
+      git revert --abort 2>/dev/null
+      echo "$repo REVERT_FAIL"             # a conflict, or already reverted: look by hand
+    fi
+  done < "$PUSHED"
   ```
 
-  If the branch is protected or shared, revert instead of force-pushing; never `push --force` across
-  a fleet.
+  Never `push --force` across a fleet. Keep the `pushed-*.tsv` files until the change is accepted:
+  `$WORK` is disposable, and they are the only record of what to revert.
 - `git reset --hard "origin/$BRANCH"` discards anything already in a reused workdir. That is
   deliberate (it guarantees a clean base) but it means the workdir is disposable — never point
   `$WORK` at a directory you are also working in.

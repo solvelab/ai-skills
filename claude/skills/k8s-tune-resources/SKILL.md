@@ -10,7 +10,7 @@ description: >-
   directly) or for live `kubectl patch` changes that bypass GitOps.
 metadata:
   author: solvelab
-  version: 2.0.0
+  version: 2.1.0
   category: devops
 license: MIT
 compatibility: Requires kubectl with a context on the target cluster, git, and push access to the repos.

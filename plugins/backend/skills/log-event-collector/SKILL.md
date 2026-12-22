@@ -11,7 +11,7 @@ description: >-
   metrics/APM instrumentation of the monitored application.
 metadata:
   author: solvelab
-  version: 1.1.2
+  version: 1.2.0
   category: backend
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -20,9 +20,11 @@ compatibility: Works in Claude Code, Claude.ai, and any environment with filesys
 # Log-tailing event collector
 
 > **Verified against**: `Python 3.11.2` (standard library only). Probed on 2026-09-05: the
-> partial-line read returns the complete lines and leaves the offset before the partial tail
-> (`['line one', 'line two']`, offset 18; the tail arrives whole on the next read), and the atomic
-> state write lands through `os.replace` with no `.tmp` left behind. The parser excerpt is not
+> atomic state write lands through `os.replace` with no `.tmp` left behind. Probed on 2026-12-22 on Python
+> 3.11 and 3.14, with a stubbed parser and backend and a new process per restart: the tailing block sent
+> every event after a failed dispatch and a restart, also with two newer log files present; a process killed
+> between accept and save sent one event twice with one key; an event always refused was set aside and
+> the next ones arrived; a half-written line and an invalid byte kept byte offsets exact. The parser excerpt is not
 > runnable by design. No tailer was run against a live server here; the doctrine is stack-agnostic
 > and pins nothing else.
 
@@ -56,40 +58,99 @@ parsing — pay that deliberately, not by default.
 
 ## Tailing — offset in bytes, rotation-proof
 
-- Pick the newest log file by mtime (`sorted(glob("*.txt"), key=mtime)[-1]`) each poll — servers
-  start a new file per boot.
-- Persist the **byte offset** together with the file path it belongs to. On read: if the stored
-  path differs from the current file, start at 0; `seek(offset)`.
-- **Advance the offset only to the last complete line** — never `handle.tell()` after iterating. A
-  poll that lands mid-write consumes a half-line, ships a truncated event, and loses the remainder
-  forever. Measured: one line arriving across two write flushes produced two bogus events and zero
-  correct ones.
+- Persist the **byte offset** together with the name of the file it belongs to.
+- **The saved offset moves only past settled lines**: the backend accepted the event, the line carries no
+  event, or the event was refused and set aside. Move it when the line is *read* and a failed dispatch is
+  never read again. Measured with the backend down for one scan: 3 events in the file, 0 ever delivered.
+- **Only complete lines count** — never `handle.tell()` after iterating. A poll that lands mid-write
+  consumes a half-line, ships a truncated event, and loses the remainder forever. Measured: one line
+  arriving across two write flushes produced two bogus events and zero correct ones.
+- **Open in binary and decode per line**, with `errors="replace"`: game logs contain player nicknames, and
+  one bad byte must not kill the loop. A file opened as text has no byte offsets.
+- **Finish the current file before the next one.** Servers start a new file per boot; jumping to the newest
+  drops what the old one still holds. Only the first start takes the newest file. Sort by name alone when
+  the name carries the boot time: a copy or a restore changes the mtime.
+- **`parse` never raises and never consumes context.** A line it cannot read returns `None` and counts as
+  unparsed, or it stops everything behind it. A held line is parsed again on each scan, so an entry of the
+  `ParserContext` is removed only after its line is settled.
 
-  ```python
-  with path.open("rb") as handle:
-      handle.seek(offset)
-      buf = handle.read()
-  cut = buf.rfind(b"\n")
-  if cut < 0:
-      return []                       # nothing complete yet — offset unchanged
-  offset += cut + 1
-  lines = buf[:cut].decode("utf-8", "replace").split("\n")
-  ```
+```python
+READ_LIMIT = 1024 * 1024            # a writer that never emits "\n" must not grow the buffer
+REFUSED = {400, 413, 422}           # this event is the problem: set aside at once
+HOLD_500 = 600                      # seconds: a 500 is an outage, or one event that breaks the backend
 
-  Cap the held-back remainder (e.g. 1 MiB): a writer that never emits `\n` must not grow the buffer
-  without bound.
-- **Truncation/rotation guard**: `if offset > path.stat().st_size: offset = 0`. Without this, a
-  rotated/truncated file silently yields nothing forever.
-- `start_at_end` option (seek to EOF when there is no stored state) so a fresh deploy doesn't
+def scan(path: Path, state: dict) -> bool:
+    """One pass. True when no complete line is left in this file."""
+    with path.open("rb") as handle:
+        if state["offset"] > os.fstat(handle.fileno()).st_size:
+            state.update(offset=0, held_since=0)    # truncated: without this, silence forever
+        handle.seek(state["offset"])
+        buf = handle.read(READ_LIMIT)
+    cut = buf.rfind(b"\n")
+    if cut < 0 and len(buf) < READ_LIMIT:
+        return True                                 # at most a half-written line: offset unchanged
+    if cut < 0:
+        logger.error("line over %d bytes skipped: %s@%d", READ_LIMIT, path.name, state["offset"])
+        state["offset"] += len(buf)
+        save(state)
+        return False
+    for raw in buf[:cut].split(b"\n"):
+        event = parse(raw.decode("utf-8", "replace").rstrip("\r"), path.name, state["offset"])
+        if event and event["event_key"] not in seen:
+            try:
+                dispatch(event)
+            except DispatchError as exc:            # .status is None when nobody answered
+                state["held_since"] = state["held_since"] or time.time()
+                breaks_backend = exc.status == 500 and time.time() - state["held_since"] > HOLD_500
+                if exc.status not in REFUSED and not breaks_backend:
+                    logger.warning("dispatch held at %s: %s", event["event_key"], exc)
+                    save(state)
+                    return False                    # hold here, with no time limit
+                set_aside(event, exc, state)
+            mark_seen(event["event_key"])
+        state["offset"] += len(raw) + 1
+        state["held_since"] = 0
+        if event:
+            save(state)
+    save(state)
+    return False
+
+def set_aside(event: dict, exc: Exception, state: dict) -> None:
+    with REFUSED_FILE.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"event": event, "error": str(exc)}) + "\n")
+    state["refused_total"] += 1
+    logger.error("event refused %s, %d so far, kept in %s", event["event_key"], state["refused_total"], REFUSED_FILE)
+
+def poll(directory: Path, state: dict) -> None:
+    logs = sorted(directory.glob("*.txt"), key=lambda p: (p.stat().st_mtime, p.name))
+    current = directory / state["log_file"]         # "" on the first start
+    if current in logs:
+        following = logs[logs.index(current) + 1:]  # listed before the scan: then `current` is closed
+        if not scan(current, state) or not following:
+            return
+        if current.stat().st_size > state["offset"]:
+            logger.warning("unfinished last line dropped: %s@%d", current.name, state["offset"])
+    elif state["log_file"]:
+        logger.error("log deleted, maybe unfinished: %s", current)
+        following = logs                            # may repeat events: same keys, the backend drops them
+    else:
+        following = logs[-1:]                       # first start
+    if following:
+        state.update(log_file=following[0].name, offset=0, held_since=0)
+        save(state)
+```
+
+- `start_at_end` option (offset = file size when there is no stored state) so a fresh deploy doesn't
   replay hours of history into the backend.
-- Open with `encoding="utf-8", errors="replace"` — game logs contain player nicknames; one bad
-  byte must not kill the loop.
+- Truncating a file in place, or renaming it and reusing its name, destroys the lines not sent yet, and the
+  start of the new content too if that passes the saved offset before the next scan. No collector can
+  recover them: prefer a new file per rotation.
 
 ## State — one atomic JSON snapshot
 
 Persist a single JSON document holding everything needed to resume: remote ids (`server_id`,
 `session_id`), correlation maps (players by steam id, slots, open player-sessions), the processed
-ring, `log_file` + `offset`. Write atomically, always:
+ring, `log_file` + `offset`, `held_since` and `refused_total`. Write atomically, always:
 
 ```python
 tmp = self.path.with_suffix(".tmp")
@@ -105,11 +166,13 @@ stale one.
 
 - Every parsed event carries a deterministic `event_key` built from type + stable ids + **where the
   line sits in the log**: `f"player_connected:{steam_id}:{slot}:{log_file}:{line_offset}"`.
-  Singleton events use a constant key (`"server_started"`).
+  A singleton event follows the same format: with a constant key (`"server_started"`) the seen-set drops
+  the event of every boot after the first (measured: second boot not sent).
   Hashing the raw line instead collapses two genuinely distinct occurrences of a byte-identical line
   into one key and silently drops the second — measured with two identical reconnect lines. The key
   must be **stable** across a restart that re-reads the same bytes and **distinct** across two real
-  occurrences; the byte offset is both.
+  occurrences; the byte offset is both, while each boot writes a new file. A server that reuses one file
+  name brings the same name and offset back after each truncation: there, add the line's timestamp.
 - The seen-set is a **`set` for lookup plus a `deque(maxlen=N)` for the bound** — persist the deque,
   rebuild the set on load. A plain list is O(n) per check (measured 37x slower at N=1000) and grows
   unbounded the moment someone forgets the slice.
@@ -118,8 +181,10 @@ stale one.
   straight past the dedup window. Either size N above the largest expected file, or make the backend
   the idempotency authority (unique index on `event_key`) and treat the local ring as an optimization.
   State which one the project chose.
-- Dispatch failure is **non-fatal**: log it, do NOT mark the key as seen, let the next scan retry.
-  Only mark seen after the backend accepted the event.
+- Dispatch failure is **non-fatal**: log it, do NOT mark the key as seen, and leave the offset where it is,
+  so the next scan, or the next process, reads the same line again. Mark seen only what is settled.
+- **Delivery is at-least-once.** A crash between the backend's accept and the save sends one event again,
+  with the same key, and the local ring cannot know. The unique index on `event_key` is what drops it.
 
 ## Multi-line correlation — in-memory ParserContext
 
@@ -147,7 +212,8 @@ Trap SIGTERM/SIGINT. On stop, before exiting:
    `disconnect_reason: "server_stopped"`).
 2. Emit the terminal event (`server_stopped`) **exactly once** — guard with a boolean plus a
    session-scoped `event_key`; skip if no `server_id` was ever registered.
-3. Per-entity flush failures are logged and skipped, never abort the flush loop.
+3. Per-entity flush failures are logged and skipped, never abort the flush loop. These events have no log
+   line to be read again: keep the entity open in the saved state, and the next start closes it.
 
 Without this, every deploy leaves phantom "online" players in the backend.
 
@@ -159,6 +225,9 @@ Without this, every deploy leaves phantom "online" players in the backend.
   problem, not a blip. State the worst case next to the config: `attempts x timeout + backoff` must
   stay under the poll interval, or the tailer falls behind while it retries (a 3x10s policy with
   linear backoff is already 33s of blocked loop).
+- Every failure raises one `DispatchError` with the `status`. 400, 413 and 422 set the event aside. Anything
+  else holds the queue, 401/403/404 included: a wrong token or URL would hit every event. A 409 on
+  `event_key` means the backend already has it: accepted.
 - Service auth = one header (e.g. `X-Drivezone-Token`), added only when configured.
 - Unwrap the backend envelope at the client boundary (`data.get("data", data)`) so the rest of the
   collector never sees transport shape.
@@ -177,13 +246,15 @@ in the backend. Ship to one generic endpoint (`POST /api/v1/events`); let the ba
 The poll loop and the dispatcher must not be the same unbounded loop. Keep a **bounded** in-memory
 queue between "lines parsed" and "events shipped"; when it fills, **stop tailing** and leave the offset
 where it is, rather than dropping events or growing memory — the log file on disk is the buffer, and a
-better one than RAM. Batch dispatch when the backend offers a batch endpoint: per-event POSTs cap
+better one than RAM. With a queue there are two positions: the read position stays in memory, and the
+saved offset is still the end of the last settled line, in order. Batch dispatch when the backend offers a batch endpoint: per-event POSTs cap
 throughput at one round-trip per event and multiply the auth/TLS cost.
 
 ## The collector's own observability
 
 A collector that silently falls behind is worse than one that crashes. Expose at minimum: **lag**
-(`file_size - offset`, in bytes), events parsed / shipped / failed since boot, last successful dispatch
+(`file_size - offset`, plus the size of every newer file, in bytes), events parsed / shipped / failed since boot, **events set aside** (alert on
+any increase: they wait in `REFUSED_FILE` for a person to fix and resend), last successful dispatch
 timestamp, and **unparsed-line count**. A rising unparsed-line count is the detector for the top risk
 this skill names below — the upstream changing its log format — and without it that risk is only
 discovered when someone notices missing data.
@@ -193,8 +264,8 @@ discovered when someone notices missing data.
 - **Golden fixture**: a captured real log file in `tests/fixtures/`; the parser test asserts the
   exact event list it must produce. This file IS the spec of the upstream log format — when the
   upstream changes its logging, the fixture diff shows exactly what broke.
-- Unit-test the nasty paths by name: rotation (`offset > size`), truncation, `start_at_end`,
-  dedup on replayed lines, classification taxonomies (e.g. collision type
+- Unit-test the nasty paths by name: a dispatch that fails before a restart, a new log file while events are
+  pending, an event always refused, truncation (`offset > size`), `start_at_end`, dedup on replayed lines, classification taxonomies (e.g. collision type
   `player_player`/`player_traffic`/`player_environment`), shutdown flush emitting exactly one
   terminal event.
 - Plain `unittest`/stdlib runner is fine — mirror the no-dependency rule of the runtime.

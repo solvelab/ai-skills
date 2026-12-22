@@ -3,7 +3,7 @@
 Battle-tested wrapper for every Lua→backend call (extracted from a ~65-resource production server;
 names generalized). Design points, each earned by a real incident:
 
-- **Retry ONLY on 5xx or status 0, bounded (10×)** — FXServer reports a request that got no response
+- **Retry ONLY on 5xx or status 0, at most 3 attempts** — FXServer reports a request that got no response
   (refused, DNS) as status `0`, not as a 5xx. A 4xx is an *answer*
   (validation, auth, not-found), not a transport failure; retrying it just repeats the rejection. Same doctrine as the negative-cache
   rule in the skill: only the path that indicates a *server/transport* fault retries.
@@ -13,8 +13,13 @@ names generalized). Design points, each earned by a real incident:
   8 s). `SetTimeout` after the request resolves the promise with status `0`; a late callback resolves
   it again with no error and no effect. The abandoned request keeps its
   connection open: of 10 attempts on a silent service only 8 reached it, one more reason to keep the
-  attempts few. The abandoned attempt may still reach the backend, so a write
-  is retried only with the idempotency key `SKILL.md` requires.
+  attempts few.
+- **A write is sent once, unless it carries an `Idempotency-Key` header** — a 5xx or an abandoned attempt
+  may still have landed. The caller creates the key, one per player action, and every attempt repeats it;
+  the backend has to honor it. Without a key, the failure goes back to the caller as "outcome unknown".
+- **Jittered wait and a total deadline of 8 s** — the whole call, waits included, ends below the 10 s after
+  which the NUI callback of `SKILL.md` gives up. Fast failures get the 3 attempts; on a silent service the
+  deadline cuts the second one short. The caller always receives the last failure.
 - **Blocking via promise + `Citizen.Await`** — callers get a plain return value; no callback
   pyramids in 30+ consumer modules.
 - **Service-token header injected without overwriting** — if the caller set the header explicitly,
@@ -40,6 +45,19 @@ HttpRequest.api_prefix = GetConvar("backend_api_prefix", "/api/v1")
 -- can verify the caller is the authorized game server, not a forged client.
 HttpRequest.service_token = GetConvar("backend_service_token", "")
 
+local MAX_ATTEMPTS = 3
+local ATTEMPT_TIMEOUT_MS = 5000
+local TOTAL_DEADLINE_MS = 8000
+
+-- A read, or a write the backend can recognize as a repeat.
+local function canRepeat(method, headers)
+  if method == "GET" or method == "HEAD" then return true end
+  for name, value in pairs(headers) do
+    if name:lower() == "idempotency-key" then return value ~= "" end
+  end
+  return false
+end
+
 -- 0 = no response at all; >= 500 = server fault. Everything else is an answer.
 local function isTransportFailure(code)
   return code == 0 or code >= 500
@@ -52,11 +70,11 @@ function HttpRequest:call(source, headers, path, method, payload)
     headers["X-Service-Token"] = HttpRequest.service_token
   end
 
-  local repeatRequest, countRequest, resultRequest = 10, 0, nil
+  local maxAttempts = canRepeat(method, headers) and MAX_ATTEMPTS or 1
+  local startedAt, backoff, resultRequest = GetGameTimer(), 250, nil
   local fullPath = HttpRequest.api_path .. HttpRequest.api_prefix .. path
 
-  while countRequest < repeatRequest do
-    countRequest = countRequest + 1
+  for attempt = 1, maxAttempts do
     local prom = promise.new()
     PerformHttpRequest(fullPath, function(resultCode, resultData, resultHeaders, errorData)
       local body = resultData or (errorData and errorData:match("^HTTP %d+: (.*)$"))
@@ -67,32 +85,35 @@ function HttpRequest:call(source, headers, path, method, payload)
       })
     end, method, json.encode(payload), headers)
     -- Deadline: the runtime's own timeout does not fire on a silent connection (see above).
-    SetTimeout(5000, function() prom:resolve({ resultCode = 0 }) end)
+    local remaining = TOTAL_DEADLINE_MS - (GetGameTimer() - startedAt)
+    SetTimeout(math.min(ATTEMPT_TIMEOUT_MS, remaining), function() prom:resolve({ resultCode = 0 }) end)
     local result = Citizen.Await(prom)
 
-    resultRequest = HttpRequest:validateResponse(source, result, payload, fullPath, method, countRequest)
+    resultRequest = HttpRequest:validateResponse(source, result, payload, fullPath, method, attempt)
     -- 4xx/2xx = an ANSWER → stop. Only 5xx (server fault) and 0 (no response) retry.
-    if resultRequest == nil or resultRequest.resultCode == nil
-      or not isTransportFailure(resultRequest.resultCode) then
-      break
-    end
+    if not isTransportFailure(result.resultCode) then break end
+    local wait = math.random(backoff, backoff * 2)   -- jittered, growing
+    if attempt == maxAttempts or GetGameTimer() - startedAt + wait >= TOTAL_DEADLINE_MS then break end
+    Wait(wait)
+    backoff = backoff * 2
   end
   return resultRequest
 end
 
-function HttpRequest:validateResponse(sessionId, result, payload, path, method, countRequest)
+function HttpRequest:validateResponse(sessionId, result, payload, path, method, attempt)
   local log = ("StatusCode: %s | path: %s | method: %s | attempt %d"):format(
-    tostring(result.resultCode), tostring(path), tostring(method), countRequest)
+    tostring(result.resultCode), tostring(path), tostring(method), attempt)
   if isTransportFailure(result.resultCode) then
     print("[http-client][ERROR] " .. log)
     return result                       -- keep the wrapper shape → loop retries
   end
-  if countRequest > 1 then
+  if attempt > 1 then
     print("[http-client][WARN] recovered after retry — " .. log)
   end
   return result.resultData              -- decoded body → loop breaks
 end
 
+-- A write that must survive a retry passes options.headers["Idempotency-Key"].
 function HttpRequest:post(source, path, options)
   options = options or {}
   return HttpRequest:call(source, options.headers or {}, path, "POST", options.payload or {})

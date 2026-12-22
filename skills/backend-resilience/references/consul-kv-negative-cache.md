@@ -2,13 +2,16 @@
 
 Battle-tested reference implementation (extracted from a production game backend). The motivating
 incident: with the Consul host down, every request paid the **full HTTP timeout** (+2s on every
-endpoint that read config). With the negative cache it costs **one attempt per key per fail-TTL**,
-never per request.
+endpoint that read config). With the negative cache and the single-flight guard it costs **one attempt
+per key per fail-TTL**, never per request.
 
 Design points:
 
-- **Two caches**: positive (30s) for parsed values, negative (15s) for the *fallback* — checked in
-  that order before any HTTP call.
+- **Two caches**: positive (30s) for parsed values, negative (15s, jittered ±20%) for the *failure* —
+  checked in that order before any HTTP call. The negative one stores only when to try again, so each
+  caller gets the fallback it passed, not the one of whoever failed first.
+- **Single-flight per key**: the first caller fetches, the others wait for its answer and share it. A lock
+  alone would not do: a 404 is not cached, so a burst would turn into a queue of requests.
 - **Only transport errors negative-cache** (`httpx.HTTPError`, `OSError`) — that's the only path that
   pays the timeout. A 404, a non-200, or invalid JSON are *fast* answers from a live Consul (~ms) and
   the key may be created/fixed at any moment — caching them would delay the override with no latency
@@ -25,7 +28,10 @@ from __future__ import annotations
 
 import base64
 import json
+import random
+import threading
 import time
+from concurrent.futures import Future
 from typing import Any, Optional
 
 import httpx
@@ -41,7 +47,10 @@ _CACHE_TTL_SECONDS = 30.0
 # Consul and the key can be created/fixed at any moment.
 _FAIL_TTL_SECONDS = 15.0
 _cache: dict[str, tuple[float, Any]] = {}
-_fail_cache: dict[str, tuple[float, Any]] = {}
+_fail_until: dict[str, float] = {}
+_in_flight: dict[str, Future] = {}
+_guard = threading.Lock()        # protects the three dicts; never held during a request
+_NO_VALUE = object()
 
 
 def _consul_url(settings: Settings, key: str) -> str:
@@ -79,48 +88,63 @@ def get_json(relative_key: str, fallback: Optional[Any] = None) -> Any:
     settings = Settings()
     full_key = _full_key(settings, relative_key)
 
-    cached = _cache.get(full_key)
-    if cached and (time.monotonic() - cached[0]) < _CACHE_TTL_SECONDS:
-        return cached[1]
-    failed = _fail_cache.get(full_key)
-    if failed and (time.monotonic() - failed[0]) < _FAIL_TTL_SECONDS:
-        return failed[1]                      # cached fallback — no new HTTP attempt
+    with _guard:
+        now = time.monotonic()
+        cached = _cache.get(full_key)
+        if cached and now - cached[0] < _CACHE_TTL_SECONDS:
+            return cached[1]
+        if now < _fail_until.get(full_key, 0.0):
+            return fallback                   # known-down — no new HTTP attempt
+        flight = _in_flight.get(full_key)
+        if leader := flight is None:
+            flight = _in_flight[full_key] = Future()
 
+    if not leader:
+        value = flight.result()               # as long as the leader's request takes
+        return fallback if value is _NO_VALUE else value
+
+    value, unreachable = _NO_VALUE, False
     try:
-        url = _consul_url(settings, full_key)
-        with httpx.Client(timeout=settings.CONSUL_TIMEOUT_S) as client:
-            resp = _send_with_acl(client, "GET", url, token=settings.CONSUL_TOKEN)
-        if resp.status_code == 404:
-            logger.warning("consul_key_missing", key=full_key)
-            return fallback
-        if resp.status_code != 200:
-            logger.warning("consul_http_error", key=full_key, status=resp.status_code)
-            return fallback
-        rows = resp.json()
-        if not rows:
-            return fallback
-        raw_value = rows[0].get("Value")
-        if raw_value is None:
-            return fallback
-        decoded = base64.b64decode(raw_value).decode("utf-8")
-        try:
-            parsed = json.loads(decoded)
-        except json.JSONDecodeError:
-            logger.warning("consul_json_decode_failed", key=full_key)
-            return fallback
-        _cache[full_key] = (time.monotonic(), parsed)
-        _fail_cache.pop(full_key, None)
-        return parsed
+        value = _fetch(settings, full_key)
     except (httpx.HTTPError, OSError) as exc:
         # ONLY here we negative-cache: this is the path that pays the full timeout.
         logger.warning("consul_unreachable", key=full_key, err=str(exc))
-        _fail_cache[full_key] = (time.monotonic(), fallback)
-        return fallback
-    except (ValueError, LookupError, TypeError, AttributeError) as exc:
+        unreachable = True
+    except (ValueError, LookupError, TypeError, AttributeError, httpx.InvalidURL) as exc:
         # 200 with a body that is not a KV answer (a proxy's HTML page, a non-UTF-8 value). Also a
         # FAST answer, so no negative cache — but it must not break the "never raises" contract.
         logger.warning("consul_bad_payload", key=full_key, err_type=type(exc).__name__)
-        return fallback
+    finally:
+        with _guard:
+            if _in_flight.get(full_key) is flight:   # else a write invalidated this read: do not cache it
+                del _in_flight[full_key]
+                if value is not _NO_VALUE:
+                    _cache[full_key] = (time.monotonic(), value)
+                elif unreachable:
+                    _fail_until[full_key] = time.monotonic() + _FAIL_TTL_SECONDS * random.uniform(0.8, 1.2)
+        flight.set_result(value)
+    return fallback if value is _NO_VALUE else value
+
+
+def _fetch(settings: Settings, full_key: str) -> Any:
+    """One read. _NO_VALUE = Consul answered, but there is no usable value."""
+    url = _consul_url(settings, full_key)
+    with httpx.Client(timeout=settings.CONSUL_TIMEOUT_S) as client:
+        resp = _send_with_acl(client, "GET", url, token=settings.CONSUL_TOKEN)
+    if resp.status_code == 404:
+        logger.warning("consul_key_missing", key=full_key)
+        return _NO_VALUE
+    if resp.status_code != 200:
+        logger.warning("consul_http_error", key=full_key, status=resp.status_code)
+        return _NO_VALUE
+    rows = resp.json()
+    if not rows or rows[0].get("Value") is None:
+        return _NO_VALUE
+    try:
+        return json.loads(base64.b64decode(rows[0]["Value"]).decode("utf-8"))
+    except json.JSONDecodeError:
+        logger.warning("consul_json_decode_failed", key=full_key)
+        return _NO_VALUE
 
 
 def put_json(relative_key: str, value: Any) -> bool:
@@ -145,8 +169,10 @@ def put_json(relative_key: str, value: Any) -> bool:
 
 
 def invalidate_cache() -> None:
-    _cache.clear()
-    _fail_cache.clear()
+    with _guard:
+        _cache.clear()
+        _fail_until.clear()
+        _in_flight.clear()       # a read that started before the write must not refill the cache
 ```
 
 Testing notes: patch `httpx.Client` (the helper uses `client.get`/`client.put`, not `.request`, so

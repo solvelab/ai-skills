@@ -12,7 +12,7 @@ description: >-
   adaptation use fivem-fallback instead.
 metadata:
   author: solvelab
-  version: 2.0.4
+  version: 2.1.0
   category: backend
 license: MIT
 compatibility: Works in any environment with filesystem access.

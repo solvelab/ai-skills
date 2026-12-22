@@ -11,7 +11,7 @@ description: >-
   an aggregation stack (Loki, Fluentd, Filebeat), or for choosing a vendor.
 metadata:
   author: solvelab
-  version: 1.0.1
+  version: 1.0.2
   category: backend
 license: MIT
 compatibility: Works in any environment with filesystem access.
@@ -138,10 +138,11 @@ skill exists for:
 
 - **liveness** — the process is up. Never touches a dependency; a slow database must not get you
   restarted.
-- **readiness** — it can serve. Fails while a dependency needed to answer correctly is unavailable.
+- **readiness** — it can serve. Fails only while a dependency needed to answer correctly is unavailable
+  **and has no fallback**.
 - **degraded** — it *is* serving, on fallbacks. Liveness green, readiness green, and the detailed
   endpoint reports which dependencies are being faked, sourced from the same fail-cache
-  `backend-resilience` already keeps.
+  `backend-resilience` already keeps (the entries whose time has not passed yet).
 
 Degraded is a body field and a metric, not a status code. A service silently serving hardcoded config
 for three days is the failure this whole family is written to prevent.

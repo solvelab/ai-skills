@@ -11,7 +11,7 @@ description: >-
   metrics/APM instrumentation of the monitored application.
 metadata:
   author: solvelab
-  version: 1.1.2
+  version: 1.2.0
   category: backend
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
