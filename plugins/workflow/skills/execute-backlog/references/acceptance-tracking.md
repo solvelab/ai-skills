@@ -55,7 +55,8 @@ Rules:
    heading/spacing/markdown normalization, no trailing-newline changes.
 3. **Diff before writing.** `diff` the fetched body against the edited file; every hunk must be a
    checkbox flip. Any other hunk → abort the edit and report it.
-4. Never untick a box someone else ticked. One already `[x]` that the run disproved stays as it is: solve it
+4. Never untick a box someone else ticked, unless the person answers so in *Gate before the PR*: that one flip is
+   then allowed by rules 2 and 3. One already `[x]` that the run disproved stays as it is: solve it
    when the run can, and name it in the report; otherwise it goes to the question of *Gate before the PR*.
 
 ## Evidence table

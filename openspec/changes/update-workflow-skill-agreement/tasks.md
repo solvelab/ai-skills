@@ -109,9 +109,12 @@
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-      Nas sessões, nada escapou. Fora delas, a revisão adversarial achou 18 pontos na primeira versão do texto (`ac13d83`), corrigidos antes
+      Nas sessões, nada escapou. Fora delas, a revisão adversarial achou 18 pontos na primeira versão do texto, corrigidos antes
       das sessões; os três mais graves: critério reescrito remapeado e marcado sem pergunta, critério marcado reescrito com a marca mantida, e a
-      receita num bloco só. Não simulado: o portão antes do pull request, o assistente de configuração e uma escrita real com `gh`.
+      receita num bloco só. A segunda revisão, só sobre as
+      correções, achou outros seis: cinco corrigidos depois das sessões (o "ok" com uma pergunta só aberta, o arquivamento com tarefa aberta,
+      desmarcar a caixa quando a pessoa responde assim, a pasta dos arquivos do refino e a conferência do título) e um deixado com o
+      mantenedor (nome de campo de API externa espelhado no adaptador). Não simulado: essas cinco correções numa sessão, o portão antes do pull request, o assistente de configuração e uma escrita real com `gh`.
 
 
 ## 4. Quality Gates (MANDATORY)

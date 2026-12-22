@@ -171,10 +171,11 @@ it can discover there (tests/lint/build/typecheck).
    at step 8), work alongside (only `--add-assignee "@me"`, at step 8), or stop. Assigned only to the
    session's account is not a stop.
    **Gaps, blockers and assignee go in one message, as separate numbered questions**, each with its own choices:
-   check the three before asking. Each gate needs its own answer. Silence never answers one, and with more than
-   one open, neither does a general "ok" or "go ahead", nor the answer to another question. Ask again only what is
-   still open, and move no card before every one is answered. Refining first, working on the blocker instead,
-   aborting and stopping each end this run, whatever the other answers say.
+   check the three before asking. Each gate needs its own answer, one that names a choice of that gate:
+   silence, a general "ok" and the answer to another question never answer one, not even the last one open. A bare
+   "go ahead" names a choice only when a single question is open and offers it; the assignee question does not.
+   Ask again only what is still open, and move no card before every one is answered. Refining first, working on
+   the blocker instead, aborting and stopping each end this run, whatever the other answers say.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
@@ -347,7 +348,8 @@ it can discover there (tests/lint/build/typecheck).
       with `· merged by @<login>` read from `gh pr view <pr> --json mergedBy`; the remote branch
       is gone, or named as left, never deleted here; the local default branch brought up to date with
       `git pull --ff-only` where it is checked out and clean, or the line says it was not.
-    - **Spec rite**: once the pull request is merged, archive the change on its own branch, `backlog/<n>-archive`,
+    - **Spec rite**: once the pull request is merged and every other task of the change is ticked (one still open →
+      report the archive as pending, naming the task), archive the change on its own branch, `backlog/<n>-archive`,
       cut from the default branch just fetched, and its own pull request carrying `Relates to #<n>`
       (`references/spec-rite.md`). Show its file list, then merge it under the same yes and the same readings,
       or report it pending, with the reason. Path filters that skip it are no reason to merge it with no

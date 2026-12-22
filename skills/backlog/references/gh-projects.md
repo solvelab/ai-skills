@@ -130,7 +130,8 @@ issue fields* below when it is one of those.
 ## Refine an existing issue
 
 Only the one issue the person names as the one to change, after its preview is approved (*Refine an issue the
-person names* in `../SKILL.md`). **Before the preview**, save what is there and start the new text from it:
+person names* in `../SKILL.md`). **Before the preview**, save what is there and start the new text from it.
+Keep these files in one temporary folder outside the work tree, the same for both blocks:
 
 ```bash
 gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > old-<n>.txt    # line 1: the title
@@ -145,13 +146,14 @@ while the person was reading.
 if ! gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > now-<n>.txt
 then echo "not read: nothing written"
 elif ! cmp -s old-<n>.txt now-<n>.txt; then echo "changed after the preview: nothing written"
-else gh issue edit <n> -R OWNER/REPO --body-file new-<n>.md          # and --title 'TITLE' when it was approved too
+else gh issue edit <n> -R OWNER/REPO --body-file new-<n>.md
   gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > after-<n>.txt; head -1 after-<n>.txt
   if [ "$(tail -n +2 after-<n>.txt)" = "$(cat new-<n>.md)" ]
-  then echo "read back: the approved text"; else echo "read back: NOT the approved text"; fi
+  then echo "read back: the approved body; the title is the line above"; else echo "read back: NOT the approved body"; fi
 fi
 ```
 
+A new title was approved too → add `--title 'TITLE'` to the `gh issue edit` line, and compare the title printed.
 Changed after the preview → start again from the first block, with a new preview. Approved card values are filled
 with *Fill what is missing* and *Set fields*, Status never.
 

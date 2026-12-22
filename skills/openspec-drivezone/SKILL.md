@@ -103,7 +103,7 @@ scaffolded, the English alias is *Validation & Closure*)
 - FiveM: `openspec validate <id> --strict` green, **documented in-game smoke**, resource README +
   `KEYBINDS.md` updated.
 - Backend: `openspec validate <id> --strict` green, **pytest green**.
-- Both: `openspec archive <id> --yes` is the last task and runs **after the merge**, on its own branch and pull
+- Both: `openspec archive <id> --yes` is the last task and runs **after the merge**, with every other task done, on its own branch and pull
   request; in the implementation pull request it stays open. → **[execute-backlog]**, *Archive after the merge*
   (`skills/execute-backlog/references/spec-rite.md`).
 

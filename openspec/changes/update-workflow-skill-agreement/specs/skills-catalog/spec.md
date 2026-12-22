@@ -366,10 +366,10 @@ what the fix touched SHALL be checked again before that run, and a second advers
 only when the fix changed behaviour.
 
 The completeness gate SHALL ask everything it found in one message: the gaps, the open blockers and the assignee. Each
-one SHALL be a question of its own with its own answers. An answer to one SHALL NOT count as an answer to another, and
-with more than one open a general agreement SHALL NOT answer any. The card SHALL stay in its column until every one is answered; a question left without an answer SHALL be asked again, alone.
+one SHALL be a question of its own with its own answers. An answer SHALL name a choice of its question: silence,
+a general agreement and an answer to another question SHALL NOT answer one, not even the last one open. The card SHALL stay in its column until every one is answered; a question left without an answer SHALL be asked again, alone.
 An answer that stops the run SHALL stop it whatever the others say. Refining the item first SHALL mean running the
-`backlog` skill on that issue, by its number, and starting the execution again from the text it leaves.
+`backlog` skill on that issue, by its address, and starting the execution again from the text it leaves.
 
 A domain term that the Glossary does not list SHALL stop the run and ask, always. An inline reason in the code SHALL NOT
 replace that question, and SHALL be written only after the answer entered the Glossary of the plan.
