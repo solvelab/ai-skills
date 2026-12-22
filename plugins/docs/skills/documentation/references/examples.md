@@ -271,6 +271,10 @@ How OrderFlow is built, and the constraints that shaped it.
 5. The worker consumes, maps the payload to the ERP shape and submits.
 6. Three failures, 5s/25s/125s apart, mark the order `failed` — **FR-3**.
 
+## 4. Integrations
+
+<!-- omitted from this example -->
+
 ## 5. Trade-offs
 
 **A queue instead of a direct call.** The ERP goes down for hours during its nightly window, and an
@@ -313,6 +317,10 @@ How OrderFlow is deployed, what it consumes, and what to do when it fails.
 4. [Rollback](#4-rollback)
 5. [Runbook](#5-runbook)
 
+## 1. Environments
+
+<!-- omitted from this example -->
+
 ## 2. Resources
 
 | Resource | Value | Source |
@@ -324,6 +332,14 @@ How OrderFlow is deployed, what it consumes, and what to do when it fails.
 | Outbound | `rabbitmq.svc:5672` | [k8s/api-deployment.yaml](../../k8s/api-deployment.yaml) |
 | Runs as | uid `10001`, read-only root filesystem | [k8s/api-deployment.yaml](../../k8s/api-deployment.yaml) |
 | Volume | `2Gi`, class `local-path` | [k8s/pvc.yaml](../../k8s/pvc.yaml) |
+
+## 3. Deploy
+
+<!-- omitted from this example -->
+
+## 4. Rollback
+
+<!-- omitted from this example -->
 
 ## 5. Runbook
 
@@ -372,6 +388,10 @@ Base URL: `https://orderflow.internal/api/v1` · Auth: bearer token in `Authoriz
   "submissions": [{"attempt": 1, "at": "2026-03-13T10:02:11Z", "result": "ok"}]
 }
 \```
+
+## 2. Webhook
+
+<!-- omitted from this example -->
 
 ## 3. Errors
 

@@ -12,7 +12,7 @@ description: >-
   documentation tasks.
 metadata:
   author: solvelab
-  version: 4.2.0
+  version: 4.3.0
   category: docs
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -221,11 +221,13 @@ Two checkers ship beside this skill, and they answer different questions:
 The full set of both — each rule with its published source, its worked example and the measurement
 behind its verdict — is [`references/information-architecture.md`](references/information-architecture.md).
 
-These five page rules hold without exception, so they belong in the body:
+These five page rules belong in the body:
 
-- **A document over 100 lines carries an index, and the index links every `##`.** Required by the
-  Standard README spec, not recommended by it. This is also the precondition for the rule below —
-  a page of per-option sections is only navigable because the index exists.
+- **A document over 100 lines carries an index, and the index links every `##`.** The Standard README
+  spec requires it. Two kinds of page owe none: a README or its mirror, whose contents are already a
+  [closed list](#readme), and a one-shot record — a spike, an ADR, a post-mortem, a dated report —
+  read start to finish (`--exclude` leaves it out, of every rule). This rule is also the precondition for the one
+  below: a page of per-option sections is only navigable because the index exists.
 - **A table cell stops at 120 characters.** Above that the data is not tabular; it is a paragraph
   rendered as one unbroken line, with whatever the reader needed pushed to the far right.
 - **Past 25 options, a table becomes an index plus one section per option.** A heading is an anchor:
@@ -289,8 +291,6 @@ Documentation rot is the default outcome; the only reliable fix is process, not 
 - **Docs change in the same commit as the code** — and the mirror changes in that same commit too. A
   PR that adds an env var and does not touch the config table is incomplete; treat it the way you
   would treat a missing test.
-- **Every document names an owner** (a person or a team) in its footer or frontmatter. An unowned doc
-  is nobody's job.
 - **Date the volatile parts.** Version numbers, screenshots, benchmark figures and "current status"
   sections carry the date they were verified.
 - **Delete aggressively.** A section describing a removed feature is worse than no section — it

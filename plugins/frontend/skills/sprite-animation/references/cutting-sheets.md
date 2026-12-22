@@ -105,14 +105,27 @@ Run these before the strip reaches the scene. Each one corresponds to a defect t
 |---|---|---|
 | Frame count | Equals what the artist says the sheet holds | A group merged into its neighbour |
 | Baseline inside a group | Every frame's lowest opaque row within **1 px** of the group's median | Frames from two different groups mixed |
-| Figure height across sheets | Every sheet's median figure height within **2%** of the others | Groups drawn at different zooms |
+| Figure height, same posture | Every sheet's median figure height within **2%** of the others | Groups drawn at different zooms |
+| Figure height, seated or crouched | Its median is **under 98%** of the standing median | A group zoomed until it sits as tall as it stands |
 | Contact sheet | Every index present and consecutive, and every figure in a group facing the direction its file name claims | Direction, reaction frames, wrong group |
 | Strip width | `strip width ÷ cell width` equals the frame count the code declares, exactly | Half a figure on screen, silently |
 
-The 2% on figure height is the tolerance that separates a pose difference from a zoom difference:
-on the measured sheets the walking group spanned 426–433 px (1.6%) inside one zoom, while the
-groups drawn at different zooms differed by 26% and 60%. Anything past a few percent is a scale
-difference, not a stride.
+The 2% on figure height is the tolerance that separates a stride from a zoom difference within one
+posture: on the measured sheets the walking group spanned 426–433 px (1.6%) inside one zoom, while
+the groups drawn at different zooms differed by 26% and 60%. Across postures the heights are meant
+to differ, so the only test is that a seated or crouched figure is shorter than the standing one.
+Passing it does not prove the scale right; the side-by-side comparison does.
+
+A sheet usually holds a single posture. Check it against the other sheets of that posture by the
+first row; a seated or crouched sheet also goes against the standing sheet by the second, even when
+it is the only one of its posture. A posture with one sheet skips the first row. With no standing
+sheet at all, neither row can judge a seated one: compare by eye.
+
+```python
+def height_ok(standing_px, other_px, same_posture):
+    ratio = other_px / standing_px          # medians of the figure heights
+    return abs(ratio - 1) <= 0.02 if same_posture else ratio < 0.98
+```
 
 On the measured sheets the baseline check was decisive: the walk group had all eight frames at
 `200 px` tall with feet at `y = 395`, and the seated group all five at `288–292 px` with feet at

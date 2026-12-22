@@ -4,9 +4,10 @@ One skeleton per canonical document of the map. The section list of each skeleto
 who learned one project finds the same sections, in the same order, in the next one. What varies is
 which documents a project has, never what is inside them.
 
-Fenced blocks below are templates, not claims about any repository. Every table whose header row is
-written in **bold** below is an *owned* shape: the checker recognizes that exact header row and
-reports it when it appears outside the document that owns it.
+Fenced blocks below are templates, not claims about any repository. Some table header rows are
+*owned* shapes: the checker recognizes that exact header row and reports it when it appears outside
+the document that owns it. Each skeleton that carries one names it on an **Owned tables** line above
+its block.
 
 ## Contents
 
@@ -25,14 +26,16 @@ reports it when it appears outside the document that owns it.
 
 ## README.md skeleton
 
-Only the lead is mandatory — the title and the one-line description — plus `## Documentation`, which
-is the map of this repository and the one section no project skips. The sections below are also the
+Mandatory in every project: the lead (the title and the one-line description), `## Quick Start`, and
+`## Documentation`, which is the map of this repository. The sections below are also the
 **ceiling**: they are the closed list of the skill's *README* section, and a README has no other
 section. Anything else is a fact with an owner, and the README links it. The whole file stays within
 **200 lines**, and so does `README.pt-BR.md`; `check-doc-structure.py` reports one over it (R8).
 
 The header block is for public repositories. For an internal service a plain `# Title` and the
 one-line description is the correct header: drop the div and the badges.
+
+**Owned tables**: `Command · What it does`.
 
 ```markdown
 # Project Name
@@ -167,6 +170,8 @@ rule and one lie, and nothing tells the reader which is which.
 The tutorial: zero to running, one happy path, no options. It owns environment variables and
 troubleshooting.
 
+**Owned tables**: `Variable · Type · Default · Required · Description` and `Symptom · Cause · Fix`.
+
 ```markdown
 # Setup
 
@@ -280,6 +285,10 @@ How Project Name is built, and the constraints that shaped it.
 3. The order is persisted with status `received` before the response — **FR-1**.
 4. The worker consumes, transforms and submits; three retries — **FR-3**.
 
+## 4. Integrations
+
+<!-- each external system: what is called, how it authenticates, what happens when it is down -->
+
 ## 5. Trade-offs
 
 **Queue instead of a direct call.** The ERP is down for hours at a time and loses nothing while
@@ -292,6 +301,10 @@ queued — **NFR-2**. The cost is that an order is not in the ERP the instant th
 |---|---|
 | [0001](adr/0001-queue-between-api-and-erp.md) | a queue sits between the API and the ERP |
 | [0002](adr/0002-hmac-verified-before-persist.md) | the signature is verified before anything is written |
+
+## 7. Extending the system
+
+<!-- where a new endpoint, event or module goes, with the files to touch -->
 ```
 
 Requirements are cited by their identifier (`FR-2`), never restated. The document that defines them
@@ -301,6 +314,8 @@ is `REQUIREMENTS.md`.
 
 Running it in production: how it goes out, what it needs, what it must reach, and what to do when it
 breaks. It owns the resource table.
+
+**Owned tables**: `Resource · Value · Source`.
 
 ```markdown
 # Operations
@@ -315,6 +330,10 @@ How Project Name is deployed, what it consumes, and what to do when it fails.
 4. [Rollback](#4-rollback)
 5. [Runbook](#5-runbook)
 
+## 1. Environments
+
+<!-- each environment: where it runs and who it serves -->
+
 ## 2. Resources
 
 | Resource | Value | Source |
@@ -326,6 +345,14 @@ How Project Name is deployed, what it consumes, and what to do when it fails.
 | Runs as | uid `10001`, read-only root | [k8s/deployment.yaml](../../k8s/deployment.yaml) |
 
 Every row names the file it was read from. A resource nobody can trace is a resource nobody updates.
+
+## 3. Deploy
+
+<!-- the command or pipeline that ships a release, and how to confirm it -->
+
+## 4. Rollback
+
+<!-- the command that returns to the previous release, and what it does not undo -->
 
 ## 5. Runbook
 
@@ -343,6 +370,8 @@ rather than repeating it, because a local run and a production deployment are tw
 
 The reference tier. Where a generated specification exists, this document is one link to it and
 nothing else — a hand-written copy of a generated contract drifts in silence.
+
+**Owned tables**: `Method · Path · Auth · Description`.
 
 ```markdown
 # API
