@@ -46,9 +46,10 @@
 
 ## 2. Detector de identificadores
 
-- [ ] 2.1 `--selftest`: casos de dois arquivos com o mesmo caminho relativo, vistos falhar na versão atual
-- [ ] 2.2 `new_version`: raiz primeiro, próxima pasta quando o arquivo não confere, contexto na conferência
-- [ ] 2.3 KNOWN LIMIT 7, `metadata.version` de `code-locale` e cópias do `generate.sh`
+- [x] 2.1 `--selftest`: casos de dois arquivos com o mesmo caminho relativo, vistos falhar na versão atual
+- [x] 2.2 `new_version`: raiz primeiro, próxima pasta quando o arquivo não confere, contexto na conferência, com byte fora de
+      UTF-8 e quebra de página lidos do mesmo jeito nos dois lados
+- [x] 2.3 KNOWN LIMIT 7, `metadata.version` de `code-locale` e cópias do `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
