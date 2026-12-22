@@ -3088,6 +3088,12 @@ the form of the link. A form the checker does not read, or a case it cannot judg
 with the reason. The report on a long parent section SHALL be printed and SHALL NOT fail the run by itself. No input
 SHALL stop the checker with a traceback.
 
+The two checkers SHALL answer the same page the same way about fenced blocks: the layout checker SHALL take where each
+block starts and ends from the reading of the page checker, for every rule that depends on it, and SHALL carry no
+reading of its own. When the page checker is not in the same folder, or is a version that does not give that reading,
+the layout checker SHALL name the file it needs on stderr and end with exit code 2, never with a verdict. Both
+self-tests SHALL run in the repository's CI.
+
 #### Scenario: A README over the budget names where its sections go
 
 - **WHEN** the page checker runs on a `README.md` of 201 lines whose longest section is `## Configuration`
@@ -3186,6 +3192,28 @@ SHALL stop the checker with a traceback.
 
 - **WHEN** the page checker runs on a directory holding a folder whose name ends in `.md`, or a file that is not UTF-8
 - **THEN** it reads the pages it finds and ends with its summary line, without a traceback
+
+#### Scenario: A mirror that misses a section after a nested example
+
+- **WHEN** a source page and its mirror both show a block fenced with four backticks that holds a three-backtick line, and
+  the mirror misses a section written after it
+- **THEN** the layout checker reports the number of sections, and no code block that differs
+
+#### Scenario: A nested example that differs in the mirror
+
+- **WHEN** the only difference between a page and its mirror is a line inside a block that holds a shorter fence
+- **THEN** the layout checker reports one code block that differs
+
+#### Scenario: A fence that opens on the line of a list item
+
+- **WHEN** a page and its mirror have a fence opened on the line of a list item, and the mirror misses a later section
+- **THEN** the layout checker reports the number of sections
+
+#### Scenario: The layout checker was copied alone
+
+- **WHEN** the layout checker runs in a folder without the page checker, or beside a version of it from before this
+  reading existed
+- **THEN** it names the missing file or version on stderr and ends with exit code 2, printing no finding
 
 ### Requirement: Sprite sheet animation has a canonical home
 
