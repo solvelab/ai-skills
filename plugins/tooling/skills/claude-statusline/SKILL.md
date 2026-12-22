@@ -4,7 +4,7 @@ description: >-
   Configure or customize the Claude Code status line — the shell-script status bar at the bottom of the CLI that shows model, effort tier, context usage, git state, cost (the session total the host reports, split into input and output shares), rate limits and prompt-cache health. Use when the user wants to set up, change, share, or debug their Claude Code status line / status bar, mentions statusLine in settings.json or a statusline.sh script, wants a context/token/cost/git/effort indicator in the CLI, or shares a status-line gist to install. Ships a ready-made 3-line script (references/statusline.sh) and the full list of available JSON fields (references/fields.md). Do NOT use for shell prompt themes (PS1, starship, powerlevel10k) or non-Claude-Code status bars.
 metadata:
   author: solvelab
-  version: 2.2.4
+  version: 2.2.5
   category: tooling
 license: MIT
 compatibility: Works in Claude Code (CLI, desktop, IDE). Requires `jq` on PATH. Bash script targets macOS/Linux (incl. WSL); Git Bash on Windows.
@@ -145,7 +145,8 @@ follow these rules — they are what keep a status line from breaking or lagging
   `current_usage`), `// empty` for fields that may be absent (`rate_limits`, `effort`,
   `pr`, `worktree`). Check for empty strings before using a value in bash arithmetic.
 - **Hide empty segments** instead of printing `0`/`-`. A new session has no tokens, cost,
-  or rate limits yet — a segment that would read `In 0 · 0%` should not appear.
+  or rate limits yet — a segment that would read `In 0 · 0%` should not appear. The one exception
+  in the shipped script is `💰`, which prints `$0.00`.
 - **Keep it fast.** The script runs on every update. In large repos, `git status` can lag;
   cache git output to a temp file keyed by `session_id` (never `$$`/pid — those change
   each run and defeat the cache) and refresh every few seconds.
@@ -186,8 +187,15 @@ transcript, never from `current_usage`. Anything else is a defect: fewer lines m
 stderr means the input shape moved. Re-measure with the command above rather than trusting this
 block if you edited the script — the numbers here are what it printed, not what it ought to print.
 
-Also test the empty case (`"current_usage": null`, `"thinking": {"enabled": false}`, run outside a
-git repo). It must collapse to **two** lines, and the difference is what you check:
+Also test the empty case: `"current_usage": null`, thinking off, no `cost` and no `rate_limits`
+object, run outside a git repo:
+
+```bash
+echo '{"model":{"display_name":"Opus 4.8"},"workspace":{"current_dir":"/tmp"},"context_window":{"used_percentage":63,"current_usage":null},"effort":{"level":"medium"},"thinking":{"enabled":false}}' \
+  | ~/.claude/statusline.sh | sed 's/\x1b\[[0-9;]*m//g'
+```
+
+It must collapse to **two** lines, and the difference is what you check:
 
 ```
 🤖 Opus 4.8 | ⚡ medium | 🧠 thinking disabled | 💰 $0.00
@@ -196,8 +204,8 @@ git repo). It must collapse to **two** lines, and the difference is what you che
 
 The `📝` line is gone entirely, the `🚦` rate-limit segment has left the `📊` line, and the
 `⏱️` duration has left the header. A segment that renders as a bare separator (`|` with nothing
-after it) or as `$0.00` where it should be absent is the failure this case exists to catch. To
-exercise the git line, run it from inside a repo with staged and modified files.
+after it) is the failure this case exists to catch. To exercise the git line, point `current_dir` at a
+repo with staged and modified files.
 
 ---
 

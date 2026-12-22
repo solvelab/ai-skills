@@ -11,7 +11,7 @@ description: >-
   tdd, which runs before the change while this rite runs after it).
 metadata:
   author: solvelab
-  version: 2.8.1
+  version: 2.8.2
   category: testing
 license: MIT
 compatibility: Works in any environment with filesystem access.

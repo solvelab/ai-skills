@@ -27,7 +27,7 @@ any.
 | the same, but it must stay crisp at any zoom, be styled by CSS, be reachable by a screen reader, or be inspected in devtools | **SVG**, even where canvas would be cheaper | SVG's elements are DOM: that is the whole advantage and it is not a performance one |
 | thousands of independent elements, or geometry rebuilt every frame | **Canvas 2D** | measured here: 2000 particles cost **466 ms/s** in SVG against **125 ms/s** on canvas, 2024 DOM nodes against 28 |
 | more than a canvas main thread can carry, or per-pixel effects | **WebGL** | NOT measured here. The principle is that the work moves to the GPU and becomes parallel; where the crossover sits on a given machine is exactly the thing this repository has not run |
-| a scene with depth the viewer moves through | **hand off to `r3f-*`** | this catalogue already carries nine three.js skills — `r3f-fundamentals`, `r3f-animation`, `r3f-geometry`, `r3f-shaders` and the rest. Do not reimplement 3D here |
+| a scene with depth the viewer moves through | **hand off to `r3f-*`** | this catalogue already carries three.js skills — `r3f-fundamentals`, `r3f-animation`, `r3f-geometry`, `r3f-shaders` and the rest. Do not reimplement 3D here |
 
 ## When the answer is not a rendering channel at all
 

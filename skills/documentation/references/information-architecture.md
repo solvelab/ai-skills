@@ -63,8 +63,14 @@ The rule judges a document readers **navigate**. A one-shot record — a spike n
 post-mortem — is read start to finish and owes no index. Nothing in the text distinguishes the two,
 so the consumer draws that line with `--exclude`.
 
+`README.md` and its mirrors are exempt, whatever their length: their contents are already a
+[closed list](../SKILL.md#readme), bounded by [R8](#r8--a-readme-stays-within-200-lines). This departs
+from the Standard README specification cited above, by the maintainer's decision (#417). The checker
+recognizes them by file name.
+
 ```markdown
-<!-- defect: 1006 lines, and the first `##` is the only way to find anything -->
+<!-- defect on any navigated page (measured on a README, before #417 exempted it): 1006 lines,
+     and the first `##` is the only way to find anything -->
 # Ferdinand
 Watchdog out-of-band de nodes Kubernetes.
 
@@ -86,6 +92,8 @@ Watchdog out-of-band de nodes Kubernetes.
 **Verdict: with validator.** Measured 10 findings; 7 confirmed, 3 false positives — all three spike
 notes just over the threshold, which is a scope question rather than an accuracy one and is what
 `--exclude` exists for. With the exclusion, 7 findings and 7 confirmed.
+
+These counts were taken before #417, with READMEs in scope.
 
 Two detector defects were found by that hand pass and fixed: an index heading written `## Índice`
 was read as absent because the match was not accent-folded, and the index heading was reported as
@@ -173,8 +181,9 @@ arm alone scored zero on the very file the rule was written for.
 
 ## R4 — an option entry repeats the same fields in the same order
 
-Every option entry carries the same fields, in the same order: **Tipo · Padrão · Faixa · Recarrega**,
-then the description, then an alert where there is risk, then where the value is read from.
+Every option entry carries the same fields, in the same order: **Type · Default · Range · Reload**, or
+in a Portuguese tree **Tipo · Padrão · Faixa · Recarrega**. One facts line uses one language. Then
+come the description, then an alert where there is risk, then where the value is read from.
 
 Source: [Diátaxis on reference](https://diataxis.fr/reference/) — "reference material is useful when
 it is consistent", and "standard patterns are what allow us to use reference material effectively".
@@ -340,7 +349,7 @@ full documentation index and a short usage example, and stays below every README
 into a usage guide. A project whose README is its usage guide moves the guide to a page declared in
 the index; the budget does not forbid the guide, it forbids putting it on the entry page. The
 Standard README specification, the source of R1, already treats a README under 100 lines as the
-short case; R8 bounds the long one.
+short case; here R1 asks no index of a README at any length, and R8 bounds it.
 
 The finding names the three longest sections and where each goes, read from the heading's words
 against the map and the ownership table: `## Configuration` goes to `docs/en/SETUP.md`, from

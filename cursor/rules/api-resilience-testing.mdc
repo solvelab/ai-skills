@@ -237,7 +237,7 @@ Re-run this table against your own stack and version before trusting any row of 
 ## Output format
 
 When invoked, produce:
-1. A short **best-practices summary** + the correct **terminology**.
+1. Only when the user asks for it: a short **best-practices summary** + the correct **terminology**.
 2. The **endpoint map** with contracts.
 3. **Positive + negative test scenarios** (concrete requests + expected status
    and error shape).

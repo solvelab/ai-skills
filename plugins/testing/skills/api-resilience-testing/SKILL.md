@@ -4,7 +4,7 @@ description: >-
   Tests REST/HTTP APIs beyond the happy path — negative, fuzz, contract, and security testing — to find critical failures before production. Use this skill whenever the work involves a REST API: adding or changing an endpoint, reviewing an API PR or diff, writing API tests, designing request/response schemas, or when the user says "test/harden/break/audit/review the API", "negative testing", "fuzz", "API robustness", "API security", "validate payloads", or asks about invalid inputs, status codes, error handling, auth/authz, or OpenAPI/Swagger contract validation. Produces an endpoint map, positive + negative scenarios, suggested automated tests, and a resilience checklist. Do NOT use for non-API or pure happy-path unit testing, nor for writing the service's own layout, envelope and handlers (that is `python-rest-api`).
 metadata:
   author: solvelab
-  version: 1.3.4
+  version: 1.3.5
   category: testing
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -240,7 +240,7 @@ Re-run this table against your own stack and version before trusting any row of 
 ## Output format
 
 When invoked, produce:
-1. A short **best-practices summary** + the correct **terminology**.
+1. Only when the user asks for it: a short **best-practices summary** + the correct **terminology**.
 2. The **endpoint map** with contracts.
 3. **Positive + negative test scenarios** (concrete requests + expected status
    and error shape).

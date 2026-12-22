@@ -12,7 +12,7 @@ description: >-
   use svg-animation; for 3D, r3f-animation.
 metadata:
   author: solvelab
-  version: 1.0.1
+  version: 1.0.2
   category: frontend
 license: MIT
 compatibility: >-

@@ -26,7 +26,9 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      violation of the document.
   R1 judges a document readers NAVIGATE. A one-shot record — a spike, an ADR, a post-mortem — is
      read start to finish and owes no index; the rule cannot tell the two apart from the text, so
-     the consumer draws the line with `--exclude`. Measured: without it, 3 of 10 R1 findings on
+     the consumer draws the line with `--exclude`. A README and its mirrors are exempt by name
+     (#417): their contents are a closed list, and R8 bounds their length.
+     Measured: without it, 3 of 10 R1 findings on
      `solvelab/ferdinand@66346d4` were spike notes just over the threshold.
   R8 reads where a README section goes from the words of its heading, never from its content. A
      heading `README_SECTION_OWNERS` does not recognize is reported as having no slot in the map,
@@ -68,12 +70,20 @@ GFM_ALERTS = ("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
 #: Heading texts that introduce a table of contents, in the languages this catalog documents in.
 INDEX_HEADINGS = ("index", "indice", "sumario", "summary", "contents", "table of contents")
 
-#: The field order every option entry repeats. Consistency is what makes reference usable.
-ANATOMY_FIELDS = ("Tipo", "Padrão", "Faixa", "Recarrega")
+#: The field order every option entry repeats, once per language a facts line may be written in.
+#: One line uses one set. Consistency is what makes reference usable.
+ANATOMY_FIELD_SETS = (
+    ("Tipo", "Padrão", "Faixa", "Recarrega"),  # locale-ok: Portuguese field names the checker reads
+    ("Type", "Default", "Range", "Reload"),
+)
 
 #: `README.md` and its mirrors, `README.pt-BR.md` and the like. Nested READMEs count: each is its
 #: directory's entry document.
 README_NAME = re.compile(r"^README(?:\.[A-Za-z]{2,3}(?:-[A-Za-z0-9]+)?)?\.md$")
+
+#: `README.md` and its language mirrors only, the pages R1 exempts: a two-letter language, with an
+#: optional region. `README.api.md` or `README.old.md` is another page and owes its index.
+README_OR_MIRROR = re.compile(r"^README(?:\.[a-z]{2}(?:-(?:[A-Z]{2}|[0-9]{3}))?)?\.md$")
 
 #: How many of a README's longest sections an R8 finding names.
 README_SECTIONS_NAMED = 3
@@ -111,7 +121,8 @@ LINK_TARGET = re.compile(r"\]\(#([^)]+)\)")
 ALERT = re.compile(r"^\s*>\s*\[!([A-Za-z]+)\]")
 
 RULES = {
-    "R1": "a document over %d lines carries an index covering every '##'" % INDEX_REQUIRED_ABOVE_LINES,
+    "R1": "a document over %d lines, README aside, carries an index covering every '##'"
+    % INDEX_REQUIRED_ABOVE_LINES,
     "R2": "no table cell over %d characters" % MAX_CELL_CHARS,
     "R3": "a table of options stops at %d rows" % MAX_OPTION_TABLE_ROWS,
     "R4": "an option entry repeats the same fields in the same order",
@@ -223,11 +234,13 @@ def tables(lines: list[str]) -> list[tuple[int, list[tuple[int, list[str]]]]]:
 def check_index(path: str, lines: list[str]) -> list[Finding]:
     """R1 — a long document carries an index, and the index covers every `##`.
 
+    A README, or its mirror, is exempt: its contents are a closed list (#417).
+
     A document with no `##` is navigated through its `###`, and the index owes those instead: a
     350-line catalog made only of `###` passed here in silence (`docs/SIGNALS.md` of
     `solvelab/ferdinand`, #257).
     """
-    if len(lines) <= INDEX_REQUIRED_ABOVE_LINES:
+    if len(lines) <= INDEX_REQUIRED_ABOVE_LINES or README_OR_MIRROR.match(Path(path).name):
         return []
 
     hs = headings(lines)
@@ -345,18 +358,35 @@ def check_anatomy(path: str, lines: list[str]) -> list[Finding]:
             out.append(Finding(path, line_no, "R4", "option entry with no body"))
             continue
         facts = body[0]
-        present = [f for f in ANATOMY_FIELDS if "**%s**" % f in facts]
-        if not present:
+        used = [
+            present
+            for present in ([f for f in names if "**%s**" % f in facts] for names in ANATOMY_FIELD_SETS)
+            if present
+        ]
+        if not used:
+            expected = " or ".join(
+                " · ".join("**%s**" % f for f in names) for names in ANATOMY_FIELD_SETS
+            )
             out.append(
                 Finding(
                     path,
                     line_no,
                     "R4",
-                    "no facts line under the option; expected %s in this order"
-                    % " · ".join("**%s**" % f for f in ANATOMY_FIELDS),
+                    "no facts line under the option; expected %s in this order" % expected,
                 )
             )
             continue
+        if len(used) > 1:
+            out.append(
+                Finding(
+                    path,
+                    line_no,
+                    "R4",
+                    "facts line mixes two languages: %s" % " · ".join(sum(used, [])),
+                )
+            )
+            continue
+        present = used[0]
         positions = [facts.index("**%s**" % f) for f in present]
         if positions != sorted(positions):
             out.append(
@@ -497,6 +527,8 @@ SELFTEST_CASES = {
     # A section cited in the body is not indexed: only the index block counts.
     "R1-body-link": "# T\n\n## Index\n\n- [A](#a)\n\n## A\n\nsee [B](#b)\n\n## B\n\n"
     + "x\n" * 120,
+    # Only the README and its mirrors are exempt; a look-alike name is another page (#417).
+    "R1-readme-lookalike": "# T\n\n## A\n\n" + "x\n" * 120,
     "R2": "# T\n\n| a | b |\n|---|---|\n| `X` | %s |\n" % ("y" * 130),
     # `\|` is text inside the cell; GitHub renders it as one cell (`docs/DEPLOYMENT.md:112`).
     "R2-escaped-pipe": "# T\n\n| a | b |\n|---|---|\n| `X` | %s \\| %s |\n" % ("y" * 70, "z" * 70),
@@ -510,6 +542,9 @@ SELFTEST_CASES = {
         for g in range(4)
     ),
     "R4": "# T\n\n#### `SOME_VAR`\n\nno facts line here\n",
+    "R4-en-order": "# T\n\n#### `SOME_VAR`\n\n**Default** `1` · **Type** port\n",
+    "R4-pt-order": "# T\n\n#### `SOME_VAR`\n\n**Padrão** `1` · **Tipo** port\n",
+    "R4-mixed": "# T\n\n#### `SOME_VAR`\n\n**Tipo** port · **Default** `1`\n",
     "R6": "# T\n\n## Parent\n\n"
     + "".join("### Child %d\n\n%s\n" % (i, "x\n" * 25) for i in range(4)),
     "R7": "# T\n\n> [!DANGER]\n> not a GitHub type\n",
@@ -519,7 +554,11 @@ SELFTEST_CASES = {
 }
 
 #: A case whose file name matters is written under that name; every other case is `case-<key>.md`.
-SELFTEST_FILE_NAMES = {"R8": "README.md", "R8-mirror": "README.pt-BR.md"}
+SELFTEST_FILE_NAMES = {
+    "R8": "README.md",
+    "R8-mirror": "README.pt-BR.md",
+    "R1-readme-lookalike": "README.api.md",
+}
 
 #: What an injected finding must also say: the owner R8 reads from the heading, in the README's tree.
 SELFTEST_MESSAGES = {"R8": "-> docs/en/SETUP.md", "R8-mirror": "-> docs/pt-BR/SETUP.md"}
@@ -527,6 +566,13 @@ SELFTEST_MESSAGES = {"R8": "-> docs/en/SETUP.md", "R8-mirror": "-> docs/pt-BR/SE
 #: Documents at a boundary that must NOT fire their rule: (file name, body). A check firing on one of
 #: them has moved its threshold (#397).
 SELFTEST_SILENT = {
+    # A long README owes no index, and neither does its mirror (#417).
+    "R1-readme": ("README.md", "# T\n\n## A\n\n" + "x\n" * 120),
+    "R1-readme-mirror": ("README.pt-BR.md", "# T\n\n## A\n\n" + "x\n" * 120),
+    "R4-english": (
+        "GUIDE.md",
+        "# T\n\n#### `A_VAR`\n\n**Type** port · **Default** `1` · **Range** `1`-`2` · **Reload** no\n",
+    ),
     "R8-under": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 5)),
     "R8-at": ("README.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 4)),
     "R8-not-a-readme": ("GUIDE.md", "# T\n\n## A\n\n" + "x\n" * (README_MAX_LINES - 3)),
