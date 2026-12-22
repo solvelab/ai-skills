@@ -8,7 +8,7 @@ description: >-
   animation (that is `svg-animation`, or `sprite-animation` when the art is a sheet of frames).
 metadata:
   author: solvelab
-  version: 1.2.3
+  version: 1.2.4
   category: game
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.

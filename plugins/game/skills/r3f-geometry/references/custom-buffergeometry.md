@@ -186,9 +186,11 @@ function AnimatedInstance({ index }) {
 }
 ```
 
-### Merged Geometry
+### Merged (instancing several meshes)
 
-For static instances, merge geometry for best performance:
+`<Merged>` does not merge geometry: it creates one instanced mesh per entry, so every copy of a
+mesh shares a draw call. To fuse different geometries into a single one, use `mergeGeometries` from
+`three/addons/utils/BufferGeometryUtils.js`.
 
 ```tsx
 import { Merged } from '@react-three/drei'

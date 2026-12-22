@@ -249,7 +249,7 @@ function ProductShowcase() {
 
 ## Performance Tips
 
-1. **Stop propagation**: Prevent unnecessary raycasts
+1. **Stop propagation**: `e.stopPropagation()` keeps the event from ancestors and from objects behind; the raycast has already run, so it saves none
 2. **Use layers**: Filter raycast targets
 3. **Simpler collision meshes**: Use invisible simple geometry
 4. **Throttle events**: Limit onPointerMove frequency

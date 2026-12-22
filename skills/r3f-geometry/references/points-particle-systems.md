@@ -294,7 +294,7 @@ function SelectToZoom() {
 
 1. **Reuse geometries**: Same geometry instance = better batching
 2. **Use Instances**: For many identical objects
-3. **Merge static meshes**: Use `<Merged>` for static scenes
+3. **Instance several meshes**: `<Merged>` draws each mesh's copies in one call; it does not merge geometry
 4. **Appropriate segment counts**: Balance quality vs performance
 5. **Dispose unused geometry**: R3F handles this automatically
 

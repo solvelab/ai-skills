@@ -101,23 +101,24 @@ const FresnelMaterial = shaderMaterial(
   { fresnelColor: new THREE.Color('cyan'), baseColor: new THREE.Color('navy') },
   `
     varying vec3 vNormal;
-    varying vec3 vWorldPosition;
+    varying vec3 vViewPosition;
 
     void main() {
       vNormal = normalize(normalMatrix * normal);
-      vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vViewPosition = -mvPosition.xyz;  // vertex to camera, view space like vNormal
+      gl_Position = projectionMatrix * mvPosition;
     }
   `,
   `
     uniform vec3 fresnelColor;
     uniform vec3 baseColor;
     varying vec3 vNormal;
-    varying vec3 vWorldPosition;
+    varying vec3 vViewPosition;
 
     void main() {
-      vec3 viewDirection = normalize(cameraPosition - vWorldPosition);
-      float fresnel = pow(1.0 - dot(viewDirection, vNormal), 3.0);
+      vec3 viewDirection = normalize(vViewPosition);
+      float fresnel = pow(1.0 - dot(viewDirection, normalize(vNormal)), 3.0);
 
       gl_FragColor = vec4(mix(baseColor, fresnelColor, fresnel), 1.0);
     }
