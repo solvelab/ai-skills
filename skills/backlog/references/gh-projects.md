@@ -127,6 +127,36 @@ gh issue edit ISSUE_URL --add-label NAME
 A board field is filled with its `gh project item-edit` line from *Set fields*, or with the call in *Org
 issue fields* below when it is one of those.
 
+## Refine an existing issue
+
+Only the one issue the person names as the one to change, after its preview is approved (*Refine an issue the
+person names* in `../SKILL.md`). **Before the preview**, save what is there and start the new text from it.
+Keep these files in one temporary folder outside the work tree, the same for both blocks:
+
+```bash
+gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > old-<n>.txt    # line 1: the title
+tail -n +2 old-<n>.txt > new-<n>.md                         # edit this file in place: same line endings
+tail -n +2 old-<n>.txt | diff -u - new-<n>.md               # after the edit: the diff of the preview
+```
+
+**After the approval**, in a call of its own. Never save `old-<n>.txt` again here: it would hide a change made
+while the person was reading.
+
+```bash
+if ! gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > now-<n>.txt
+then echo "not read: nothing written"
+elif ! cmp -s old-<n>.txt now-<n>.txt; then echo "changed after the preview: nothing written"
+else gh issue edit <n> -R OWNER/REPO --body-file new-<n>.md
+  gh issue view <n> -R OWNER/REPO --json title,body --jq '.title, .body' > after-<n>.txt; head -1 after-<n>.txt
+  if [ "$(tail -n +2 after-<n>.txt)" = "$(cat new-<n>.md)" ]
+  then echo "read back: the approved body; the title is the line above"; else echo "read back: NOT the approved body"; fi
+fi
+```
+
+A new title was approved too → add `--title 'TITLE'` to the `gh issue edit` line, and compare the title printed.
+Changed after the preview → start again from the first block, with a new preview. Approved card values are filled
+with *Fill what is missing* and *Set fields*, Status never.
+
 ## Org issue fields (Priority/Effort mirrored into the board)
 
 A single-select field that `gh project field-list` returns with an **empty options array** is

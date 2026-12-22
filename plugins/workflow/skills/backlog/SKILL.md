@@ -2,19 +2,19 @@
 name: backlog
 description: >-
   Turn a natural-language idea into a structured GitHub backlog item: analyze the repository (or
-  multi-repo workspace) for real context, draft a rich issue (summary, problem, scope, acceptance
-  criteria, risks, affected files/repos), preview it for approval, then create the issue and add
-  it to the configured GitHub Project v2 with the card set (type, parent, blockers,
-  Status/Priority/Size/Estimate) via the gh CLI. Use when the user invokes /backlog <idea>, says
+  multi-repo workspace), draft a rich issue (summary, problem, scope, criteria, risks, files),
+  preview it for approval, then create it and add it to the configured GitHub Project v2
+  with the card set (type, parent, blockers, Status/Priority/Size/Estimate) via the gh CLI; or refine
+  the one issue you name. Use when the user invokes /backlog <idea>, says
   "create a backlog item", "add this to the backlog", "turn this idea into an issue", "groom this
-  idea", or wants an idea registered in a GitHub Project. Entry point of the backlog-first rite:
+  idea", "refine issue #N", or wants an idea registered in a GitHub Project. Entry point of the backlog-first rite:
   execute-backlog turns the item created here into a branch and a pull request. In a repository with
   a spec-driven workflow (an openspec/ directory) the item declares its spec verdict: a change
   id or a written waiver. Do NOT use for implementing an existing issue (that is execute-backlog),
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.15.0
+  version: 1.16.0
   category: process
 license: MIT
 compatibility: >-
@@ -83,8 +83,9 @@ declares is what `execute-backlog` inherits, instead of making a new decision.
    `verify-before-claiming`.
 3. **Anti-generic gate** — the draft must cite real files, modules or features found in the
    repository. If context collection found nothing relevant, say so instead of padding.
-4. **Non-destructive** — never delete/close issues, never edit items that existed before this run,
-   never merge. A partially failed run reports the exact recovery command instead of rolling back.
+4. **Non-destructive** — never delete/close issues, never merge, never edit items that existed before this
+   run, except the one issue the person names as the one to change, after its preview is approved (*Refine an
+   issue the person names*). A partially failed run reports the exact recovery command instead of rolling back.
 5. **IDs are runtime-only** — config stores field *names*; resolve project/field/option/item IDs
    fresh each run (they drift and differ per Project).
 6. Ask questions **only** when essential information is missing or ambiguous (max ~3, objective).
@@ -131,7 +132,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 
 ## Workflow
 
-1. **Parse** — the argument is the idea. Empty → ask for it and stop until answered.
+1. **Parse** — the argument is the idea. Empty → ask for it and stop until answered. A request to refine the
+   text of an issue it names → *Refine an issue the person names*, not a new item.
 2. **Preflight** — `gh auth status` must list the `project` scope; missing → print
    `gh auth refresh -s project,read:project` and stop (zero side effects). Detect mode and load
    config (see `references/backlog-config.md`):
@@ -155,7 +157,9 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    State model and effort in the call: its `light` tier, unless the reading needs judgement. Conclude
    which repos the idea affects and each repo's role.
 4. **Duplicate check** — `gh issue list -R <repo> --search "<key terms>" --state open`. Strong
-   candidate → show it and ask whether to continue, enrich the existing issue instead, or cancel.
+   candidate → show it and ask whether to continue, enrich the existing issue instead, or cancel. Choosing
+   to enrich, with the number when there is more than one candidate, names that issue: go to *Refine an issue
+   the person names*.
 5. **Gap questions** — only for essentials the repo cannot answer (e.g. which provider, which of
    two plausible scopes). Batch them in one round.
 6. **Split decision** — before any draft, in every run. List the results the idea asks for, each in one
@@ -211,7 +215,9 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    mode adds *Affected repositories* (role per repo) and elects the **primary affected repo** (issue
    home, unless `issues_repo` is configured). Then propose the card, each value with a 1-line
    rationale (*Field guidance* in the template; the commands are in `references/gh-projects.md`): type,
-   labels, field values and the links:
+   labels, field values and the links. A value that is not among the options GitHub returned leaves its field
+   empty, without a question here, and the preview names it (an empty options array is an organization field:
+   read its options first, *Failure rules*):
    - **Type** — read from the owner of the repository that will hold the issue, which may not be the
      owner of the board: `gh api orgs/REPO_OWNER/issue-types`. A 404 is an owner without types.
    - **Blocker** — only an open issue that prevents this work from starting. A related issue, or one
@@ -224,7 +230,7 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    back to step 8. Show the complete issue markdown, target repo, assignees (empty, with the reason, unless
    the config's `assignees` or the person names someone: `execute-backlog` assigns whoever runs it), the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
-   empty. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
+   empty; one left empty because its option does not exist shows the value proposed and the options there are. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
    left out; the creation goes on with the labels. Say **how many items and why**, always: one line for a
    single item, plus the reason when it is L or XL and stays whole. A split opens with the sequence, in
    the conversation's language, before any body: order, title, what it delivers, what it waits for, size
@@ -253,7 +259,32 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
 11. **Read back and report** — read each card from GitHub and compare it with the approved one. Report
    the issue URL, what GitHub confirmed, the spec verdict recorded, any warnings, and every value left
    empty with the command that fills it. A parent without Size and Estimate, or an item that has no
-   parent or blocker, is complete.
+   parent or blocker, is complete. With the board out of the standard, end with the offer to correct it
+   (*Bring the board to the standard*).
+
+## Refine an issue the person names
+
+The one case that edits an issue that existed before this run. The person names it as **the one to change**, by
+number or URL, by choosing it in step 4, or by answering "refine first" to `execute-backlog` about the issue it is
+running. An issue only
+mentioned ("like #12"), a candidate nobody chose, or a related one is never edited. Not sure which one → ask. A
+request to split an issue is not this: its text stays as it is (step 8).
+
+1. Steps 2 and 3 as for a new item. Read the issue with its comments and card, and save its title and body to files.
+2. Ask only what neither the issue nor the repository answers (step 5). Work that became several results →
+   step 6: from there it is a split, the text of this issue is not edited, and the preview says so.
+3. Change what is missing or wrong, and nothing else. The issue keeps its own language, its wording where it is
+   right, and every checked box with its text: a new requirement is a new, unticked line. A new section takes its name from *Section names* in
+   `references/issue-template.md`, and the spec verdict is step 7.
+4. Preview, explained in the language of the conversation: the URL and title of the issue, who holds it and any
+   open pull request, the diff of the text with what each change is for, the sections that stay as they are, and
+   the empty card values it would fill. The Status is never one of them: the column belongs to
+   `execute-backlog`. An issue that is not on the board stays off it: give the `item-add` command. Wait for an
+   explicit approval.
+5. Read the issue again. Title or body different from the saved ones → write nothing, and make a new preview
+   from the current text. The same → write, and read it back (*Refine an existing issue* in
+   `references/gh-projects.md`).
+6. Report the URL and what changed. An execution that waits for it starts again with `/execute-backlog <n>`.
 
 ## Setup wizard (first run, per repo/workspace)
 
@@ -264,7 +295,8 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
    (Status, Priority, Size, Estimate — case-insensitive; report unmapped names).
 4. Pick the default Status for new items (suggest "Backlog" if present).
 5. Write the config file, show it, suggest committing it so the whole team inherits the setup.
-6. Run the board check once and show its report (step 2). Out of the standard → offer to correct it.
+6. Run the board check of step 2 now, once for this run, and show its first line: the state of the board, in the
+   standard, out of it, or not checked and why. No offer here: the item comes first, and the offer closes the report (step 11).
 
 ## Bring the board to the standard
 
@@ -300,6 +332,6 @@ README. The steps, and how to set the options of a view through its address and 
 | Configured field absent in Project | Warn + skip that field; still create the issue. |
 | `item-add`/`item-edit` fails after issue creation | Keep the issue; report it + the exact manual recovery command. |
 | `extra_projects` board unreachable / field missing there | Warn + skip that board; the primary Project and the issue stand. A mirror is never a reason to fail the run. |
-| Select option not found for a proposed value | Show available options; ask instead of guessing. |
+| Select option or issue type not found for a proposed value | Never guess another: leave the field empty and go on. The preview names the value and the available options, and the person may pick one there. |
 | Select field with an empty options array | Likely an org **issue field** mirrored into the board — resolve options via `GET /orgs/<owner>/issue-fields` and set through the issue-field-values endpoint (see `references/gh-projects.md`), not `item-edit`. |
 

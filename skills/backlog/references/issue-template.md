@@ -198,7 +198,8 @@ What exists once every part is done.
 Each value is shown in the preview with a 1-line rationale:
 
 - **Type**: from what the work is — a defect, a new capability, or any other task — and only among
-  the names the organization returned. None fits → ask. A parent gets one too.
+  the names the organization returned. None fits → leave it empty, and the preview shows the names there are.
+  A parent gets one too.
 - **Status**: config default (usually Backlog).
 - **Priority**: infer from user wording and blast radius; when in doubt propose the middle option.
 - **Size/Estimate**: from the number of affected files/repos and requirement count; never present

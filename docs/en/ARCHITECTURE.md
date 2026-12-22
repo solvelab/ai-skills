@@ -184,7 +184,7 @@ openspec/
 | Propose | `/opsx:propose <idea>` | Scaffolds proposal → spec deltas → design → tasks with the gates below |
 | Validate | `openspec validate <id> --strict` + `./scripts/validate-rite.sh` | Gate before any code |
 | Apply | `/opsx:apply <id>` | Implements each task, ticks `[x]` with evidence |
-| Archive | `/opsx:archive <id>` | Merges deltas into `specs/`, moves the change to `archive/` |
+| Archive | `/opsx:archive <id>` | After the pull request is merged, on its own branch: merges deltas into `specs/`, moves the change to `archive/` |
 
 ## The four mandatory gates
 
@@ -198,7 +198,7 @@ openspec/
 - `tasks.md` → `## Quality Gates (MANDATORY)` (second-to-last group) — adversarial review of every
   touched skill: uniform frontmatter, English-only content, testable non-colliding triggers.
 - `tasks.md` → `## Validation & Closure (MANDATORY)` (last group) — strict validation green, catalog
-  discovery intact, docs updated, then archive.
+  discovery intact, docs updated, and the archive after the merge.
 
 `tasks.md` also opens with `## Evidence & Sources (MANDATORY)` (first group) — what was read and
 probed before anything was written. Evidence is what you *read*; simulation is what you *ran*.
@@ -303,7 +303,7 @@ python3 scripts/scan-secrets.py --history    # audit: what the published history
 Work arrives through the [backlog automation](SETUP.md#backlog-automation-quickstart-backlog--execute-backlog):
 `/backlog <idea>` creates the card on the org Project, `/execute-backlog <n>` drives it through this
 rite to a PR (real example: [PR #18](https://github.com/solvelab/ai-skills/pull/18) — proposal,
-gates, strict + rite-gate validation, archive, evidence table).
+gates, strict + rite-gate validation, evidence table), and archives the change after the merge.
 
 ## Shared Conventions
 

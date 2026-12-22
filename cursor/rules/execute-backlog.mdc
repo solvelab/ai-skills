@@ -91,7 +91,9 @@ it can discover there (tests/lint/build/typecheck).
    params, DB tables and columns, enum values, event and topic names, config keys and log field keys
    are English even when the issue, the commits and the comments are not. Names come from the item's
    Glossary; a domain term with no faithful translation is kept only when that Glossary lists it. An
-   unlisted term always stops and asks, never an improvised translation (`code-locale`).
+   unlisted term always stops and asks, never an improvised translation (`code-locale`), and never an
+   inline `locale-ok` in place of the question. The answer enters the plan's Glossary, and only then the reason
+   goes in the code. A detector wrong about an English word is not a term: it keeps the exits of `code-locale`.
    A comment posted on the issue is prose: it follows the language the item is written in, never the
    language of the conversation.
 9. **The project's rite wins** — at every stage the card advances, discover and follow the target
@@ -140,7 +142,8 @@ it can discover there (tests/lint/build/typecheck).
 3. **Completeness gate** — the item must have enough to execute: goal, scope, acceptance
    criteria. Also re-check against the *current* codebase (drift since grooming: files renamed,
    feature landed meanwhile). Gaps/contradictions → report and ask: proceed as-is (user accepts
-   risk), refine first (point to `/backlog`), or abort. Never guess missing scope. A code-producing
+   risk), refine first (`/backlog refine <issue-url>`, which edits this issue after its own preview; this run
+   ends and starts again at step 1), or abort. Never guess missing scope. A code-producing
    item with no Glossary is a soft signal, not a gap — flag it and derive the rows in step 5.
    **An open blocker stops the run here**, with the card where it is: name each one and ask — go ahead
    anyway, work on the blocker instead (it starts at step 1), or stop. `hidden_blockers` above zero stops
@@ -151,6 +154,12 @@ it can discover there (tests/lint/build/typecheck).
    assignee and ask — take it over (`gh issue edit <n> --remove-assignee <login> --add-assignee "@me"`,
    at step 8), work alongside (only `--add-assignee "@me"`, at step 8), or stop. Assigned only to the
    session's account is not a stop.
+   **Gaps, blockers and assignee go in one message, as separate numbered questions**, each with its own choices:
+   check the three before asking. Each gate needs its own answer, one that names a choice of that gate:
+   silence, a general "ok" and the answer to another question never answer one, not even the last one open. A bare
+   "go ahead" names a choice only when a single question is open and offers it; the assignee question does not.
+   Ask again only what is still open, and move no card before every one is answered. Refining first, working on
+   the blocker instead, aborting and stopping each end this run, whatever the other answers say.
 4. **Card to Ready** — the gate passed, so move the card now, before any re-analysis. The script is
    in this skill's `references/`; run it from the repository (or the workspace root) and read its
    answer:
@@ -236,15 +245,17 @@ it can discover there (tests/lint/build/typecheck).
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
     back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
-    for a decision before any PR is opened (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
-    of the sweep, not a separate afterthought. On the last open part of a set, the parent's criteria are
+    for a decision before any PR is opened, together with a ticked box the run disproved and a criterion rewritten
+    during it (`references/acceptance-tracking.md`). A spec rite's mandatory closure group is part
+    of the sweep, not a separate afterthought. Its archive task is the exception: step 15 does it after the merge, so here
+    it stays open and is not a gap. On the last open part of a set, the parent's criteria are
     swept too, in the same gate (*The last part* in `references/split-sets.md`).
 13. **PR(s)** — one per changed repo; primary repo's PR body carries `Closes #n`, and a second closing line for
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
     out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
     run** section when a finding was solved here, the line of the check that nothing that belongs was left out,
     always, and a **Known gaps** section when the sweep left anything
-    unticked or a finding was set apart or left out.
+    unticked (the archive task aside) or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     Every pull request of the run is opened with `--assignee "@me"`; no `--reviewer`: reviewers come from the
     platform, such as a `CODEOWNERS` file. No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
@@ -321,7 +332,8 @@ it can discover there (tests/lint/build/typecheck).
       with `· merged by @<login>` read from `gh pr view <pr> --json mergedBy`; the remote branch
       is gone, or named as left, never deleted here; the local default branch brought up to date with
       `git pull --ff-only` where it is checked out and clean, or the line says it was not.
-    - **Spec rite**: once the pull request is merged, archive the change on its own branch, `backlog/<n>-archive`,
+    - **Spec rite**: once the pull request is merged and every other task of the change is ticked (one still open →
+      report the archive as pending, naming the task), archive the change on its own branch, `backlog/<n>-archive`,
       cut from the default branch just fetched, and its own pull request carrying `Relates to #<n>`
       (`references/spec-rite.md`). Show its file list, then merge it under the same yes and the same readings,
       or report it pending, with the reason. Path filters that skip it are no reason to merge it with no

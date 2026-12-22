@@ -14,7 +14,7 @@ description: >-
   naming (each stack's skill), or for i18n and user-facing translation.
 metadata:
   author: solvelab
-  version: 1.8.2
+  version: 1.8.3
   category: process
 license: MIT
 compatibility: >-
@@ -107,6 +107,9 @@ regulator or the provider's API that fixes the term, it is not one.
 # locale-ok: SEFAZ fiscal document, no faithful English translation
 nota_fiscal_number: str
 ```
+
+During a run of `execute-backlog` the second line is not enough by itself: a term the Glossary does not list
+always stops the run and asks, and the waiver is written after the answer. Outside that run the inline reason is enough.
 
 An unlisted foreign noun is a defect, not a domain term. Without this gate, "it is a domain term" is
 an unlimited escape hatch and the rule means nothing. Requiring a reason also puts every exception
@@ -276,17 +279,25 @@ repository needs.
 A review-time check catches the name after it is written, spread across a diff, when renaming costs
 the most. The hook [`locale-rite.py`, in the catalog repository under
 `claude/global/hooks/`](https://github.com/solvelab/ai-skills/blob/master/claude/global/hooks/locale-rite.py),
-closes that distance: it runs on the harness event
-that follows a file write, feeds the written path and the written content to the same check, and
-returns the findings to the assistant before the next turn. Silent when the write is clean, never
-blocking — the rite informs, and the author decides.
+closes that distance: it runs on the two harness events around a file write and feeds the path and the
+content to the same check.
+
+- **Before the write (`PreToolUse`) it denies** one that carries a gating finding: a Portuguese identifier
+  in the added content, a Portuguese segment in a path the write creates, or, where `.code-locale` declares the
+  prose, a comment or docstring clearly in the other language. The file is not written, and the reason lists the
+  findings and the exits. A denied write is the rule working, not a fault of the tool: rename, or take one of the
+  exits. During a run of `execute-backlog`, a domain term outside the Glossary asks first.
+- **After the write (`PostToolUse`) it informs**: words the check is not sure about, and the name of a file
+  that already existed. The write stands.
+
+Silent when the write is clean. `LOCALE_RITE_MODE=inform` turns the denial off for the session.
 
 This exists because doctrine in context was measured to be insufficient: with this skill installed
 and the rule loaded, Portuguese identifiers and file names still reached code in new sessions. The
 same argument the repository already applies to its other rites applies here — enforcement must not
 depend on the assistant noticing a rule it already has.
 
-The findings travel in the field the harness reads for that event, not on plain standard output;
+The findings travel in the field the harness reads for each event, not on plain standard output;
 the hook's own docstring records the probe that established which one. Wiring: the README's hooks
 section.
 
@@ -309,7 +320,7 @@ Each layer catches a different moment, and each has a hole the next one covers:
 
 | Layer | Runs | Catches | Misses |
 |---|---|---|---|
-| Session hook (`locale-rite.py`, the catalog's global rules) | on the assistant's `Write`/`Edit`, in a Claude Code session with the hook wired | the name at the moment it is written, before it spreads across a diff; the comment too, where `.code-locale` declares the prose | every other tool (Codex, Cursor, Copilot), a human typing in an editor, a machine without the wiring; informs, never blocks |
+| Session hook (`locale-rite.py`, the catalog's global rules) | on the assistant's `Write`/`Edit`, in a Claude Code session with the hook wired | the name at the moment it is written, before it spreads across a diff; the comment too, where `.code-locale` declares the prose | every other tool (Codex, Cursor, Copilot), a human typing in an editor, a machine without the wiring; a file written through Bash; a word it is not sure about, which it reports after the write and does not deny |
 | Pre-commit hook | on `git commit`, on the author's machine | the staged diff of any author and any tool, before it leaves the machine — prose too, where `.code-locale` exists | `git commit --no-verify`, rebases and merges, a clone that never installed it; only added lines in tokenized file types; prose in download mode |
 | CI step | on every pull request | the pull request's added lines regardless of how they were produced or bypassed — prose too, with the extra step and the declaration | direct pushes to the default branch (branch protection's job); existing content; the advisory tier unless the word lists are shipped |
 

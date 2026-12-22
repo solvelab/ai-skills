@@ -13,7 +13,7 @@ description: >-
   Do NOT use for vanilla OpenSpec on non-DriveZone projects — that is the openspec skill.
 metadata:
   author: solvelab
-  version: 2.1.5
+  version: 2.1.6
   category: process
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
@@ -101,8 +101,11 @@ it left out; it never removes the group.
 scaffolded, the English alias is *Validation & Closure*)
 
 - FiveM: `openspec validate <id> --strict` green, **documented in-game smoke**, resource README +
-  `KEYBINDS.md` updated, `openspec archive <id> --yes`.
-- Backend: `openspec validate <id> --strict` green, **pytest green**, `openspec archive <id> --yes`.
+  `KEYBINDS.md` updated.
+- Backend: `openspec validate <id> --strict` green, **pytest green**.
+- Both: `openspec archive <id> --yes` is the last task and runs **after the merge**, with every other task done, on its own branch and pull
+  request; in the implementation pull request it stays open. → **[execute-backlog]**, *Archive after the merge*
+  (`skills/execute-backlog/references/spec-rite.md`).
 
 ### Execution rules (imperative summary)
 
@@ -160,7 +163,7 @@ pure modules + the hunt. The *how* lives in **[bug-hunter]** and **[api-resilien
 
 **Why `Validation & Closure` is mandatory and final.**
 It closes the loop: `validate --strict` green + proof (pytest green / documented in-game smoke) +
-docs updated + `archive`. Without this group, "done" is an opinion; with it, "done" is verifiable.
+docs updated, and `archive` once the pull request is merged. Without this group, "done" is an opinion; with it, "done" is verifiable.
 
 **Why "it's just mock/static data" is never an exemption.**
 Incident (2026-07, `dzlivecity-frontend`): a commit added 6 production-facing UI cards straight to a

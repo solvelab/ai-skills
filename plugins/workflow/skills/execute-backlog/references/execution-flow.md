@@ -12,7 +12,8 @@ Executable item needs, at minimum:
 Soft signals worth flagging (not blockers): missing test strategy, missing technical requirements,
 stale file references (drift), and a code-producing item with no Glossary — derive the rows during
 re-analysis rather than blocking (`code-locale`). Present gaps as a short list with a
-recommendation: proceed / refine via `/backlog` / abort.
+recommendation: proceed / refine with `/backlog refine <issue-url>` / abort. Open blockers and another login as
+assignee go in the same message, each as a question of its own (step 3 in SKILL.md).
 
 ## Plan format (presented for approval)
 

@@ -283,8 +283,10 @@ artifacts:
       - Last group: `## N. Validation & Closure (MANDATORY)` — `openspec
       validate <id> --strict` green, catalog discovery intact (`npx skills add
       <repo> --list` finds every skill at the expected count), README/docs
-      updated when catalog composition or usage changes, then `openspec archive
-      <id> --yes`.
+      updated when catalog composition or usage changes, and, as the last task,
+      `openspec archive <id> --yes` once every other task is done and the pull
+      request is merged, on its own branch and pull request. That task stays open in the implementation pull
+      request.
     requires:
       - specs
       - design
