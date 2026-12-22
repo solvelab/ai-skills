@@ -1333,7 +1333,9 @@ a user's git configuration cannot empty it or alter its paths, and neither SHALL
 could not measure — a diff command that fails, or a detector that exits without completing its scan,
 fails the commit or the step. A line the change adds inside a comment or docstring SHALL be read as prose
 even when the block opens above the part of the file the diff shows. The file read to
-decide it SHALL be the one the change describes, whatever folder of the repository the detector runs in. Each SHALL declare, in its own header, what it does not cover, and
+decide it SHALL be the one the change describes, whatever folder of the repository the detector runs in. A line the
+change adds SHALL be measured and reported at its number in the new version of the file, by the identifier and the prose
+detectors, whether or not the old or the new version ended with a line break. Each SHALL declare, in its own header, what it does not cover, and
 SHALL name the exits the doctrine already defines — the inline waiver, the allowlist file, and the
 deliberate bypass — so that a refused commit or a failed pull request tells its author what to do
 next. The skill SHALL state which layer catches what: a session hook measures
@@ -1476,6 +1478,16 @@ Portuguese.
 - **THEN** it reports nothing for that line, as it does from the root
 - **AND** a Portuguese identifier added in the same change is reported at the same line from both folders
 - **AND** a change produced with paths relative to the subfolder is judged by the subfolder's own file
+
+#### Scenario: A missing final line break does not move the lines
+
+- **WHEN** the old version of a file has no line break at its end, and a change adds lines after its last line
+- **THEN** both detectors report each finding at the line it has in the new version, as they do when the old version ended
+  with a line break
+- **AND** the identifier detector does not report a Portuguese sentence added inside a docstring, and reports a Portuguese
+  identifier added below it
+- **AND** a missing line break at the end of the new version changes no finding
+- **AND** a line of the file whose text is the same as the note git writes for this case is still counted
 
 ### Requirement: A shipped enforcement script declares what escapes it
 
