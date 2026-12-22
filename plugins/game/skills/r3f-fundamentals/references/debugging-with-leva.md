@@ -166,15 +166,17 @@ import { useControls, monitor } from 'leva'
 import { useFrame } from '@react-three/fiber'
 
 function PerformanceMonitor() {
-  const [fps, setFps] = useState(0)
+  // A ref, not state: useControls builds its schema once, so a getter would keep the first value
+  const fps = useRef(0)
 
   useControls({
-    FPS: monitor(() => fps, { graph: true, interval: 100 }),
+    FPS: monitor(fps, { graph: true, interval: 100 }),
   })
 
-  useFrame((state) => {
-    // Update FPS display
-    setFps(Math.round(1 / state.clock.getDelta()))
+  useFrame((_, delta) => {
+    // delta is the frame time R3F already read from the clock
+    // The first delta can be 0, and an Infinity would stay as the graph's maximum
+    if (delta > 0) fps.current = Math.round(1 / delta)
   })
 
   return null

@@ -173,7 +173,7 @@ function MorphingFace() {
   const meshRef = useRef<THREE.Mesh>(null!)
 
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
+    const t = clock.elapsedTime // getElapsedTime() here would cut the next frame's delta
 
     // Access morph target influences
     if (meshRef.current?.morphTargetInfluences) {

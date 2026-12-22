@@ -45,8 +45,10 @@ function CustomShaderMesh() {
     })
   }, [])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, size, viewport }) => {
     shaderMaterial.uniforms.time.value = clock.elapsedTime
+    // gl_FragCoord counts buffer pixels: CSS size times the pixel ratio
+    shaderMaterial.uniforms.resolution.value.set(size.width * viewport.dpr, size.height * viewport.dpr)
   })
 
   return (
@@ -116,12 +118,13 @@ function AnimatedShader() {
     time: number; resolution: THREE.Vector2; color: THREE.Color
   }>(null!)
 
-  useFrame(({ clock, mouse, viewport }) => {
+  useFrame(({ clock, size, viewport }) => {
     // Direct value update
     materialRef.current.time = clock.elapsedTime
 
     // Vector update
-    materialRef.current.resolution.set(viewport.width, viewport.height)
+    // In pixels, for gl_FragCoord (viewport.width/height are world units)
+    materialRef.current.resolution.set(size.width * viewport.dpr, size.height * viewport.dpr)
 
     // Color update
     materialRef.current.color.setHSL((clock.elapsedTime * 0.1) % 1, 1, 0.5)

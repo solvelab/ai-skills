@@ -54,18 +54,18 @@ Complete procedural walk animation for low-poly humanoid characters using sine w
 | Parameter | Value | Source |
 |-----------|-------|--------|
 | Walk cycle duration | 1.0–1.3s (2 steps) | Biomechanics standard |
-| Steps per minute | 50–75 (natural walk) | mocaponline.com |
+| Steps per minute | 92–120 (natural walk) | Derived from the cycle duration above |
 | Leg swing arc | 30–45° per direction | Animation reference |
 | Arm swing arc | 25–35° (slightly less than legs) | Counter-motion principle |
 | Body bob frequency | 2× leg frequency (bounce per step) | littlepolygon.com |
-| Hip sway frequency | 0.5× leg frequency | littlepolygon.com |
+| Hip sway frequency | 1× leg frequency (one sway per walk cycle) | [littlepolygon.com sample code](https://gist.github.com/maxattack/3d69ba29e2f4461d4c1974ea64b444b0) |
 | Torso counter-rotation | Opposes hip sway for balance | slynyrd.com |
 
 ### Key Principles
 
 1. **Phase-locked to movement**: Walk phase advances with `delta`, not `clock.getElapsedTime()`. This prevents animation when stationary.
 2. **Body bob**: Vertical bounce at 2× leg frequency — body rises at mid-step, falls at heel contact.
-3. **Hip sway**: Lateral roll at half the leg frequency — left-right-left cadence.
+3. **Hip sway**: Lateral roll at the leg frequency — one sway per walk cycle (two steps), in phase with the leg swing.
 4. **Torso counter-rotation**: Z-rotation opposes hip sway to maintain visual balance.
 5. **Torso twist**: Y-rotation follows arm swing direction for natural spine movement.
 6. **Arms oppose legs**: Right arm forward when left leg forward (counter-motion).
@@ -86,7 +86,7 @@ const ARM_AMPLITUDE = 0.45;      // ~26° swing, slightly less than legs
 const BODY_BOB_HEIGHT = 0.03;    // vertical bounce amplitude
 const BODY_BOB_FREQ = 2;         // 2x leg frequency (bounce per step)
 const HIP_SWAY_AMPLITUDE = 0.025; // subtle lateral sway
-const HIP_SWAY_FREQ = 0.5;      // half leg frequency
+const HIP_SWAY_FREQ = 1;        // one sway per walk cycle
 const TORSO_COUNTER_ROT = 0.08;  // torso Z opposes hip sway
 const TORSO_TWIST = 0.06;        // torso Y-rotation with arm swing
 const HEAD_BOB = 0.008;          // very subtle head vertical motion
@@ -118,7 +118,7 @@ export function WalkingCharacter() {
 
   useFrame(({ clock }, delta) => {
     if (!groupRef.current || !bodyRef.current) return;
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime; // getElapsedTime() here would cut the next frame's delta
 
     // --- Detect movement ---
     const currentPos = groupRef.current.position;
@@ -143,36 +143,37 @@ export function WalkingCharacter() {
     while (diff < -Math.PI) diff += Math.PI * 2;
     bodyRef.current.rotation.y += diff * 0.15;
 
-    // --- Body bob (2x frequency) ---
+    // --- Body bob (2x frequency): cos is highest at mid-step, lowest at heel contact ---
     bodyRef.current.position.y =
-      Math.sin(phase * BODY_BOB_FREQ * Math.PI * 2) * BODY_BOB_HEIGHT * wb;
+      Math.cos(phase * BODY_BOB_FREQ) * BODY_BOB_HEIGHT * wb;
 
-    // --- Hip sway (0.5x frequency) ---
+    // --- Hip sway (lateral roll, same frequency as the legs) ---
     const hipSway =
-      Math.sin(phase * HIP_SWAY_FREQ * Math.PI * 2) * HIP_SWAY_AMPLITUDE * wb;
+      Math.sin(phase * HIP_SWAY_FREQ) * HIP_SWAY_AMPLITUDE * wb;
+    bodyRef.current.rotation.z = hipSway;
 
     // --- Torso counter-rotation + twist ---
     if (torsoRef.current) {
       torsoRef.current.rotation.z =
         -hipSway * (TORSO_COUNTER_ROT / HIP_SWAY_AMPLITUDE) * wb;
       torsoRef.current.rotation.y =
-        Math.sin(phase * Math.PI * 2) * TORSO_TWIST * wb;
+        Math.sin(phase) * TORSO_TWIST * wb;
     }
 
     // --- Legs (opposite phase) ---
-    const legSwing = Math.sin(phase * Math.PI * 2) * LEG_AMPLITUDE * wb;
+    const legSwing = Math.sin(phase) * LEG_AMPLITUDE * wb;
     if (leftLegRef.current) leftLegRef.current.rotation.x = legSwing;
     if (rightLegRef.current) rightLegRef.current.rotation.x = -legSwing;
 
     // --- Arms (opposite to legs) ---
-    const armSwing = Math.sin(phase * Math.PI * 2) * ARM_AMPLITUDE * wb;
+    const armSwing = Math.sin(phase) * ARM_AMPLITUDE * wb;
     if (leftArmRef.current) leftArmRef.current.rotation.x = -armSwing;
     if (rightArmRef.current) rightArmRef.current.rotation.x = armSwing;
 
     // --- Head bob ---
     if (headRef.current) {
       headRef.current.position.y =
-        1.2 + Math.sin(phase * BODY_BOB_FREQ * Math.PI * 2) * HEAD_BOB * wb;
+        1.2 + Math.cos(phase * BODY_BOB_FREQ) * HEAD_BOB * wb;
     }
 
     // --- Idle (breathing sway) ---
@@ -221,7 +222,7 @@ export function WalkingCharacter() {
 
 ```
 group (position lerp)
-  └── body (rotation Y = facing direction, position Y = body bob)
+  └── body (rotation Y = facing direction, rotation Z = hip sway, position Y = body bob)
       ├── leftLeg (rotation X = walk swing)
       │   ├── leg cylinder
       │   └── foot box

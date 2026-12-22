@@ -74,7 +74,7 @@ R3F provides built-in pointer events on mesh elements.
 ```tsx
 function InteractiveMesh() {
   const handleClick = (event) => {
-    // Stop propagation to parent objects
+    // Stop delivery to parent objects and to objects behind
     event.stopPropagation()
 
     // Event properties

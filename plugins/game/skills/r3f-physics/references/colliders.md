@@ -118,10 +118,10 @@ function ForcefulBox() {
       // One-time impulse (instantaneous)
       rigidBody.current.applyImpulse({ x: 0, y: 10, z: 0 }, true)
 
-      // Continuous force (apply each frame)
+      // Continuous force: add it once, it persists until resetForces()
       rigidBody.current.addForce({ x: 0, y: 10, z: 0 }, true)
 
-      // Torque (rotation)
+      // Torque (rotation): addTorque persists too, until resetTorques()
       rigidBody.current.applyTorqueImpulse({ x: 0, y: 5, z: 0 }, true)
       rigidBody.current.addTorque({ x: 0, y: 5, z: 0 }, true)
     }
@@ -148,7 +148,9 @@ function ContinuousForce() {
 
   useFrame(() => {
     if (rigidBody.current) {
-      // Apply force every frame
+      // Added forces persist, so clear last frame's before adding this one.
+      // resetForces drops every force added to this body (torques stay).
+      rigidBody.current.resetForces(true)
       rigidBody.current.addForce({ x: 0, y: 20, z: 0 }, true)
     }
   })

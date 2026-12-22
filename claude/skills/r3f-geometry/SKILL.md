@@ -7,7 +7,7 @@ description: >-
   (that is `r3f-physics`).
 metadata:
   author: solvelab
-  version: 1.2.2
+  version: 1.2.3
   category: game
 license: MIT
 compatibility: Works in Claude Code, Claude.ai, and any environment with filesystem access.
