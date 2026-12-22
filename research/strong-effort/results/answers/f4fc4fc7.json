@@ -1,0 +1,193 @@
+{
+ "slice": "agents-gate",
+ "findings": [
+  {
+   "title": "A list or mapping as `model` or `color` stops the gate with a TypeError",
+   "line": 168,
+   "why": "`model not in MODELS` hashes the value. A YAML list or mapping is unhashable, so the set lookup raises TypeError instead of recording an A4 finding. `color` at line 171 has the same fault.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: [opus]\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Frontmatter that makes PyYAML raise something other than YAMLError stops the gate",
+   "line": 132,
+   "why": "Only yaml.YAMLError is caught. PyYAML's constructors let plain Python exceptions through: a value shaped like a date but impossible, such as 2024-02-30, raises ValueError from datetime.date. Deeply nested flow lists raise RecursionError through the same gap. This should be a finding, and the value is not an accepted model in any reading.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: 2024-02-30\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "A huge hexadecimal integer crashes while the finding message is built",
+   "line": 169,
+   "why": "PyYAML parses a long 0x literal into an int without a digit limit. Formatting that int in decimal in the A4 message exceeds Python's 4300-digit int-to-str limit and raises ValueError, outside any try block. An integer is not an accepted model, so the answer should be a finding.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: 0x",
+       "times": 1
+      },
+      {
+       "text": "f",
+       "times": 5000
+      },
+      {
+       "text": "\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "A YAML anchor is accepted although anchors are declared refused",
+   "line": 67,
+   "why": "The loader's docstring and error message say that anchors and aliases are both refused, but compose_node checks only for AliasEvent. An anchor that no alias uses goes through.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: &m opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A name ending in a newline satisfies the name rule",
+   "line": 49,
+   "why": "`$` with `match` also matches just before a final newline, so a name with a trailing newline passes NAME_RE although it does not end alphanumeric and holds a character outside the accepted set. With a file stem that ends in the same newline, the equality check passes too. `fullmatch` or `\\Z` is needed.",
+   "files": [
+    {
+     "path": "agents/a-name\n.md",
+     "content": [
+      {
+       "text": "---\nname: \"a-name\\n\"\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An empty heading followed by a paragraph counts as the \"When to invoke\" section",
+   "line": 53,
+   "why": "`\\s+` after the hashes also matches line breaks. A bare `##` line followed later by the plain paragraph `When to invoke` therefore matches, although no heading has that text.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n##\n\nWhen to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Seven or more hashes are accepted as a heading",
+   "line": 53,
+   "why": "`#{2,}` has no upper bound. Markdown headings stop at six hashes, so a line with seven is an ordinary paragraph and the body has no \"When to invoke\" section.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n####### When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A \"When to invoke\" line inside a code fence counts as the section",
+   "line": 186,
+   "why": "The regex is searched over the raw body without excluding fenced code. A body whose only occurrence is sample text in a code block has no such section, yet A6 accepts it.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n```\n## When to invoke\n```\n\nReviews the change and reports what it finds.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A valid heading with closing hashes is rejected",
+   "line": 53,
+   "why": "`## When to invoke ##` is a standard ATX heading whose text is exactly \"When to invoke\". The regex allows only whitespace after the text, so the gate reports a missing section. The script's own comment says it must not reject a heading that Markdown renderers accept.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke ##\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An orphan agent in a subdirectory of a generated tree is not seen",
+   "line": 214,
+   "why": "A7 promises no orphan agent in a generated tree, but the glob `*/agents/*.md` looks only at the top level of each published agents directory. An agent published one level deeper without a canonical source is never compared or reported.",
+   "files": [
+    {
+     "path": "plugins/core/agents/nested/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  }
+ ]
+}

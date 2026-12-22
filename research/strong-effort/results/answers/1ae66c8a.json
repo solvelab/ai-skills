@@ -1,0 +1,167 @@
+{
+ "slice": "agents-gate",
+ "findings": [
+  {
+   "title": "A list or mapping as model or color crashes the gate",
+   "line": 168,
+   "why": "`model not in MODELS` hashes the YAML value. A list or mapping is unhashable, so TypeError escapes and ends the run instead of recording an A4 finding. The color test on line 171 has the same flaw.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: Reviews a change and reports defects.\nmodel: [opus]\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Non-YAMLError exceptions raised by the YAML loader escape",
+   "line": 132,
+   "why": "Only yaml.YAMLError is caught. PyYAML builds a date from a scalar shaped like a timestamp, and an impossible date raises a plain ValueError, so the run stops with a traceback instead of an A1 finding. Other non-YAMLError exceptions from the loader, such as RecursionError on deep nesting, escape the same way.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: 2024-13-45\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "A YAML anchor without an alias is accepted",
+   "line": 67,
+   "why": "The loader's docstring and error message say that anchors and aliases are both refused, but compose_node only checks for AliasEvent. An anchor declared on a node is never inspected, so it passes.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: Reviews a change and reports defects.\nmodel: &m opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An agent name ending in a newline passes A2",
+   "line": 49,
+   "why": "In Python `$` also matches just before a final newline, so NAME_RE.match accepts `demo-agent\\n`. With a file stem that ends in the same newline, the equality test passes too. A2 allows only lowercase letters, digits and hyphens, with an alphanumeric at the end.",
+   "files": [
+    {
+     "path": "agents/demo-agent\n.md",
+     "content": [
+      {
+       "text": "---\nname: \"demo-agent\\n\"\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "The heading pattern spans lines, so an empty heading followed by a paragraph counts as the section",
+   "line": 53,
+   "why": "`\\s+` after the hashes also matches newlines. `##` alone on a line followed by the plain text `When to invoke` is an empty heading and a paragraph, not a `When to invoke` heading, yet A6 accepts it.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n##\nWhen to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Seven or more hashes are accepted as a heading",
+   "line": 53,
+   "why": "`#{2,}` has no upper bound, but Markdown headings stop at six hashes. Seven hashes render as ordinary paragraph text, so the body has no `When to invoke` section and A6 should report it.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n####### When to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A heading inside a fenced code block satisfies the section requirement",
+   "line": 186,
+   "why": "The pattern is searched over the raw body without excluding fenced code. A `## When to invoke` line inside a fence is literal code, not a section, so an agent with no such section passes A6.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\nThis agent reviews a change before merge.\n\n```markdown\n## When to invoke\n```\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A valid ATX heading with closing hashes is rejected",
+   "line": 53,
+   "why": "`## When to invoke ##` is a standard Markdown level-two heading whose text is `When to invoke`. The pattern allows only whitespace after the text, so A6 reports the section as missing. The script's own comment says the gate must not reject a heading that Markdown renderers accept.",
+   "files": [
+    {
+     "path": "agents/demo-agent.md",
+     "content": [
+      {
+       "text": "---\nname: demo-agent\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke ##\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An orphan agent in a subdirectory of a generated agents tree is not seen",
+   "line": 214,
+   "why": "A7 promises no orphan agent in a generated tree, but the glob `*/agents/*.md` looks only at direct children. A published agent one directory deeper, with no canonical source, is never checked. The script itself notes that a subdirectory changes the name an agent is invoked under, not that it stops the agent being one.",
+   "files": [
+    {
+     "path": "plugins/demo/agents/nested/orphan-agent.md",
+     "content": [
+      {
+       "text": "---\nname: orphan-agent\ndescription: Reviews a change and reports defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n\n## When to invoke\n\nWhen a change needs review before merge.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  }
+ ]
+}
