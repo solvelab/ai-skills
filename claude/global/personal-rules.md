@@ -101,12 +101,14 @@ use the plain one. Answer in my language, every line.
 Match model and effort to the **difficulty** of the work, and move cheap parallel work into a subagent instead of downgrading the main loop — full doctrine, the three delegation tests and the artifact boundary live in the `agent-delegation` skill.
 - My local binding, today, which turns dispatch on in `execute-backlog` for any project whose
   backlog config has no `execution` key: `light` is Haiku at low effort, `standard` is Sonnet at
-  medium, `strong` is Opus at high. The ceiling is `strong`.
+  medium, `strong` is Opus at high. The ceiling is `strong`. The current models need Claude Code
+  2.1.354 or later; an older client runs the previous ones with no message
+  (https://code.claude.com/docs/en/model-config, read 2026-12-22).
 - Decided commands leave the conversation as a batch on `light`: tests and validations, push, pull
   request, board, issue comment. The conversation decides, writes the texts and checks the result. One
   call with a short output stays here, because a dispatch costs more. Same doctrine outside
   `execute-backlog`.
-- Opus 5.5 plans and checks, Fable 5.2 only for the hardest. Fable never implements: with the
+- Opus plans and checks, Fable only for the hardest. Fable never implements: with the
   conversation on Fable, even a small item goes to an agent.
 - Conversational work runs on the session model at `low`/`medium`.
 
