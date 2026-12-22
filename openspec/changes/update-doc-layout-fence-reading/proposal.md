@@ -26,6 +26,6 @@ beside it had the same defect until #431.
 
 ## Impact
 
-Skill `documentation` (`references/check-doc-layout.py`, `references/check-doc-structure.py`, `SKILL.md`, version
-4.4.1), its generated copies, and one step in `.github/workflows/ci.yml`. No catalog composition change. A project that
+Skill `documentation` (`references/check-doc-layout.py`, `references/check-doc-structure.py`,
+`references/information-architecture.md`, `SKILL.md`, version 4.4.1), its generated copies, and one step in `.github/workflows/ci.yml`. No catalog composition change. A project that
 copied only `check-doc-layout.py` has to copy the other file when it updates.

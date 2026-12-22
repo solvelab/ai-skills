@@ -27,7 +27,7 @@
 - [x] 3.2 The layout checker copied alone, and beside an older, a broken and an exiting page checker, through the
       command line
 - [x] 3.3 CI step for the layout self-test
-- [x] 3.4 `SKILL.md`: the two files travel together; version 4.4.1
+- [x] 3.4 `SKILL.md`: the two files travel together; version 4.4.1. `information-architecture.md`: the exit code 2
 - [x] 3.5 `bash generate.sh`
 
 ## 4. Simulation & Field Proof (MANDATORY)
@@ -55,5 +55,5 @@
 
 - [x] V.1 `openspec validate update-doc-layout-fence-reading --strict` green
 - [x] V.2 `npx -y skills add . --list` -> `Found 41 skills`, 41 directories under `skills/`
-- [x] V.3 `SKILL.md` says the two files travel together. README and `docs/` describe none of what changed
+- [x] V.3 `SKILL.md` says the two files travel together, and `information-architecture.md` when the exit code is 2. README and `docs/` describe none of what changed
 - [ ] V.4 After the merge, `openspec archive update-doc-layout-fence-reading --yes` on its own branch and pull request

@@ -595,7 +595,8 @@ python3 skills/documentation/references/check-doc-layout.py --exclude 'vendor/*'
 
 Both scripts share one contract: exit code 1 when anything is reported, 0 when nothing is, 2 on a
 usage error. In the page checker an R6 report alone leaves the code at 0, and a page or folder that
-could not be read gives 2. `--list` prints the rules; `--rules R1,R2` (or `--rules L2,L4`) runs a subset;
+could not be read gives 2. The layout checker also gives 2, with no verdict, when `check-doc-structure.py` is
+missing from its folder or is from an older version. `--list` prints the rules; `--rules R1,R2` (or `--rules L2,L4`) runs a subset;
 `--selftest` injects one known defect per rule and asserts detection. The layout script adds `--map`,
 which prints the document map itself, and it never moves, renames or writes a file.
 
