@@ -12,8 +12,8 @@ vira achado, ou um identificador em português deixa de ser acusado.
 - O `check-identifier-locale.py` procura o arquivo primeiro na raiz do repositório, depois na pasta atual e nas pastas
   acima dela.
 - Um arquivo que não tem o que o diff mostra não encerra a busca: o detector passa para a próxima pasta.
-- A conferência passa a usar também as linhas de contexto do diff, não só as adicionadas. É isso que mantém correta a
-  leitura de um diff feito com `git diff --relative`.
+- Quando dois arquivos têm as linhas adicionadas nos mesmos números, decide o identificador da versão nova, que o git
+  escreve na linha `index` do diff. É isso que mantém correta a leitura de um diff feito com `git diff --relative`.
 - O KNOWN LIMIT 7 diz o caso que continua ambíguo.
 
 ## Capabilities

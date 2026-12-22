@@ -48,9 +48,10 @@ KNOWN LIMIT — what this check does NOT catch. A passing run is not proof of fu
        checkout) only the added lines are read, and the answer can be wrong both ways: prose added in
        the middle of a block is reported as code, and code added after a block that an unchanged line
        closes is taken as prose. The file is looked for at the repository root first, then in the
-       working directory and above it, and is trusted only when it holds every line the diff shows. A
-       diff made with both `--relative` and `-U0` carries no unchanged line to tell two files apart: when
-       the root holds the same added lines at the same numbers, the root's file is the one read.
+       working directory and above it. When two of them hold the added lines at the same numbers, the id
+       in the diff's `index` line decides, and without a match the first one is read. So the answer can be
+       another file's when that id matches none of them (edited after `git add`, a content filter, a diff
+       with no `index` line) and the first one that holds the lines is not the file changed.
        The stripped fragments are not lost: `split_prose()` hands them, with their kind, to the
        prose detector beside this file (`check-prose-locale.py`), which measures the other half of
        the rule where a repository declares its prose language.
@@ -104,6 +105,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import io
 import re
 import sys
@@ -689,38 +691,38 @@ def scan_markdown_fences(path: Path, allow: set, english: "set | None" = None) -
     return findings
 
 
-# What str.splitlines() breaks a line at and git does not: a form feed in a file would shift every number after it.
-INLINE_BREAKS = re.compile("[\v\f\x1c-\x1e\x85\u2028\u2029]")
-
-
-def new_version(path: str, shown: dict, root: Path) -> "str | None":
+def new_version(path: str, added: dict, root: Path, blob: str = "") -> "str | None":
     """The text of the file a diff describes, when the tree around `root` holds that same version.
 
     Diff paths are relative to the repository root, so the directory holding `.git` is tried first; a diff
     made with `--relative` is not, so `root` and each directory between the two follow (issue #433). Every
-    line the diff shows, added or unchanged, has to be in the file at its own number: another file with the
-    same relative path, a staged hunk whose file was edited again, or a diff read in another checkout is
-    not the version described, and the next directory is tried."""
-    # A byte outside UTF-8 reaches here as a surrogate when stdin is read with `surrogateescape` (the
-    # pre-commit hook); the file is read with `replace`, so both sides are written the same way.
-    shown = {n: INLINE_BREAKS.sub(" ", text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")).rstrip("\r")
-             for n, text in shown.items()}
+    added line has to be in the file at its own number: another file with the same relative path, a staged
+    hunk whose file was edited again, or a diff read in another checkout is not the version described. When
+    more than one file passes, `blob`, the id the diff's `index` line gives the new version, picks the exact
+    one; without a match the first stands. The unchanged lines are no condition: one of them edited after
+    `git add` would hide the right file."""
     bases = [root, *root.parents]
     top = next((n for n, base in enumerate(bases) if (base / ".git").exists()), None)
     if top is not None:
         bases = [bases[top], *bases[:top]]
+    first = None
     for base in bases:
         candidate = base / path
-        if not candidate.is_file() or candidate.is_symlink():
-            continue
         try:
-            body = INLINE_BREAKS.sub(" ", candidate.read_text(encoding="utf-8", errors="replace"))
+            if not candidate.is_file() or candidate.is_symlink():
+                continue
+            data = candidate.read_bytes()
         except OSError:
             continue
+        body = data.decode("utf-8", errors="replace")
         lines = body.splitlines()
-        if all(n <= len(lines) and lines[n - 1] == text for n, text in shown.items()):
-            return body
-    return None
+        if all(n <= len(lines) and lines[n - 1] == text.rstrip("\r") for n, text in added.items()):
+            # lean: SHA-1 ids only -> hash with SHA-256 too when a repository uses that object format
+            digest = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
+            if blob and digest.startswith(blob):
+                return body
+            first = body if first is None else first
+    return first
 
 
 def scan_diff(stream, allow: set, english: "set | None" = None,
@@ -744,13 +746,13 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
     root = Path.cwd() if root is None else Path(root).resolve()
     findings, path, lineno, lang = [], "<diff>", 0, None
     hunks: list = []                                 # the added (line number, text) pairs, per hunk
-    context: dict = {}                               # the unchanged lines the file's hunks show, by number
+    blob, next_blob = "", ""                         # the new version's id; an `index` line precedes its file
     adds_file = False                                # the previous `--- ` header said /dev/null
 
     def flush() -> None:
         added = {n: text for hunk in hunks for n, text in hunk}
         if added:
-            body = new_version(path, {**context, **added}, root)
+            body = new_version(path, added, root, blob)
             if body is not None:
                 findings.extend(scan_text(body, lang, path, allow, english=english, only=added))
             else:
@@ -761,10 +763,12 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
                         f.line = hunk[f.line - 1][0] if f.line <= len(hunk) else f.line
                         findings.append(f)
         hunks.clear()
-        context.clear()
 
     for raw in stream:
         line = raw.rstrip("\n")
+        if line.startswith("index "):
+            next_blob = line.split()[1].rpartition("..")[2] if ".." in line else ""
+            continue
         if line.startswith("--- "):
             # `--- /dev/null` is the diff's own statement that the file is being ADDED. The path
             # tier fires only there: a file that already exists would be reported on every diff
@@ -773,6 +777,7 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
             continue
         if line.startswith("+++ "):
             flush()
+            blob, next_blob = next_blob, ""
             candidate = line[4:].strip()
             if candidate.startswith("b/"):
                 candidate = candidate[2:]
@@ -806,8 +811,6 @@ def scan_diff(stream, allow: set, english: "set | None" = None,
                 skipped.append(path)
             lineno += 1
         elif not line.startswith("-"):
-            if line.startswith(" "):
-                context[lineno] = line[1:]
             lineno += 1
     flush()
     return findings
@@ -1005,12 +1008,12 @@ def selftest_open_blocks() -> list:
         (root / f"x.{ext}").write_text("\n".join(["another version", *lines]) + "\n", encoding="utf-8")
         claim("another version of the file is not trusted: the added lines are read by themselves",
               [f.line for f in scan_diff(io.StringIO(diff), set(), root=root)][:1] == [6])
-        for name, tail, shown in (("a byte outside UTF-8", b"cora\xe7\xe3o", "cora\udce7\udce3o"),
-                                  ("a form feed", b"\x0cfour", "\x0cfour")):
-            (root / "b.py").write_bytes('"""Module.\none\nA instalação fica.\n'.encode() + tail + b'\n"""\n')
-            claim(f"{name} on an unchanged line does not hide the file",
-                  not scan_diff(io.StringIO('--- a/b.py\n+++ b/b.py\n@@ -1,4 +1,5 @@\n """Module.\n one\n'
-                                            f'+A instalação fica.\n {shown}\n """\n'), set(), root=root))
+        (root / "e.py").write_text('"""Module.\none\nA instalação fica.\nedited later\n"""\nusuario_count = 1\n',
+                                   encoding="utf-8")
+        claim("an unchanged line edited after the diff does not hide the file",
+              [f.line for f in scan_diff(io.StringIO(
+                  '--- a/e.py\n+++ b/e.py\n@@ -1,4 +1,6 @@\n """Module.\n one\n+A instalação fica.\n two\n """\n'
+                  '+usuario_count = 1\n'), set(), root=root)] == [6])
         (root / "w.py").write_text("# locale-ok: name fixed by the payment provider\nusuario_count = 1\n")
         claim("a waiver already in the file covers the line added below it",
               not scan_diff(io.StringIO("--- a/w.py\n+++ b/w.py\n@@ -1 +1,2 @@\n # locale-ok: name fixed by the"
@@ -1018,14 +1021,13 @@ def selftest_open_blocks() -> list:
     return failed
 
 
-# (name, whether the paths are relative to the folder the check runs in, the file changed, the other file,
-#  whether the diff shows unchanged lines)
+# (name, whether the paths are relative to the subfolder, the file changed, the other file, the changed file's id)
 SELFTEST_TWIN_PATHS = [
-    ("the other file does not hold the change", False, "block", "other", True),
-    ("the other file holds the same added line, inside a block", False, "code", "twin", True),
-    ("the same, in a diff with no unchanged line", False, "code", "twin", False),
-    ("relative paths, the other file does not hold the change", True, "block", "other", True),
-    ("relative paths, the other file holds the same added line, inside a block", True, "code", "twin", True),
+    ("the other file does not hold the change", False, "block", "other", ""),
+    ("the other file holds the same added lines, inside a block", False, "code", "twin", ""),
+    ("relative paths, the other file does not hold the change", True, "block", "other", ""),
+    # The id is what `git hash-object` answers for the body, never computed here.
+    ("relative paths, the other file holds the same added lines", True, "code", "twin", "7f4c31b"),
 ]
 SELFTEST_TWIN_BODIES = {
     "block": ['"""Module.', "one", "A instalação fica desconhecida.", "two", '"""', "usuario_count = 1"],
@@ -1038,31 +1040,28 @@ SELFTEST_TWIN_BODIES = {
 def selftest_twin_paths() -> list:
     """--diff with two files of the same relative path, one at the root and one in a subfolder (issue #433)."""
     failed = []
-    for name, relative, changed, other, shows_context in SELFTEST_TWIN_PATHS:
+    for name, relative, changed, other, blob in SELFTEST_TWIN_PATHS:
         body = SELFTEST_TWIN_BODIES[changed]
-        # A first file in the same diff: its lines must not count as the second one's.
-        diff = "--- a/first.py\n+++ b/first.py\n@@ -9 +9,2 @@\n first = 1\n+second = 2\n--- a/x.py\n+++ b/x.py\n"
-        if shows_context:
-            diff += "@@ -1,4 +1,6 @@\n" + "".join(
-                f"{'+' if n in (3, 6) else ' '}{text}\n" for n, text in enumerate(body, 1))
-        else:
-            diff += f"@@ -2,0 +3 @@\n+{body[2]}\n@@ -4,0 +6 @@\n+{body[5]}\n"
         want = [6] if changed == "block" else [3, 6]
+        diff = (f"index 1111111..{blob} 100644\n" if blob else "") + "--- a/x.py\n+++ b/x.py\n@@ -1,4 +1,6 @@\n"
+        diff += "".join(f"{'+' if n in (3, 6) else ' '}{text}\n" for n, text in enumerate(body, 1))
+        # A second file in the same diff: its id must not be taken for the first one's.
+        diff += "index 2222222..3333333 100644\n--- a/last.py\n+++ b/last.py\n@@ -1 +1,2 @@\n first = 1\n+second = 2\n"
         with tempfile.TemporaryDirectory(prefix="identifier-locale-selftest-") as td:
             top = Path(td)
             below = top / "pkg"
-            below.mkdir()
+            (below / "deep").mkdir(parents=True)
             (top / ".git").mkdir()
             here, there = (below, top) if relative else (top, below)
-            (here / "x.py").write_text("\n".join(body) + "\n", encoding="utf-8")
+            (here / "x.py").write_bytes(("\n".join(body) + "\n").encode())
             (there / "x.py").write_text("\n".join(SELFTEST_TWIN_BODIES[other]) + "\n", encoding="utf-8")
-            for folder, root in (("root", top), ("subfolder", below)):
-                if relative and root is top:
-                    continue                         # these paths only mean something in the subfolder
+            # Paths relative to the subfolder mean nothing at the root.
+            for root in (below, below / "deep") if relative else (top, below, below / "deep"):
                 ok = [f.line for f in scan_diff(io.StringIO(diff), set(), root=root)] == want
-                print(f"  {'OK     ' if ok else 'FAILED '} diff-twin/{name}, from the {folder}")
+                where = root.relative_to(top).as_posix()
+                print(f"  {'OK     ' if ok else 'FAILED '} diff-twin/{name}, from {where}")
                 if not ok:
-                    failed.append(f"diff-twin/{name}, from the {folder}")
+                    failed.append(f"diff-twin/{name}, from {where}")
     return failed
 
 
@@ -1094,7 +1093,7 @@ def selftest() -> int:
         f"{len(SELFTEST_PATH_CLEAN) + 5} path cases stay silent, "
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if c[2])} en-unknown tiers fire, "
         f"{sum(1 for c in SELFTEST_EN_UNKNOWN if not c[2]) + 1} en-unknown cases stay silent, "
-        f"{len(SELFTEST_OPEN_BLOCKS) + 5} added lines judged by the block they sit in, "
+        f"{len(SELFTEST_OPEN_BLOCKS) + 4} added lines judged by the block they sit in, "
         f"{len(SELFTEST_TWIN_PATHS)} pairs of files with one relative path told apart"
     )
     return 0

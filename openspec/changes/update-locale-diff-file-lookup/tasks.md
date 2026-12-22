@@ -28,14 +28,14 @@
       git diff | check-identifier-locale.py --diff - --no-english           -> findings: 1 (usuario_count, linha 8)
       cd pkg && git diff | check-identifier-locale.py --diff - --no-english -> findings: 2 (instalação, usuario_count)
       ```
-      Contexto do diff com espaços ignorados, que a nova conferência usa: `git diff -w` mostrou `     b = 1`, o texto da
-      versão nova. Versões: `openspec --version` -> `1.6.0`; `python3 --version` -> `Python 3.14.5`.
+      A linha `index` traz o identificador do arquivo na árvore de trabalho: `git diff n.py` -> `index ea18fc8..2d2bd77 100644`.
+      Versões: `openspec --version` -> `1.6.0`; `python3 --version` -> `Python 3.14.5`.
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
 
-      Não medido: um repositório com filtro de conteúdo do git (`core.autocrlf`, `clean`/`smudge`). A função já ignorava o
-      `\r` do fim da linha, e isso não muda.
+      Não medido: um repositório com o formato SHA-256, e um filtro `clean`/`smudge` próprio. Medidos `core.autocrlf` e
+      `ident`: o identificador não bate, vale a ordem das pastas e o resultado é o de antes.
 
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
@@ -47,8 +47,8 @@
 ## 2. Detector de identificadores
 
 - [x] 2.1 `--selftest`: casos de dois arquivos com o mesmo caminho relativo, vistos falhar na versão atual
-- [x] 2.2 `new_version`: raiz primeiro, próxima pasta quando o arquivo não confere, contexto na conferência, com byte fora de
-      UTF-8 e quebra de página lidos do mesmo jeito nos dois lados
+- [x] 2.2 `new_version`: raiz primeiro, próxima pasta quando o arquivo não confere, identificador da linha `index`
+      quando dois arquivos conferem
 - [x] 2.3 KNOWN LIMIT 7, `metadata.version` de `code-locale` e cópias do `generate.sh`
 
 ## 3. Simulation & Field Proof (MANDATORY)
