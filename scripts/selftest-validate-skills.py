@@ -91,6 +91,12 @@ MUTATIONS = {
  "C10 frontmatter limits (nesting exhausts the parser)": ("skills/r3f-geometry/SKILL.md",
      lambda s: s.replace("license: MIT", "license: MIT\nprobe: " + "[" * 500 + "]" * 500, 1),
      ("C10 frontmatter limits", "nesting exhausts")),
+ # A value the parser recognises and cannot build raises a plain ValueError, which neither handler
+ # named (issue #432). Two checks parse this block, C10 and C13, and the run dies in the second when
+ # only the first is fixed, so this one case holds both.
+ "C10 frontmatter limits (value the parser cannot build)": ("skills/r3f-geometry/SKILL.md",
+     lambda s: re.sub(r"description: >-\n(?:  .*\n)+", "description: 2024-13-45\n", s, count=1),
+     ("C10 frontmatter limits", "ValueError: month must be in 1..12")),
  # A reference file nobody links. The path does not exist in the catalog, so the loop below starts
  # from an empty string — this is the one mutation that CREATES a file instead of editing one.
  "C11 orphan reference": ("skills/r3f-geometry/references/orphan-probe.md",

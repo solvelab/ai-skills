@@ -112,6 +112,86 @@ def sized(desc_len: int, body_len: int, name: str = "example-agent") -> str:
             "model: inherit\ncolor: blue\ntools: [\"Read\"]\n---\n" + stripped + "\n")
 
 
+def plant_text(root: Path, text: str, name: str = "example-agent") -> None:
+    (root / "agents" / f"{name}.md").write_text(text, encoding="utf-8")
+
+
+def plant_heading(root: Path, text: str) -> None:
+    """The good agent with its invocation heading replaced by `text`."""
+    plant_text(root, replace("## When to invoke", text))
+
+
+def dated(name: str = "example-agent") -> str:
+    """A whole description shaped like a date that does not exist, the input recorded in #418."""
+    return sized(200, 200, name=name).replace(f'description: "{"d" * 200}"',
+                                              "description: 2024-13-45", 1)
+
+
+# What A6 answers for each form of the invocation heading (issue #432), planted in place of the heading
+# of the good agent. Every answer here is the one commonmark 0.31.2 gives (2026-12-22), except "one
+# hash", which renders and is not a section of the level the format asks for. A fence case whose only
+# heading is inside the fence cannot tell where the fence ENDS, so each rule about the end has a heading
+# on the other side of it.
+REFUSED_HEADINGS = (
+    ("one hash", "# When to invoke"),
+    ("seven hashes", "####### When to invoke"),
+    ("four spaces of indentation", "    ## When to invoke"),
+    ("a tab of indentation", "\t## When to invoke"),
+    ("no space after the hashes", "##When to invoke"),
+    ("closing hashes glued to the text", "## When to invoke##"),
+    ("text after the closing hashes", "## When to invoke ## now"),
+    ("a fence that nothing closes", "```md\n## When to invoke"),
+    ("a fence closed by a longer run", "```md\n## When to invoke\n`````"),
+    ("a fence closed at another indentation", "```md\n ## When to invoke\n  ```"),
+    ("a fence opened with indentation", "   ```md\n## When to invoke\n   ```"),
+    ("a fence of tildes", "~~~md\n## When to invoke\n~~~"),
+    ("a shorter run does not close the fence", "````md\n```\n## When to invoke\n````"),
+    ("another character does not close the fence", "~~~md\n```\n## When to invoke\n~~~"),
+    ("a run indented by four spaces does not close the fence", "```md\n    ```\n## When to invoke\n```"),
+    ("a run followed by text does not close the fence", "```md\n``` x\n## When to invoke\n```"),
+    ("a backtick in the info string of a tilde fence", "~~~ a`b\n## When to invoke\n~~~"),
+    ("a fence opened on the line of a list marker", "- ```md\n  ## When to invoke\n  ```"),
+    ("a list fence closed at column 0, which opens another",
+     "- a\n\n  ```md\n  x\n```\n## When to invoke\n```"),
+    ("six spaces after a list marker, an indented block", "-      ## When to invoke"),
+    ("four spaces past the text of a list item", "- a\n\n      ## When to invoke"),
+    ("four spaces after a line of spaced dashes, which opens no list", "- - -\n    ## When to invoke"),
+    ("a list marker indented by four spaces, an indented block", "    - ## When to invoke"),
+)
+ACCEPTED_HEADINGS = (
+    ("six hashes", "###### When to invoke"),
+    ("one space of indentation", " ## When to invoke"),
+    ("three spaces of indentation", "   ## When to invoke"),
+    ("closing hashes", "## When to invoke ##"),
+    ("closing hashes of another length, and trailing spaces", "## When to invoke #####  "),
+    ("a tab before the closing hash", "## When to invoke\t#"),
+    ("after a closed fence", "```md\nx\n```\n\n## When to invoke"),
+    ("after a fence closed by a longer run", "```md\nx\n`````\n\n## When to invoke"),
+    ("after a fence closed with indentation", "```md\nx\n   ```\n\n## When to invoke"),
+    ("after a run indented by four spaces, which opens no fence", "    ```\n\n## When to invoke"),
+    ("after a run of two, which opens no fence", "``\n\n## When to invoke"),
+    ("after a backtick in the info string, which opens no fence",
+     "``` a`b\n\n## When to invoke\n\n```\nx\n```"),
+    ("after a tilde fence closed by a longer run", "~~~\nx\n~~~~~\n\n## When to invoke"),
+    ("after a run of two tildes, which opens no fence", "~~\n\n## When to invoke"),
+    ("after a fence whose closing run has trailing spaces", "```\nx\n```  \n\n## When to invoke"),
+    ("several spaces before the closing hashes", "## When to invoke   ##"),
+    ("a tab after the text", "## When to invoke\t"),
+    ("inside a list item", "10. a\n\n    ## When to invoke"),
+    ("on the line of a list marker", "- ## When to invoke"),
+    ("after a fence opened on the line of a list marker", "- ```bash\n  x\n  ```\n\n## When to invoke"),
+    ("after a fence opened on the line of a number", "1. ```bash\n   x\n   ```\n\n## When to invoke"),
+    ("after a list fence closed one column further", "1. a\n\n   ```\n   x\n    ```\n\n## When to invoke"),
+    ("after a list fence closed one column before", "1. a\n\n    ```\n    x\n   ```\n\n## When to invoke"),
+    ("after a list fence that only the end of the item closes", "- a\n  ```bash\n  x\n\n## When to invoke"),
+    ("in a nested item, after a closed fence", "- a\n  - b\n\n    ```\n    x\n    ```\n    ## When to invoke"),
+    ("after an item with three spaces past its marker", "-   ```\n    x\n  ## When to invoke"),
+    ("under two list markers on one line", "- -\n    ## When to invoke"),
+    ("after a line of spaced asterisks and a fence", "* * *\n\n  ```\nx\n  ```\n\n## When to invoke"),
+    ("after a fence in a nested item", "- a\n  - b\n\n    ```\n    x\n    ```\n\n## When to invoke"),
+)
+
+
 # (label, expected check id, how to plant it[, fragment the finding must carry])
 #
 # The fourth element is optional and is asserted IN ADDITION to the check id, never instead of it —
@@ -249,22 +329,52 @@ CASES: list[tuple] = [
     # cannot tell these paths apart, which is exactly why four offset mutants survived the #225
     # measurement with the suite green.
     #
-    # Delimiters present with nothing between them: from offset 4 the closing delimiter is NOT found,
-    # so the finding is "no YAML frontmatter"; from the mutated offset 3 it IS found, the frontmatter
-    # is empty, and the finding becomes "not a mapping". Measured 2026-09-07.
+    # Delimiters present with nothing between them: the closing delimiter needs the newline that ends
+    # the FIRST line, at index 3. From there the block is empty ("not a mapping"); from the mutated
+    # offset 4 it is missed and the finding becomes "no YAML frontmatter". Until issue #432 the gate
+    # searched from 4, and this case pinned the other message.
     ("frontmatter delimiters with nothing between them", "A1",
      lambda r: (r / "agents" / "example-agent.md").write_text(
          "---\n---\n\nA body with no frontmatter fields at all, long enough to clear the minimum.\n"
          "\n## When to invoke\n\n- Never. This file exists for the self-test.\n", encoding="utf-8"),
-     "no YAML frontmatter"),
+     "not a mapping"),
     # Frontmatter opening with an empty line puts the closing delimiter at index 4 exactly, so it is
-    # found from offset 4 ("not a mapping") and missed from the mutated offset 5 ("no YAML
-    # frontmatter"). The document above cannot stand in for this one: from both 4 and 5 it misses.
+    # found from offsets 3 and 4 ("not a mapping") and missed from 5 ("no YAML frontmatter").
     ("frontmatter that opens with an empty line", "A1",
      lambda r: (r / "agents" / "example-agent.md").write_text(
          "---\n\n---\n\n## When to invoke\n\n- Never. This file exists for the self-test, and "
          "carries enough body to clear the minimum.\n", encoding="utf-8"),
      "not a mapping"),
+    # ── issue #432: the wrong answers found while measuring #418 ─────────────────────────────
+    # The parser raises more than YAMLError while it builds a value, and more than ValueError too: one
+    # case per exception type, because a handler that names only the first would crash on the others.
+    ("a value shaped like an impossible date", "A1", lambda r: plant_text(r, dated()), "ValueError: month"),
+    ("a value tagged as a boolean it is not", "A1",
+     lambda r: plant_text(r, replace("color: blue", "color: !!bool x")), "KeyError"),
+    ("a value tagged as a timestamp it is not", "A1",
+     lambda r: plant_text(r, replace("color: blue", "color: !!timestamp x")), "AttributeError"),
+    ("a value tagged as an integer and empty", "A1",
+     lambda r: plant_text(r, replace("color: blue", "color: !!int ''")), "IndexError"),
+    ("an anchor with no alias, on a scalar", "A1",
+     lambda r: plant_text(r, replace("model: inherit", "model: &m inherit")), "`m`"),
+    ("an anchor with no alias, on a sequence", "A1",
+     lambda r: plant_text(r, replace('tools: ["Read", "Grep"]', 'tools: &t ["Read"]')), "`t`"),
+    ("an anchor with no alias, on a key", "A1",
+     lambda r: plant_text(r, replace("model: inherit", "&k model: inherit")), "`k`"),
+    ("an anchor with no alias, on the whole mapping", "A1",
+     lambda r: plant_text(r, replace("---\n", "---\n&r\n")), "`r`"),
+    # The parser builds this one, and Python refuses to print it (more than 4300 decimal digits), so the
+    # run used to end inside the message about the name.
+    ("a name that is an integer too long to print", "A2",
+     lambda r: plant_text(r, replace("name: example-agent", "name: 0x" + "F" * 5000)), "is a int"),
+    ("an alias to an anchor that does not exist", "A1",
+     lambda r: plant_text(r, replace("model: inherit", "model: *gone")), "`gone`"),
+    # The real end is on line 2, so the fields below it are body. The next `---` used to be taken as
+    # the end, and the agent passed with a frontmatter that is empty.
+    ("an empty frontmatter with the fields in the body", "A1",
+     lambda r: plant_text(r, "---\n" + GOOD.format(name="example-agent")), "not a mapping"),
+    *((f"not the required heading: {label}", "A6", lambda r, text=text: plant_heading(r, text),
+       "no `## When to invoke` section") for label, text in REFUSED_HEADINGS),
 ]
 
 
@@ -313,6 +423,12 @@ def main() -> int:
         (root / "agents" / "example-agent.md").write_text(
             replace("## When to invoke", "##\tWhen to invoke"), encoding="utf-8")
         failures += not accepts(root, "A6  a tab after the heading hashes")
+
+        for label, text in ACCEPTED_HEADINGS:
+            shutil.rmtree(root)
+            build(root)
+            plant_heading(root, text)
+            failures += not accepts(root, f"A6  {label}")
 
         # The canonical directory is gone and a generated copy is still published: the state A7 owns,
         # and the one the early return used to hide by never running the check (issue #205, attack 2).
@@ -382,7 +498,28 @@ def main() -> int:
         else:
             print("  OK     a defective agent does not hide the one after it")
 
-    total = len(CASES) + 4 + 5 + 1
+        # The same property for the inputs of issue #432, with the bad file in the MIDDLE: the finding
+        # belongs to that file, both neighbours are judged, and the good one stays silent.
+        middles = (
+            ("a value the parser cannot build", dated("bb-bad")),
+            ("a name too long to print", sized(200, 200, name="0x" + "F" * 5000)),
+        )
+        for label, text in middles:
+            shutil.rmtree(root)
+            build(root)
+            plant_text(root, "no frontmatter at all\n", name="aa-broken")
+            plant_text(root, text, name="bb-bad")
+            plant_text(root, "no frontmatter at all\n", name="zz-broken")
+            code, out = run(root)
+            reported = re.findall(r"^(\S+)\n   \[A", out, re.M)
+            if (code == 1 and "agents checked: 4   findings: 3" in out
+                    and reported == ["aa-broken", "bb-bad", "zz-broken"]):
+                print(f"  OK     {label} is one finding, and its neighbours are judged")
+            else:
+                print(f"  MISSED {label}, among several: reported {reported}\n{out}")
+                failures += 1
+
+    total = len(CASES) + len(ACCEPTED_HEADINGS) + 4 + 5 + 1 + len(middles)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
