@@ -13,10 +13,9 @@ Findings D1-D11 and M4 of `research/opus-5-6-audit`, checked against `origin/mas
 - README exemption (maintainer decision).
   It departs from the Standard README specification, which R1 cites; the reference says so.
 - Owner rule removed with no replacement (maintainer decision). "Owner" of a kind of fact is a different rule and stays.
-- R4 field names: `Type · Default · Range · Reload` beside `Tipo · Padrão · Faixa · Recarrega`. A facts line uses
-  one set; a line with bold names of both sets is a finding. That is new for a line that passed on its Portuguese
-  names while carrying a bold English one. Every entry that failed before for order or a missing line still fails,
-  except English-only names, which are now accepted.
+- R4 field names: `Type · Default · Range · Reload` beside `Tipo · Padrão · Faixa · Recarrega`. A line with any
+  Portuguese name is judged on the Portuguese set alone, exactly as before; the English set is read only when there
+  is none. So the only lines with a new result are the English-only ones. Mixing the two is not reported by itself.
 - The exemption covers `README.md` and mirrors named by a two-letter language (`README.pt-BR.md`), not
   `README.api.md`. R8 keeps its own, wider pattern.
 - Height check: same posture within 2% of each other; a seated or crouched group at or above 98% of the standing

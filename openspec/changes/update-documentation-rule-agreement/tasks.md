@@ -23,9 +23,9 @@
       README grown from the template -> before `[R1] 120 lines and no index`, after `findings: 0`. Entry point of the
       status line example, `bash -c` of the published empty-case command with a temporary `HOME` -> the two lines
       shown. The published `height_ok` on two drawn figures (standing 184 px, seated 182 px) -> `pass=False`
-- [x] S.2 Checker corpus, old script against new, 31 cases: 10/10 intended changes changed, 21/21 others kept
+- [x] S.2 Checker corpus, old script against new, 31 cases: 5/5 intended changes changed, 26/26 others kept
       exit code and rule. Height check 4/4 (two fail, one passes, the old 2% rule passes the tall seated figure).
-      `--selftest` 16/16 defects, 6/6 silent
+      `--selftest` 16/16 defects, 7/7 silent
 - [x] S.3 A review found that `README.api.md` had become exempt, that the single-posture sentence excused the
       seated sheet, and three stale sentences; all corrected. Known escape: a first body line starting with a bold
       `Default` or `Type` counts as a facts line, as `Padrão` does

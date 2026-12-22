@@ -71,7 +71,7 @@ GFM_ALERTS = ("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
 INDEX_HEADINGS = ("index", "indice", "sumario", "summary", "contents", "table of contents")
 
 #: The field order every option entry repeats, once per language a facts line may be written in.
-#: One line uses one set. Consistency is what makes reference usable.
+#: Portuguese comes first: see `check_anatomy`. Consistency is what makes reference usable.
 ANATOMY_FIELD_SETS = (
     ("Tipo", "Padrão", "Faixa", "Recarrega"),  # locale-ok: Portuguese field names the checker reads
     ("Type", "Default", "Range", "Reload"),
@@ -358,12 +358,14 @@ def check_anatomy(path: str, lines: list[str]) -> list[Finding]:
             out.append(Finding(path, line_no, "R4", "option entry with no body"))
             continue
         facts = body[0]
-        used = [
-            present
-            for present in ([f for f in names if "**%s**" % f in facts] for names in ANATOMY_FIELD_SETS)
-            if present
-        ]
-        if not used:
+        # The Portuguese set first: a line carrying any of it is judged on it alone. The English set
+        # is read only for a line with none, so no line that passed before #417 fails now.
+        present: list[str] = []
+        for names in ANATOMY_FIELD_SETS:
+            present = [f for f in names if "**%s**" % f in facts]
+            if present:
+                break
+        if not present:
             expected = " or ".join(
                 " · ".join("**%s**" % f for f in names) for names in ANATOMY_FIELD_SETS
             )
@@ -376,17 +378,6 @@ def check_anatomy(path: str, lines: list[str]) -> list[Finding]:
                 )
             )
             continue
-        if len(used) > 1:
-            out.append(
-                Finding(
-                    path,
-                    line_no,
-                    "R4",
-                    "facts line mixes two languages: %s" % " · ".join(sum(used, [])),
-                )
-            )
-            continue
-        present = used[0]
         positions = [facts.index("**%s**" % f) for f in present]
         if positions != sorted(positions):
             out.append(
@@ -544,7 +535,7 @@ SELFTEST_CASES = {
     "R4": "# T\n\n#### `SOME_VAR`\n\nno facts line here\n",
     "R4-en-order": "# T\n\n#### `SOME_VAR`\n\n**Default** `1` · **Type** port\n",
     "R4-pt-order": "# T\n\n#### `SOME_VAR`\n\n**Padrão** `1` · **Tipo** port\n",
-    "R4-mixed": "# T\n\n#### `SOME_VAR`\n\n**Tipo** port · **Default** `1`\n",
+    "R4-mixed-swapped": "# T\n\n#### `SOME_VAR`\n\n**Padrão** `1` · **Tipo** port · **Range** `1`-`2`\n",
     "R6": "# T\n\n## Parent\n\n"
     + "".join("### Child %d\n\n%s\n" % (i, "x\n" * 25) for i in range(4)),
     "R7": "# T\n\n> [!DANGER]\n> not a GitHub type\n",
@@ -569,6 +560,8 @@ SELFTEST_SILENT = {
     # A long README owes no index, and neither does its mirror (#417).
     "R1-readme": ("README.md", "# T\n\n## A\n\n" + "x\n" * 120),
     "R1-readme-mirror": ("README.pt-BR.md", "# T\n\n## A\n\n" + "x\n" * 120),
+    # A mixed line is judged on its Portuguese fields, which are in order here (#417).
+    "R4-mixed": ("GUIDE.md", "# T\n\n#### `A_VAR`\n\n**Tipo** port · **Default** `1`\n"),
     "R4-english": (
         "GUIDE.md",
         "# T\n\n#### `A_VAR`\n\n**Type** port · **Default** `1` · **Range** `1`-`2` · **Reload** no\n",

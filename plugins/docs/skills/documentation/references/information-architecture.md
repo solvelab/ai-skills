@@ -182,8 +182,9 @@ arm alone scored zero on the very file the rule was written for.
 ## R4 — an option entry repeats the same fields in the same order
 
 Every option entry carries the same fields, in the same order: **Type · Default · Range · Reload**, or
-in a Portuguese tree **Tipo · Padrão · Faixa · Recarrega**. One facts line uses one language. Then
-come the description, then an alert where there is risk, then where the value is read from.
+in a Portuguese tree **Tipo · Padrão · Faixa · Recarrega**. Write one facts line in one language;
+the checker reads the Portuguese names when the line has any, and the English ones only when it has
+none. Then come the description, then an alert where there is risk, then where the value is read from.
 
 Source: [Diátaxis on reference](https://diataxis.fr/reference/) — "reference material is useful when
 it is consistent", and "standard patterns are what allow us to use reference material effectively".
