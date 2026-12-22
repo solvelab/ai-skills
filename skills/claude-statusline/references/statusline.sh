@@ -76,9 +76,9 @@ price_rates() {
     *"Fable 5.2"*|*"Mythos 5.2"*) echo "8 40 0.025" ;;
     *"Fable 5.1"*|*"Mythos 5.1"*) echo "10 50 0.025" ;;
     *Fable*|*Mythos*)             echo "10 50 0.1" ;;    # Fable 5: standard cache-read rate
-    *"Opus 5.5"*)                 echo "4 20 0.05" ;;
+    *"Opus 5.6"*|*"Opus 5.5"*)    echo "4 20 0.05" ;;
     *Opus*)                       echo "5 25 0.1" ;;     # Opus 5 and 4.5-4.8
-    *"Sonnet 5.5"*)               echo "2 10 0.05" ;;
+    *"Sonnet 5.6"*|*"Sonnet 5.5"*) echo "2 10 0.05" ;;
     *"Sonnet 5"*)                 echo "2 10 0.1" ;;
     *Sonnet*)                     echo "3 15 0.1" ;;     # Sonnet 4.6 and earlier
     # Prompts over 100K tokens cost 0.50/2.50: same ratio, so the split does not change.
