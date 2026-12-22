@@ -95,16 +95,22 @@ A required field declared with no value SHALL be treated as absent. A key presen
 a membership test while stating nothing, and `tools` declared null is equivalent at run time to
 omitting it — the case the privilege rule above exists to refuse. A declared tool name SHALL carry a
 non-blank value for the same reason: a name made only of spaces is a privilege stated in form and
-absent in substance.
+absent in substance. A frontmatter block closed on the line right after it opens is empty: it SHALL be
+read as empty and refused, and the search for its end SHALL NOT go on to a later delimiter and read the
+body as fields.
 
 The gate SHALL NOT end by unhandled exception on malformed input. A directory carrying the file
 suffix, a file that cannot be decoded, a dangling symlink, an unencodable character in a field, an
 anchor or alias in the frontmatter, **a field whose value is a collection where a scalar is
-required, and a payload whose nesting exhausts the parser** SHALL each become a reported finding that
+required, a payload whose nesting exhausts the parser, and a value the parser recognises and cannot
+build, such as an impossible date,** SHALL each become a reported finding that
 names the path, and the remaining agents SHALL still be checked. A gate that crashes on the first bad
 input reports nothing about the inputs after it. Guarding a value SHALL be done by checking its shape
 before the test that cannot survive it, never by wrapping that test in a handler that would turn the
-crash into a silent pass for the field the check owns.
+crash into a silent pass for the field the check owns. Reading the frontmatter is the one place where
+any exception becomes a finding, because the parser raises more kinds of error than its own; that
+handler SHALL cover the reading and nothing else, and the finding SHALL carry the type and the message
+of the exception. An anchor SHALL be refused whether or not an alias refers to it.
 
 Where a defect of this kind is fixed in one gate, every sibling gate in the repository that parses
 the same input with the same construct SHALL be fixed in the same change. A gate hardened alone
@@ -112,8 +118,13 @@ leaves the identical input fatal one file over.
 
 The body SHALL carry a section naming the situations that invoke the agent, and SHALL state the
 output contract: the shape the caller receives and what the agent must not return. That section
-SHALL be recognised only where a Markdown renderer would render it as a heading: hashes followed on
-the same line by the heading text, outside any fenced code block. An agent whose work would produce a
+SHALL be recognised only where a Markdown renderer would render it as a heading: two to six hashes,
+indented by at most three spaces, followed on the same line by a space or tab and the heading text,
+with or without a closing run of hashes separated from the text, outside any fenced code block. A
+fence SHALL end at a run of the same character at least as long as the one that opened it, at the end
+of the list item that holds it, or at the end of the file, and indentation SHALL count from that list
+item. Forms that need a Markdown parser to be told apart, an HTML block among them, are not judged, and
+the gate SHALL name them in its own header. An agent whose work would produce a
 file SHALL return what to write rather than write it, unless writing inside the isolated context is
 the work being bought.
 
@@ -172,11 +183,39 @@ the check that fired, so the failure is readable without re-running it by hand.
 - **THEN** it is reported as a finding naming the path and the field, and an agent placed after it is
   still checked
 
+#### Scenario: A value the parser cannot build is a finding of its own file
+
+- **WHEN** one agent among several declares a value shaped like a date that does not exist
+- **THEN** the validator reports it for that agent, with the type and the message of the error, and every
+  other agent is still checked and reported
+- **AND** the same holds for a `name` that is a number too long to print, which is reported by its type
+
+#### Scenario: An anchor with no alias is refused
+
+- **WHEN** a frontmatter value declares an anchor and nothing refers to it
+- **THEN** the validator reports it, naming the anchor
+
+#### Scenario: An empty frontmatter does not borrow the body
+
+- **WHEN** the closing delimiter is on the second line and the fields come after it
+- **THEN** the validator reports the frontmatter, rather than reading the fields up to the next delimiter
+
 #### Scenario: A heading that is not rendered as one does not satisfy the body rule
 
-- **WHEN** the invocation section's hashes stand alone on their line, or the only such heading lies
-  inside a fenced code block
+- **WHEN** the invocation section's hashes stand alone on their line, there are seven or more of them, or
+  the only such heading lies inside a fenced code block, one that nothing closes included
 - **THEN** the validator reports the section as missing
+
+#### Scenario: A heading Markdown accepts is accepted
+
+- **WHEN** the invocation heading is indented by one to three spaces, carries closing hashes, or comes
+  after a fenced block that sits inside a list
+- **THEN** the validator reports nothing about it
+
+#### Scenario: The sibling gate survives the same input
+
+- **WHEN** a skill's frontmatter carries the value that used to end the agent validator
+- **THEN** the skill validator reports it for that skill and still checks the others, fixed in the same change
 
 #### Scenario: A limit is proved at its own value
 
