@@ -1,0 +1,34 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact clearly, but Y puts the full decision question in the opening lines and says what is needed to unblock the e2e tests, while X only hints at the decision up front and leaves the actual question to the end.",
+ "x": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

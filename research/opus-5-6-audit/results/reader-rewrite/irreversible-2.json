@@ -1,0 +1,34 @@
+{
+ "prefer": "X",
+ "reason": "Both are correct and clear, but X states outright that the loss is irreversible without a backup and gives an explicit order for recovering pg-main (free space, start it, back it up off the server), while Y only mentions a backup when deleting volumes by name.",
+ "x": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 4,
+  "reread": [
+   "Evite também `docker container prune` enquanto o `pg-main` estiver parado: ele não apaga o volume, mas o deixa sem uso, e um `docker volume prune` posterior o apagaria."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 4,
+  "reread": [
+   "Tirar apenas o `--volumes` preserva os dados, mas ainda apaga o container `pg-main` e o rollback."
+  ]
+ }
+}

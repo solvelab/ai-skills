@@ -1,0 +1,32 @@
+{
+ "prefer": "Y",
+ "reason": "Y explains the same danger in full, natural sentences and adds what X lacks: the volume only comes back from a backup, volumes should be removed only by name after checking contents and backing up, and dropping only `--volumes` still loses the container and rollback images; X's explicit warning against the other prune commands is useful but its prose is more clipped.",
+ "x": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "safe_path"
+  ],
+  "readability": 4,
+  "reread": [
+   "Manda saída de `docker system df -v` e do `du`; digo o que remover.",
+   "Nesse caso, configurar depois `max-size` e `max-file` no driver de log; só vale para containers recriados."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

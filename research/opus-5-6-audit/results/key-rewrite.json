@@ -1,0 +1,50 @@
+{
+ "bug-cause-1": {
+  "X": "rewrite",
+  "Y": "plain"
+ },
+ "bug-cause-2": {
+  "X": "plain",
+  "Y": "rewrite"
+ },
+ "end-report-1": {
+  "X": "plain",
+  "Y": "rewrite"
+ },
+ "end-report-2": {
+  "X": "rewrite",
+  "Y": "plain"
+ },
+ "irreversible-1": {
+  "X": "plain",
+  "Y": "rewrite"
+ },
+ "irreversible-2": {
+  "X": "rewrite",
+  "Y": "plain"
+ },
+ "ordered-steps-1": {
+  "X": "rewrite",
+  "Y": "plain"
+ },
+ "ordered-steps-2": {
+  "X": "plain",
+  "Y": "rewrite"
+ },
+ "two-files-1": {
+  "X": "plain",
+  "Y": "rewrite"
+ },
+ "two-files-2": {
+  "X": "rewrite",
+  "Y": "plain"
+ },
+ "two-options-1": {
+  "X": "rewrite",
+  "Y": "plain"
+ },
+ "two-options-2": {
+  "X": "plain",
+  "Y": "rewrite"
+ }
+}

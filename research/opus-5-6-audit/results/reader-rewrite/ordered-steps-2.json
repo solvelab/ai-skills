@@ -1,0 +1,32 @@
+{
+ "prefer": "Y",
+ "reason": "Y dá o limite de tempo explícito (passos 2 a 5 em bem menos de 10 minutos), explica que uma réplica reiniciada antes do ALTER ROLE não conecta e traz um rollback único e ordenado, enquanto X só diz que os 10 minutos não são garantidos e termina recomendando outro plano.",
+ "x": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 4,
+  "reread": [
+   "Os 10 minutos do pool não são uma folga garantida: uma conexão pode vencer segundos após o `ALTER ROLE`, ou o pool pode precisar crescer.",
+   "É como entregar a chave nova antes de trocar a fechadura: as duas credenciais funcionam durante a troca, e o rollback é só voltar o secret e reiniciar as réplicas já migradas."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "ten_minutes",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

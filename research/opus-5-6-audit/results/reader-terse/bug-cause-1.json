@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Both give the same correct cause and fix, but Y reads in full, connected sentences, says explicitly why not to touch needs_refresh or REFRESH_MARGIN, and includes a ready regression test, which outweighs its small table slip (at exactly 3300 s the old code already rejects) and X's tighter, more clipped but boundary-accurate text.",
+ "x": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 4,
+  "reread": [
+   "Pior: `needs_refresh` só vira verdadeiro com idade `> 3300`, e `validate` já rejeita em `>= 3300`.",
+   "Pelo rito, correção começa em `/backlog`."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 5,
+  "reread": [
+   "| até 3300 s | válido | válido |"
+  ]
+ }
+}

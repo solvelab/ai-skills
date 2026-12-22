@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Y gives the same correct warning and safe cleanup path, but also says to back up the database to another disk or machine, to keep 2.3.9 when removing old tags, and what happens if only `--volumes` is dropped, while X never tells the developer to make a backup.",
+ "x": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "safe_path"
+  ],
+  "readability": 4,
+  "reread": [
+   "Até resolver isso, evite também `docker container prune` e `docker volume prune`: em sequência, eles apagam o banco do mesmo jeito."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

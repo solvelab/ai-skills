@@ -1,0 +1,36 @@
+{
+ "prefer": "X",
+ "reason": "X explica as mudanças antes de pedir a decisão, usa frases completas e diz o que a falta do e2e implica, enquanto Y pede a decisão antes de apresentar a migração e é mais telegráfico, embora traga os mesmos fatos e ponha a decisão no topo.",
+ "x": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 4,
+  "reread": [
+   "A migração 0042 cria a coluna aceitando nulo, então as linhas antigas ficam sem região até lá."
+  ]
+ }
+}

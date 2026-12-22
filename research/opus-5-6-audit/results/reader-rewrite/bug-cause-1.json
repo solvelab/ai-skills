@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact and the same correct fix, but Y is easier to act on, with labelled sections, a before/after table, a ready-to-paste regression test, an explanation of why not to zero REFRESH_MARGIN, and a clear note that nothing was edited or run; its one slip is that the table lists exactly 3300 s as valid before the fix, when the old code already rejects it.",
+ "x": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 4,
+  "reread": [
+   "Se ainda houver reclamações de queda **antes dos 55 minutos**, a causa é outra, porque este código não expira nada antes disso, desde que `now` e `issued_at` estejam em segundos e com relógios sincronizados.",
+   "Posso preparar o texto para o `/backlog`, ou você dispensa explicitamente e me diz em qual arquivo está o código."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 5,
+  "reread": [
+   "Pelo seu rito, a correção começa com uma issue: quer que eu siga pelo `/backlog`, ou você dispensa explicitamente?"
+  ]
+ }
+}

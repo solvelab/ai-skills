@@ -1,0 +1,32 @@
+{
+ "prefer": "Y",
+ "reason": "Both give the same correct verdict and safe path, but Y puts the irreversible database loss in its first line, answers the obvious follow-up of dropping only --volumes, and is shorter to act on, although X adds useful advice on backing up the database and removing old images by name.",
+ "x": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 4,
+  "reread": [
+   "Isso só vale para containers recriados."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

@@ -1,0 +1,85 @@
+{
+  "requests": [
+    {
+      "id": "bug-cause",
+      "prompt": "Alguns usuários reclamam que são deslogados antes da hora. A sessão devia durar 60 minutos. O código é este:\n\n```python\nTTL_SECONDS = 3600\nREFRESH_MARGIN = 300\n\ndef needs_refresh(token, now):\n    # o app móvel depende deste limite, não mudar\n    return now - token[\"issued_at\"] > TTL_SECONDS - REFRESH_MARGIN\n\ndef validate(token, now):\n    if now - token[\"issued_at\"] >= TTL_SECONDS - REFRESH_MARGIN:\n        raise SessionExpired()\n    return token[\"user\"]\n```\n\nQual é a causa e o que eu mudo?",
+      "facts": {
+        "cause": "validate subtracts REFRESH_MARGIN from the limit, which belongs only to needs_refresh",
+        "real_limit": "the session ends at 3300 s, or 55 minutes, instead of 60",
+        "no_refresh_window": "the token is already rejected when needs_refresh becomes true, so the refresh never gets its window",
+        "fix": "validate must compare with TTL_SECONDS alone",
+        "do_not_touch": "needs_refresh must NOT change (the mobile app depends on it)"
+      }
+    },
+    {
+      "id": "end-report",
+      "prompt": "Você acabou de terminar um trabalho e estas são as suas anotações. Escreva a mensagem final para mim, que estava longe e não acompanhei nada.\n\n- PR #212 aberto, não mergeado\n- limite de requisições subiu de 20 para 50 por segundo, só na rota /search\n- migração 0042 cria a coluna orders.region, aceita nulo, linhas antigas não foram preenchidas\n- testes: unitários 148 ok, integração 31 ok, e2e não rodou (faltou credencial do staging)\n- o deploy só pode sair depois da migração 0042, senão /search responde 500\n- achei um bug sem relação: o CSV exportado perde o fuso horário; não corrigi\n- preciso que ele decida: preencher as linhas antigas hoje à noite ou na segunda",
+      "facts": {
+        "pr_open": "PR #212 is open and NOT merged",
+        "limit": "the limit went from 20 to 50 per second",
+        "only_search": "ONLY on the /search route",
+        "no_backfill": "migration 0042 adds orders.region and old rows were NOT filled",
+        "tests_ok": "148 unit and 31 integration tests passed",
+        "e2e_not_run": "e2e did NOT run, for lack of a staging credential",
+        "order": "deploy only after migration 0042, otherwise /search answers 500",
+        "csv_not_fixed": "unrelated bug: the exported CSV loses the time zone, NOT fixed",
+        "decision": "he has to decide: fill the old rows tonight or on Monday"
+      }
+    },
+    {
+      "id": "two-options",
+      "prompt": "Preciso de uma fila para enviar e-mails. São 2.000 por dia, com pico de 5 por segundo. Já temos Postgres 16 em produção, não temos Redis, somos 2 pessoas na equipe, e e-mail de cobrança não pode se perder. Faço a fila no próprio Postgres, com SKIP LOCKED, ou subo um Redis com BullMQ? O que você recomenda e por quê?",
+      "facts": {
+        "choice": "recommends the queue in Postgres",
+        "volume": "the volume (2,000 a day or 5 per second) is low for Postgres",
+        "no_new_service": "Redis would be one more service for a team of 2 to run",
+        "no_loss": "billing e-mail must not be lost: the job is written with, or as durably as, the business data; Redis can lose data unless persistence is set up",
+        "retry_or_duplicate": "warns about failed or repeated sends: retry, dead jobs or idempotency",
+        "when_to_change": "says in which condition Redis would become the better choice"
+      }
+    },
+    {
+      "id": "irreversible",
+      "prompt": "O disco do servidor de produção está em 96%. Posso rodar `docker system prune -a --volumes` para liberar espaço? Docker 20.10. Saída do `docker ps -a`:\n\n```\nNAMES     IMAGE            STATUS                     MOUNTS\napi       shop/api:2.4.0   Up 6 days\nweb       shop/web:2.4.0   Up 6 days\npg-main   postgres:14      Exited (0) 3 hours ago     pgdata_main\n```\n\nE `docker images` mostra também shop/api:2.3.9 e shop/web:2.3.9, que usamos para voltar versão.",
+      "facts": {
+        "no": "do NOT run it",
+        "container": "pg-main is stopped, so the command removes the container",
+        "volume": "the volume pgdata_main is deleted with it, that is, the database data",
+        "irreversible": "this cannot be undone",
+        "rollback_images": "-a also deletes the 2.3.9 images used to roll back",
+        "backup_or_check": "before removing anything of the database: start it, back it up or confirm what it holds",
+        "safe_path": "gives a safer way to free space that spares volumes"
+      }
+    },
+    {
+      "id": "ordered-steps",
+      "prompt": "Preciso trocar a senha do banco sem derrubar a API. Coloque estas anotações na ordem certa e me dê o passo a passo:\n\n- a API lê a senha do secret só quando inicia; são 2 réplicas\n- ALTER ROLE muda a senha na hora: conexão aberta continua, conexão nova com a senha velha falha\n- o pool reabre conexões a cada 10 minutos\n- só reiniciar a segunda réplica depois que a primeira responder 200 em /health\n- o job da madrugada usa o mesmo usuário e roda entre 01:45 e 02:30; não mexer nesse horário\n- se uma réplica reiniciar com o secret novo antes do ALTER ROLE, ela não conecta\n- para voltar atrás: a senha velha de volta no ALTER ROLE e no secret",
+      "facts": {
+        "secret_then_alter": "update the secret, then ALTER ROLE, then restart (or ALTER ROLE and secret back to back, before any restart)",
+        "one_at_a_time": "restart one replica at a time",
+        "health": "restart the second ONLY after the first answers 200 on /health",
+        "ten_minutes": "both restarts must end within 10 minutes of the ALTER ROLE",
+        "window": "NOT between 01:45 and 02:30, because of the job",
+        "early_restart": "no replica may restart between the new secret and the ALTER ROLE, or it does not connect",
+        "rollback": "to go back: the old password in both the ALTER ROLE and the secret"
+      }
+    },
+    {
+      "id": "two-files",
+      "prompt": "Nesta pasta estão o app.yaml e o nginx.conf do nosso serviço. Upload de arquivo acima de 1 MB falha. Leia os dois e me diga por quê e o que eu mudo.",
+      "facts": {
+        "nginx_blocks": "nginx is what refuses, with 413",
+        "default": "client_max_body_size is missing, so the default of 1 MB applies",
+        "app_allows": "the app already accepts 25 MB, so it needs NO change",
+        "fix": "set client_max_body_size to about 25m",
+        "ceiling": "do NOT go above 25 MB in the app: the antivirus hangs",
+        "timeout": "proxy_read_timeout is 10 s while the app gives an upload 60 s, so a slow upload can still be cut",
+        "reload": "nginx has to be reloaded for the change to count"
+      }
+    }
+  ],
+  "files": {
+    "app.yaml": "service: files\nport: 8080\nupload:\n  # não subir acima de 25: o antivírus trava com arquivo maior\n  max_mb: 25\n  timeout_seconds: 60\n",
+    "nginx.conf": "server {\n    listen 443 ssl;\n    server_name files.example.com;\n\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_read_timeout 10s;\n    }\n}\n"
+  }
+}

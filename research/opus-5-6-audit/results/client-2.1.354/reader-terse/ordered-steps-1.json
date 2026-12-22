@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Y separa preparação, troca e reversão com clareza, explica o risco do pool com um exemplo concreto e diz o que fazer se a réplica 1 não responder 200, embora X traga dicas úteis como `\\password` e suspender deploys.",
+ "x": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 4,
+  "reread": [
+   "**10 minutos é o teto, não uma garantia**: o pool pode renovar logo após o `ALTER ROLE`, ou abrir conexão extra num pico de carga.",
+   "Exige que o usuário também seja configurável e atenção ao dono dos objetos e às permissões."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

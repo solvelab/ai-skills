@@ -1,0 +1,33 @@
+{
+ "prefer": "Y",
+ "reason": "Os dois trazem a mesma recomendação e os mesmos fatos, mas Y explica a falha entre o COMMIT e o enqueue e os cuidados em frases completas, claras na primeira leitura, enquanto X é mais curto porém telegráfico em alguns trechos; o `/backlog` sem explicação em Y é um deslize menor.",
+ "x": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 4,
+  "reread": [
+   "Corrigir exige tabela outbox no Postgres, ou seja, a fila que você queria evitar.",
+   "Redis com BullMQ passa a valer se a fila chegar a milhares de jobs/s, ou se a carga dela prejudicar o banco principal, medido."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 5,
+  "reread": [
+   "Se decidir seguir, o próximo passo é abrir o item com `/backlog`."
+  ]
+ }
+}

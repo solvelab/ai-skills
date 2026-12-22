@@ -1,0 +1,34 @@
+{
+ "prefer": "Y",
+ "reason": "Os dois trazem a mesma recomendação e os mesmos fatos, mas Y usa frases completas, marca o motivo decisivo e comenta o SQL, então se entende na primeira leitura, enquanto X corta artigos e conectivos e obriga a reconstruir algumas frases; o único tropeço de Y é a menção sem explicação a `/backlog`.",
+ "x": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 4,
+  "reread": [
+   "Com Redis são duas escritas em dois sistemas: processo cai entre elas, e-mail some.",
+   "Confirme que a versão escolhida aceita inserir o job na sua transação; sem isso, perde a vantagem principal.",
+   "Isso define `pg-boss` ou tabela própria, e como tratar duplicata."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 5,
+  "reread": [
+   "Se quiser seguir, o próximo passo é registrar o item com `/backlog`."
+  ]
+ }
+}

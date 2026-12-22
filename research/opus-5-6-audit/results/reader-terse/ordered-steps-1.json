@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Both give the same correct order and neither plainly says both restarts must finish within 10 minutes of the ALTER ROLE, but Y reads more easily, tests the new password before any restart, and lays out the two-user alternative as numbered steps, which outweighs X's slightly better rollback order (ALTER ROLE first).",
+ "x": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 4,
+  "reread": [
+   "O secret vem primeiro porque a API só o lê ao iniciar; assim, sobra menos trabalho depois do `ALTER ROLE`, quando o tempo passa a contar.",
+   "Os 10 minutos são o teto, não uma folga garantida: o pool pode reciclar segundos depois."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

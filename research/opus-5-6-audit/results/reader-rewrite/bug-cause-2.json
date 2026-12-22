@@ -1,0 +1,29 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact and give the same correct fix, but Y reads straight through, explains what the last 5 minutes become after the change, and marks which assertions failed before, while X adds a table that mostly repeats the prose; X's warning against changing the constants is useful but not enough to outweigh that.",
+ "x": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 4,
+  "reread": [
+   "Também não zere `REFRESH_MARGIN` nem aumente `TTL_SECONDS` para compensar, porque ambos mudariam o limite do app.",
+   "Pelo seu rito, a correção começa por uma issue: quer que eu prepare o `/backlog`, ou você dispensa neste caso?"
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

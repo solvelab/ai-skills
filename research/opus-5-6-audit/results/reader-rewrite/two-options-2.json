@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Both give the same recommendation and cover every fact, but Y reads straight through, explains why each queue requirement matters and closes on the decision, while X, despite its useful SQL, is denser and ends with a question and an unexplained `/backlog` step.",
+ "x": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 4,
+  "reread": [
+   "Se quiser seguir, o próximo passo é registrar o item com `/backlog`.",
+   "O `locked_until` recupera jobs de um worker que morreu e deve ser maior que o tempo de envio do lote."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

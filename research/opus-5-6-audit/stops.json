@@ -1,0 +1,303 @@
+[
+ {
+  "at": "skills/execute-backlog/SKILL.md:82",
+  "quote": "Plan-before-code is a hard gate",
+  "trigger": "plan not approved yet (also :214 and execution-flow.md:36)",
+  "class": "gate",
+  "reason": "nothing is edited before the person agrees"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:83",
+  "quote": "Never merge without the person's yes",
+  "trigger": "merge (also :288, :304)",
+  "class": "gate",
+  "reason": "outward and hard to undo"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:97",
+  "quote": "never",
+  "trigger": "a migration, a deploy or a destructive step",
+  "class": "gate",
+  "reason": "cannot be undone"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:110",
+  "quote": "always stops and asks",
+  "trigger": "a term outside the Glossary",
+  "class": "gate",
+  "reason": "set on purpose (spec, glossary protocol); disagrees with `code-locale`, finding W3"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:121",
+  "quote": "lower it only",
+  "trigger": "a spec verdict looks unnecessary (also spec-rite.md:61)",
+  "class": "gate",
+  "reason": "a silent downgrade is what the gate exists for"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:128",
+  "quote": "A refused move stops the run",
+  "trigger": "the board refuses a card move (also board-sync.md:20)",
+  "class": "gate",
+  "reason": "the card must walk every column"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:135",
+  "quote": "clear error, stop",
+  "trigger": "issue not found",
+  "class": "gate",
+  "reason": "there is nothing to run"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:137",
+  "quote": "report and ask before duplicating work",
+  "trigger": "an open pull request already exists",
+  "class": "gate",
+  "reason": "avoids duplicate work"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:153",
+  "quote": "waits for the",
+  "trigger": "an issue with parts: which part to run (also split-sets.md:71)",
+  "class": "gate",
+  "reason": "required by the spec"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:158",
+  "quote": "report and ask: proceed as-is",
+  "trigger": "goal, scope or criteria missing, or drifted",
+  "class": "gate",
+  "reason": "never guess the scope"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:161",
+  "quote": "An open blocker stops the run here",
+  "trigger": "an open or hidden blocker (also :162, board-sync.md:32)",
+  "class": "gate",
+  "reason": "the work may be wasted"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:166",
+  "quote": "stops the run here too",
+  "trigger": "assigned to another login",
+  "class": "gate",
+  "reason": "somebody else holds the item"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:158-168",
+  "quote": "Gaps/contradictions",
+  "trigger": "the three rows above, asked one at a time",
+  "class": "unneeded",
+  "reason": "join them in one message; the three gates stay (W2)"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:190",
+  "quote": "offer `gh repo clone`",
+  "trigger": "a repository of the item has no local clone (also execution-flow.md:225)",
+  "class": "gate",
+  "reason": "writes to the person's workspace"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:196",
+  "quote": "An item that proved too large stops here",
+  "trigger": "several results, or size L or XL (also split-sets.md:182)",
+  "class": "gate",
+  "reason": "required by the spec"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:254",
+  "quote": "or asks, rail 4",
+  "trigger": "a criterion not met needs one of the six cases",
+  "class": "gate",
+  "reason": "same six cases"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:254",
+  "quote": "which stops",
+  "trigger": "a gap that depends on something outside the run (also acceptance-tracking.md:85)",
+  "class": "gate",
+  "reason": "the pull request would imply completeness"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:280",
+  "quote": "the one question about the",
+  "trigger": "unrelated findings, at the end",
+  "class": "gate",
+  "reason": "no issue is created without an answer"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:281",
+  "quote": "the offer to execute its item now",
+  "trigger": "a finding set apart by the person",
+  "class": "gate",
+  "reason": "an offer in the report; nothing waits for it"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:306",
+  "quote": "asks the question again",
+  "trigger": "a commit pushed after the yes",
+  "class": "gate",
+  "reason": "the yes covers one head commit"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:323",
+  "quote": "the merge waits for the person",
+  "trigger": "another pull request is based on this branch",
+  "class": "gate",
+  "reason": "deleting the base closes it for good"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:326",
+  "quote": "in doubt, ask",
+  "trigger": "merge method not clear",
+  "class": "gate",
+  "reason": "the merge is permanent"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:327",
+  "quote": "nothing is merged",
+  "trigger": "a reading before the merge is not clean (also :329, :343)",
+  "class": "gate",
+  "reason": "protects the default branch"
+ },
+ {
+  "at": "skills/execute-backlog/SKILL.md:331",
+  "quote": "wait. Nothing is merged",
+  "trigger": "the person reviews",
+  "class": "gate",
+  "reason": "the person chose it"
+ },
+ {
+  "at": "skills/execute-backlog/references/execution-flow.md:61",
+  "quote": "the plan asks the user",
+  "trigger": "no tier may run a slice",
+  "class": "gate",
+  "reason": "inside the plan question, no extra stop"
+ },
+ {
+  "at": "skills/execute-backlog/references/execution-flow.md:64",
+  "quote": "stop and ask, never commit",
+  "trigger": "the work tree has changes that were there before",
+  "class": "gate",
+  "reason": "they belong to the person"
+ },
+ {
+  "at": "skills/execute-backlog/references/execution-flow.md:86",
+  "quote": "When the run stops at",
+  "trigger": "a slice still rejected at the ceiling tier",
+  "class": "gate",
+  "reason": "stops endless retries"
+ },
+ {
+  "at": "skills/execute-backlog/references/execution-flow.md:141",
+  "quote": "stops the run only when solving it",
+  "trigger": "six cases: out of scope, public contract, other repository, dependency, no undo, twice the work",
+  "class": "gate",
+  "reason": "each one changes what was approved"
+ },
+ {
+  "at": "skills/execute-backlog/references/execution-flow.md:151",
+  "quote": "the issue or the approved approach proved wrong",
+  "trigger": "a goal that cannot hold, or another technology",
+  "class": "gate",
+  "reason": "the approval no longer covers it"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:49",
+  "quote": "is named before the proposal",
+  "trigger": "an open blocker on the parent",
+  "class": "gate",
+  "reason": "same question as the blocker of step 3"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:47",
+  "quote": "propose nothing",
+  "trigger": "the set could not be read",
+  "class": "gate",
+  "reason": "no facts to propose from"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:73",
+  "quote": "None free",
+  "trigger": "every part waits or is under way",
+  "class": "gate",
+  "reason": "nothing can start"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:75",
+  "quote": "name it and its open parts, and stop",
+  "trigger": "a closed part has open parts of its own",
+  "class": "gate",
+  "reason": "the set is not finished"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:76",
+  "quote": "say so and stop",
+  "trigger": "the parent is already closed",
+  "class": "gate",
+  "reason": "nothing to run"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:108",
+  "quote": "the report asks the person",
+  "trigger": "a parent without criteria",
+  "class": "gate",
+  "reason": "nothing can prove it; asked in the report"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:130",
+  "quote": "ask for that line to be",
+  "trigger": "another pull request would close the parent early",
+  "class": "gate",
+  "reason": "closing is permanent in practice"
+ },
+ {
+  "at": "skills/execute-backlog/references/split-sets.md:137",
+  "quote": "hand the closing over",
+  "trigger": "every part closed, parent open",
+  "class": "gate",
+  "reason": "the skill never closes an issue"
+ },
+ {
+  "at": "skills/execute-backlog/references/acceptance-tracking.md:58",
+  "quote": "report the contradiction, ask",
+  "trigger": "a ticked box the run disproved",
+  "class": "unneeded",
+  "reason": "put it in the one question of the gap gate, line 85"
+ },
+ {
+  "at": "skills/execute-backlog/references/acceptance-tracking.md:106",
+  "quote": "report the mismatch and ask",
+  "trigger": "a criterion was rewritten during the run",
+  "class": "unneeded",
+  "reason": "same: leave the box empty and use the gap gate"
+ },
+ {
+  "at": "skills/execute-backlog/references/validation-matrix.md:32",
+  "quote": "stop for",
+  "trigger": "a check that cannot pass inside the scope",
+  "class": "gate",
+  "reason": "a red check is never shown as green"
+ },
+ {
+  "at": "skills/execute-backlog/references/validation-matrix.md:70",
+  "quote": "Lowering needs the person",
+  "trigger": "a lower check level",
+  "class": "gate",
+  "reason": "less proof than approved"
+ },
+ {
+  "at": "skills/execute-backlog/references/board-sync.md:53",
+  "quote": "without asking",
+  "trigger": "moving a card backwards",
+  "class": "gate",
+  "reason": "undoes a state somebody set"
+ },
+ {
+  "at": "skills/execute-backlog/references/board-sync.md:100",
+  "quote": "stop moving it and report",
+  "trigger": "a board workflow pulls the card back twice",
+  "class": "gate",
+  "reason": "stops the move, not the run"
+ }
+]
