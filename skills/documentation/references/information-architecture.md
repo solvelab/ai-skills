@@ -101,7 +101,10 @@ missing a link to itself.
 
 **The index is the block, not the document.** Only links between the index heading and the next
 heading count. A section the body links to is still missing from the index, and that is where the
-reader looks for it. **A document with no `##` owes its index every `###`.** A catalog written only
+reader looks for it. When two headings have an index name, such as `Contents` and a closing
+`Summary`, the index is the one that links the most, and the other is a section it owes a link.
+**A repeated heading has its own anchor**: the second `## Setup` is `#setup-1`, and a link to `#setup`
+does not reach it. **A document with no `##` owes its index every `###`.** A catalog written only
 in `###` is navigated through them. Both were field misses on `solvelab/ferdinand` (#257): a
 350-line `###` catalog passed with no index, and an index missing a section passed because the body
 cited it. Measured after the fix on `solvelab/ferdinand@eea8b20` with the spike exclusion: 0
@@ -591,8 +594,8 @@ python3 skills/documentation/references/check-doc-layout.py --exclude 'vendor/*'
 ```
 
 Both scripts share one contract: exit code 1 when anything is reported, 0 when nothing is, 2 on a
-usage error. In the page checker an R6 report alone leaves the code at 0, and a page that could not
-be read gives 2. `--list` prints the rules; `--rules R1,R2` (or `--rules L2,L4`) runs a subset;
+usage error. In the page checker an R6 report alone leaves the code at 0, and a page or folder that
+could not be read gives 2. `--list` prints the rules; `--rules R1,R2` (or `--rules L2,L4`) runs a subset;
 `--selftest` injects one known defect per rule and asserts detection. The layout script adds `--map`,
 which prints the document map itself, and it never moves, renames or writes a file.
 

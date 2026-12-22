@@ -13,7 +13,8 @@ in the KNOWN LIMIT block below, and the doctrine file records the measurement th
     check-doc-structure.py --selftest            prove every implemented check still fires
 
 Exit codes: 1 when any finding other than the R6 report is reported, 0 otherwise, 2 on a usage error
-or a file that could not be read.
+or a file or folder that could not be read. A page that is not UTF-8 is judged on what could be decoded,
+with a line on stderr. A link that points nowhere is not a page.
 
 KNOWN LIMIT — what this script does NOT judge, and why:
 
@@ -40,7 +41,12 @@ KNOWN LIMIT — what this script does NOT judge, and why:
      never reordered, and the text cannot tell an omitted field from a forgotten one.
   Only GitHub-Flavored Markdown is parsed, and not all of it. Setext headings and HTML tables are
      not read, and HTML blocks other than comments are read as ordinary text: each would take more
-     of an HTML or Markdown parser than these rules justify.
+     of an HTML or Markdown parser than these rules justify. A Setext or HTML heading takes a number on
+     GitHub, so an ATX heading that repeats its text is numbered one short here.
+  R1 matches a section by the anchor GitHub generates for it. A link to an `<a name>` written by hand
+     above the section works on GitHub and is reported here.
+  A page that opens with `---` and a `key:` line is read as opening with front matter, up to the next
+     `---`; one that opens with a rule and such a line of prose looks the same.
   An alert nested in a list item or another quote is judged by its type alone. GitHub shows any
      type there as a plain quote, and only an unknown type is reported.
   Three shapes are read more simply than GitHub reads them, to keep the reader small: a pair of `_`
@@ -57,6 +63,7 @@ import re
 import sys
 import unicodedata
 from bisect import bisect_left
+from html.entities import html5
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import unquote
@@ -144,7 +151,7 @@ BLOCK_START = re.compile(
 SETEXT_UNDERLINE = re.compile(r"(?:=+|-+)[ \t]*$")
 UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 DELIMITER_CELL = re.compile(r":?-+:?")
-ALERT = re.compile(r"\[!([A-Za-z0-9_-]+)\](?![(\[:])")
+ALERT = re.compile(r"\[!([^\s\[\]][^\[\]]*)\](?![(\[:])")
 
 # Inline text. No expression here may scan far and fail at every start: a 1 MB line of one repeated
 # character has to stay readable.
@@ -168,6 +175,7 @@ LINK_TITLE = re.compile(r""""(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.
 LINK_LABEL = re.compile(r"\[((?:[^\[\]\\]|\\.){0,999})\]", re.S)
 LINK_DEFINITION = re.compile(r"\[(?!\^)((?:[^\[\]\\]|\\.){1,999})\]:", re.S)
 REST_OF_LINE_BLANK = re.compile(r"[ \t]*(?:\n|$)")
+ENTITY = re.compile(r"&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});")
 ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
 
 #: What GitHub keeps in an anchor: these categories, and the symbols Unicode counts as letters
@@ -234,7 +242,7 @@ class Page(NamedTuple):
     tables: list[tuple[int, list[tuple[int, list[str]]]]]
     #: (line number, type) of every alert marker.
     alerts: list[tuple[int, str]]
-    #: (first line number, source) of every paragraph and table cell, in page order.
+    #: (first line number, source) of every heading, paragraph and table cell, in page order.
     texts: list[tuple[int, str]]
     #: Address of every link definition, by normalized label.
     refs: dict[str, str]
@@ -289,7 +297,7 @@ def read_blocks(source: str) -> Page:
     found: list[tuple[int, int, str, bool]] = []
     tables: list[tuple[int, list[tuple[int, list[str]]]]] = []
     alerts: list[tuple[int, str]] = []
-    texts: list[tuple[int, str | list[str]]] = []  # a cell, or the lines of a paragraph
+    texts: list[tuple[int, str | list[str]]] = []  # a cell or heading, or the lines of a paragraph
     # Open containers, outermost first: 0 for a quote, the content's indent for a list item.
     stack: list[int] = []
     quotes: list[int] = []  # where the quotes are in `stack`, so a blank line costs no walk
@@ -402,6 +410,7 @@ def read_blocks(source: str) -> Page:
                 if not bare or bare[-1] in " \t":
                     text = bare.rstrip(" \t")
                 found.append((i + 1, len(start[0]), text, bool(stack)))
+                texts.append((i + 1, text))  # an index may be written as headings in a list
                 break
             elif kind == "":
                 texts.append((i + 1, [line[pos:]]))
@@ -438,6 +447,9 @@ def take_definitions(text: str, refs: dict[str, str]) -> str:
         label = LINK_DEFINITION.match(text, at)
         address, end = read_target(text, label.end()) if label else ("", 0)
         rest = REST_OF_LINE_BLANK.match(text, end)
+        if address and not rest:  # what looked like a title is the next line of text
+            address, end = read_target(text, label.end(), titled=False)
+            rest = REST_OF_LINE_BLANK.match(text, end)
         if not address or not rest:
             return text[at:]
         refs.setdefault(label_key(label[1]), address)
@@ -464,15 +476,22 @@ def headings(page: Page) -> list[Heading]:
     return [h for h in page.headings if not h.nested]
 
 
-def read_target(source: str, at: int) -> tuple[str, int]:
+def decode_entities(text: str) -> str:
+    """`&amp;` is `&`. An unknown name stays: `html.unescape` alone reads `&copyright;` as `©right;`."""
+    return ENTITY.sub(
+        lambda m: html.unescape(m[0]) if m[0][1] == "#" or m[0][1:] in html5 else m[0], text
+    )
+
+
+def read_target(source: str, at: int, titled: bool = True) -> tuple[str, int]:
     """Address of a link written from `at`, and where it and its optional title end."""
     m = LINK_ADDRESS.match(source, SPACES.match(source, at).end())
     if not m:
         return "", at
     end = m.end()
     gap = SPACES.match(source, end).end()
-    title = LINK_TITLE.match(source, gap) if gap > end else None
-    return html.unescape(ESCAPED.sub(r"\1", m[1] or m[2] or "")), title.end() if title else end
+    title = LINK_TITLE.match(source, gap) if titled and gap > end else None
+    return decode_entities(ESCAPED.sub(r"\1", m[1] or m[2] or "")), title.end() if title else end
 
 
 def is_punctuation(char: str) -> bool:
@@ -538,7 +557,7 @@ def read_inline(source: str, refs: dict[str, str]) -> tuple[str, list[str]]:
         if token[0] == "\\":
             out.append(token[1])
         elif token[0] == "&":
-            out.append(html.unescape(token))
+            out.append(decode_entities(token))
         elif token[0] == "`":
             closing = ticks.get(len(token), [])
             n = bisect_left(closing, at)
@@ -558,7 +577,7 @@ def read_inline(source: str, refs: dict[str, str]) -> tuple[str, list[str]]:
             out.append(auto[1] if auto else "" if tag else token)
             href = A_HREF.match(tag[0]) if tag and not auto else None
             if href:
-                addresses.append(html.unescape(href[1] or href[2] or href[3] or ""))
+                addresses.append(decode_entities(href[1] or href[2] or href[3] or ""))
         elif token in ("[", "!["):
             brackets.append((len(out), start, token == "![", len(marks)))
             newest = start
@@ -674,7 +693,7 @@ def check_index(path: str, page: Page) -> list[Finding]:
 
     hs = headings(page)
     # A page may carry two headings with an index name, such as `Contents` and a closing `Summary`.
-    # The index is the one that links; only it owes no link to itself.
+    # The index is the one that links the most; only it owes no link to itself.
     index_names = {fold(h) for h in INDEX_HEADINGS}
     blocks = []
     for n, h in enumerate(hs):
@@ -684,7 +703,7 @@ def check_index(path: str, page: Page) -> list[Finding]:
             # whole document accepted an index missing a section the body happened to cite (#257).
             end = hs[n + 1].line if n + 1 < len(hs) else len(page.lines) + 1
             blocks.append((h, linked_anchors(page, h.line, end)))
-    index, linked = next((b for b in blocks if b[1]), blocks[0] if blocks else (None, set()))
+    index, linked = max(blocks, key=lambda b: len(b[1]), default=(None, set()))
 
     # A heading with no text has nothing to list.
     others = [h for h in hs if h is not index and h.text]
@@ -700,7 +719,8 @@ def check_index(path: str, page: Page) -> list[Finding]:
             )
         ]
 
-    missing = [h.text for h in sections if h.anchor not in linked]
+    # The anchor is named: a repeated heading is `#setup-1`, and a link to `#setup` looks right.
+    missing = ["%s (#%s)" % (h.text, h.anchor) for h in sections if h.anchor not in linked]
     if missing:
         return [
             Finding(
@@ -927,9 +947,44 @@ CHECKS = {
 }
 
 
+def diagnostic(message: str) -> None:
+    print("check-doc-structure: %s" % message, file=sys.stderr)
+
+
+def pages_under(folder: Path) -> tuple[list[Path], int]:
+    """Every `*.md` file under `folder`, and how many folders could not be listed.
+
+    `Path.rglob` skips a folder it cannot list and says nothing, and returns a folder that is named
+    like a page. A link that points nowhere is not a page.
+    """
+    found: list[Path] = []
+    unlisted = 0
+    todo = [str(folder)]
+    while todo:
+        try:
+            entries = list(os.scandir(todo.pop()))
+        except OSError as error:
+            unlisted += 1
+            diagnostic("cannot list %s: %s" % (error.filename, error.strerror))
+            continue
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False):
+                todo.append(entry.path)
+            elif entry.name.endswith(".md") and (
+                entry.is_file(follow_symlinks=False) or os.path.isfile(entry.path)
+            ):
+                found.append(Path(entry.path))
+    return sorted(found), unlisted
+
+
 def scan(path: Path, rules: list[str]) -> list[Finding]:
-    # A page that is not UTF-8 is still a page: GitHub shows it with the bytes replaced.
-    page = read_blocks(path.read_bytes().decode("utf-8-sig", "replace"))
+    data = path.read_bytes()
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = data.decode("utf-8-sig", "replace")
+        diagnostic("%s is not UTF-8; what could not be decoded was not judged" % path)
+    page = read_blocks(text)
     out: list[Finding] = []
     for rule in rules:
         out.extend(CHECKS[rule](str(path), page))
@@ -978,6 +1033,12 @@ SELFTEST_CASES = {
     "R7-fence-indented-by-4": "Text.\n\n    ```\n\n> [!DANGER]\n",
     # A fence opened on a list item's line closes there, instead of opening a second one.
     "R7-fence-on-list-line": "- ```\n  code\n  ```\n\n> [!DANGER]\n",
+    # What follows a block that closed is read again.
+    "R7-after-fence": "```\nx\n```\n\n> [!DANGER]\n",
+    "R7-after-comment": "<!--\n-->\n\n> [!DANGER]\n",
+    "R7-after-one-line-comment": "<!-- a -->\n\n> [!DANGER]\n",
+    # A page that opens with a rule has no front matter.
+    "R7-opens-with-rule": "---\n\n> [!DANGER]\n\n---\n",
     # A backtick in the info string makes it inline code.
     "R7-inline-triple-backtick": "```x``` runs.\n\n> [!DANGER]\n",
     # A heading may be indented by up to three spaces.
@@ -992,6 +1053,10 @@ SELFTEST_CASES = {
     "R2-no-outer-pipes": "a | b\n--|--\nx | %s\n" % ("y" * 130),
     "R2-table-in-quote": "> | a |\n> |---|\n> | %s |\n" % ("y" * 130),
     "R7-alert-hyphen": "> [!SEE-ALSO]\n",
+    "R7-alert-space": "> [!SEE ALSO]\n",
+    "R7-alert-accent": "> [!ATENÇÃO]\n",
+    # One table over the threshold is reported even when an option has its section.
+    "R3-one-table": "| v |\n|---|\n" + "".join("| `V%02d` |\n" % i for i in range(30)) + "\n### `V00`\n",
 }
 
 #: A case whose file name matters is written under that name; every other case is `case-<key>.md`.
@@ -1026,6 +1091,8 @@ SELFTEST_SILENT = {
     "R7-html-comment": ("GUIDE.md", "<!--\n> [!DANGER]\n-->\n"),
     "R7-indented-code": ("GUIDE.md", "Text.\n\n    > [!DANGER]\n"),
     "R7-fence-in-quote": ("GUIDE.md", "> ```\n> [!DANGER]\n> ```\n"),
+    "R7-fence-in-quote-content": ("GUIDE.md", "> ```\n>\n> > [!DANGER]\n> ```\n"),
+    "R7-fence-on-list-line-content": ("GUIDE.md", "- ```\n  a\n\n  > [!DANGER]\n  ```\n"),
     # A YAML comment in the front matter is not a section.
     "R1-front-matter": (
         "GUIDE.md",
@@ -1083,13 +1150,45 @@ SELFTEST_SILENT = {
         "GUIDE.md",
         "## Setup\n\n# Two\n\n" + "".join("### C%d\n\n%s" % (i, "x\n" * 25) for i in range(4)),
     ),
-    # An alert marker counts only on the first line of a quote.
+    "R6-lines-stop-at-level-1": (
+        "GUIDE.md",
+        "## A\n\n" + "### C\n\n" * 4 + "# B\n\n" + "x\n" * 100,
+    ),
+    # An alert marker counts only on the first line of a quote, and a link is no marker.
+    "R7-link-in-quote": ("GUIDE.md", "> [!a](x)\n"),
     "R7-marker-mid-quote": ("GUIDE.md", "> Text\n> [!DANGER] is not used.\n"),
     # `#setup-1` is the second heading of that name, here the only `##` one.
     "R1-repeated-second-linked": (
         "GUIDE.md",
         "## Index\n\n- [S](#setup-1)\n\n### Setup\n\n## Setup\n\n" + "x\n" * 120,
     ),
+    # A heading in a quote takes a number and opens no section.
+    "R1-heading-in-quote": (
+        "GUIDE.md",
+        "> ## A\n\n## Index\n\n- [A](#a-1)\n\n## A\n\n" + "x\n" * 120,
+    ),
+    # The index is the heading that links the most, not the first one that links.
+    "R1-summary-before-contents": (
+        "GUIDE.md",
+        "## Summary\n\nSee [A](#a).\n\n## Contents\n\n- [S](#summary)\n- [A](#a)\n\n## A\n\n"
+        + "x\n" * 120,
+    ),
+    "R1-link-in-nested-heading": (
+        "GUIDE.md",
+        "## Index\n\n- ### [Go to A](#a)\n\n## A\n\n" + "x\n" * 120,
+    ),
+    # The line after a definition is not always its title.
+    "R1-definition-then-text": (
+        "GUIDE.md",
+        "## Index\n\n- [A][r]\n\n[r]: #a\n(see below) notes\n\n## A\n\n" + "x\n" * 120,
+    ),
+    "R1-unknown-entity": (
+        "GUIDE.md",
+        "## Index\n\n- [A](#copyright)\n\n## &copyright;\n\n" + "x\n" * 120,
+    ),
+    "R1-at-limit": ("GUIDE.md", "## A\n" + "x\n" * (INDEX_REQUIRED_ABOVE_LINES - 1)),
+    # GitHub drops the cells past the header's.
+    "R2-extra-cell": ("GUIDE.md", "| a |\n|---|\n| b | %s |\n" % ("y" * 130)),
     # Known limit, not a fix: a field that does not apply is omitted, so a missing one passes.
     # The old script was silent here too.
     "R4-omitted-field": ("GUIDE.md", "#### `A_VAR`\n\n**Tipo** port\n"),
@@ -1117,7 +1216,7 @@ SELFTEST_COMMANDS = {
     ),
     # A folder named like a page is walked, not read.
     "folder-named-like-page": ({"guide.md/intro.md": b"# T\n"}, 0, "in 1 file(s)"),
-    "not-utf-8": ({"p.md": b"# T\n\xff\n"}, 0, "in 1 file(s)"),
+    "not-utf-8": ({"p.md": b"# T\n\xff\n"}, 0, "p.md is not UTF-8"),
 }
 
 
@@ -1172,6 +1271,20 @@ def selftest() -> int:
                 continue
             if got != code or text not in output.getvalue():
                 failures.append("command case %s returned %d, expected %d with %r" % (case, got, code, text))
+
+        # What cannot be read is said, and fails the run. Root reads everything.
+        for name in ("p.md", "folder"):
+            locked = Path(tmp) / ("locked-" + name) / name
+            locked.parent.mkdir()
+            locked.mkdir() if name == "folder" else locked.write_text("# T\n", encoding="utf-8")
+            locked.chmod(0)
+            if not os.access(locked, os.R_OK):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                    got = main([str(locked.parent)])
+                if got != 2 or "cannot" not in output.getvalue():
+                    failures.append("command case unread-%s returned %d, expected 2" % (name, got))
+            locked.chmod(0o700)
 
     for line in failures:
         print("selftest: %s" % line, file=sys.stderr)
@@ -1230,18 +1343,17 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("unknown or unimplemented rule(s): %s" % ", ".join(unknown))
 
     files: list[Path] = []
+    unread = 0
     for raw in args.paths:
         p = Path(raw)
         if os.path.isdir(p):
-            # A folder may be named like a page and a link may point nowhere. What cannot even be
-            # looked at is kept, so the read below reports it.
-            files.extend(
-                f for f in sorted(p.rglob("*.md")) if os.path.isfile(f) or not os.path.lexists(f)
-            )
+            pages, unlisted = pages_under(p)
+            files.extend(pages)
+            unread += unlisted
         elif os.path.isfile(p):
             files.append(p)
         else:
-            print("check-doc-structure: no such path: %s" % raw, file=sys.stderr)
+            diagnostic("no such path: %s" % raw)
             return 2
 
     if args.exclude:
@@ -1254,19 +1366,20 @@ def main(argv: list[str] | None = None) -> int:
         ]
 
     findings: list[Finding] = []
-    unread = 0
+    read = 0
     for f in files:
         try:
             findings.extend(scan(f, rules))
+            read += 1
         except OSError as error:
             unread += 1
-            print("check-doc-structure: cannot read %s: %s" % (f, error.strerror), file=sys.stderr)
+            diagnostic("cannot read %s: %s" % (f, error.strerror))
 
     for finding in findings:
         print(finding.render())
     print(
         "findings: %d in %d file(s); rules run: %s"
-        % (len(findings), len(files), ",".join(rules))
+        % (len(findings), read, ",".join(rules))
     )
     failed = any(f.rule not in REPORT_ONLY for f in findings)
     return 2 if unread else 1 if failed else 0
