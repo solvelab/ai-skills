@@ -323,6 +323,20 @@ def report():
     print("\nslice | found by | level | found of possible")
     for (name, source, level), got in sorted(groups.items()):
         print(f"{name} | {source} | {level} | {sum(got)}/{len(got)} = {mean(got):.3f}")
+    # Added after the levels were opened: it describes, and the rule does not read it. The defect names are from the
+    # blind judgement.
+    print("\nslice | level | different real defects outside the key, per run | in all runs together")
+    beyond = {}
+    for item, (run_id, _) in key.items():
+        if verdicts[item]["real"]:
+            beyond.setdefault(run_id, set()).add(verdicts[item]["defect"])
+    for name in [s for s in measured if s in REVIEWS]:
+        for level in LEVELS:
+            found = [beyond.get(c["id"], set()) for c in of(level, name)]
+            print(f"{name} | {level} | {' '.join(str(len(f)) for f in found)} | {len(set().union(*found))}")
+    named = {level: sum("RecursionError" in json.dumps(load(f"answers/{c['id']}.json", {})) for c in of(level, "agents-gate"))
+             for level in LEVELS}
+    print(f"agents-gate runs that name RecursionError, with or without files that show it: {named}")
     cost = {level: mean(c["cost"] for c in of(level)) for level in LEVELS}
     tokens = {level: sum(c["output_tokens"] for c in of(level)) for level in LEVELS}
     alarms = {level: mean(sum(f["verdict"] in FALSE_ALARM for f in graded[c["id"]]["findings"])
