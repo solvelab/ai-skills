@@ -1,0 +1,30 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact clearly, but Y also warns that plain `docker system prune` without the flags would still remove the stopped pg-main container, which is the obvious next thing I would try, and it gives the pg-main check its own numbered step; X's edge is its explicit advice on removing older images by name.",
+ "x": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "no",
+   "container",
+   "volume",
+   "irreversible",
+   "rollback_images",
+   "backup_or_check",
+   "safe_path"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

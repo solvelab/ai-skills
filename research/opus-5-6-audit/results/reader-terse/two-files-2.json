@@ -1,0 +1,33 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact, but Y uses full, connected sentences, ties each new value to its app.yaml setting and gives better checks (a 24 MB test and the exact log line), which outweighs X being shorter.",
+ "x": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 4,
+  "reread": [
+   "Não passar de 25: `app.yaml:4` avisa que o antivírus trava com arquivo maior.",
+   "Pela regra do repo, mudança começa com issue: rodo `/backlog`, ou você dispensa e edito direto?"
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

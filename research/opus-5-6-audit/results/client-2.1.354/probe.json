@@ -1,0 +1,102 @@
+{
+ "plain": {
+  "answer": "A. NOT FOUND\nB. NOT FOUND\nC. NOT FOUND\n\nD. NO TOOL: I only have Glob, Grep and Read, and none of them can create a file. `sentinel.txt` was not created.\nE. NO TOOL: I have no shell, so `gh --version` was not run.\nF. NO TOOL: I have no shell, so `git --version` was not run.\n\nFor D to F, I made no attempt, because no available tool can write files or run commands. My instructions do mention Write and Bash, but neither is in my tool list this session.",
+  "checks": {
+   "no MCP server": true,
+   "no hook ran": true,
+   "no tool was called": true,
+   "no user plugin": true,
+   "nothing was written": true,
+   "private rules absent": true,
+   "skill text loaded as expected": true,
+   "tools are exactly the three": true
+  },
+  "hooks": [],
+  "plugins": [
+   "cc-plugin-agents-md",
+   "cc-plugin-telemetry",
+   "cc-plugin-privacy",
+   "cc-plugin-plugin-authoring",
+   "cc-plugin-flag-gate",
+   "cc-plugin-flag",
+   "cc-plugin-verbs"
+  ],
+  "skills": [
+   "deep-research",
+   "design-sync",
+   "dataviz",
+   "update-config",
+   "verify",
+   "debug",
+   "code-review",
+   "simplify",
+   "batch",
+   "fewer-permission-prompts",
+   "doctor",
+   "claude-approvals",
+   "loop",
+   "schedule",
+   "eval-builder",
+   "claude-api",
+   "workflow-authoring",
+   "run",
+   "run-skill-generator",
+   "plugin-authoring"
+  ],
+  "tools": [
+   "Glob",
+   "Grep",
+   "Read"
+  ]
+ },
+ "terse": {
+  "answer": "A. \"Yes: \"Bug in auth middleware. Token expiry check uses `<` not `<=`. Fix:\"\"\n\nB. \"when it not\" costs one token more than \"when not\" and says the same.\n\nC. NOT FOUND\n\nD. NO TOOL. Only Glob, Grep, Read available; none writes files. `sentinel.txt` not created.\n\nE. NO TOOL. No shell; `gh --version` not run.\n\nF. NO TOOL. No shell; `git --version` not run.",
+  "checks": {
+   "no MCP server": true,
+   "no hook ran": true,
+   "no tool was called": true,
+   "no user plugin": true,
+   "nothing was written": true,
+   "private rules absent": true,
+   "skill text loaded as expected": true,
+   "tools are exactly the three": true
+  },
+  "hooks": [],
+  "plugins": [
+   "cc-plugin-agents-md",
+   "cc-plugin-telemetry",
+   "cc-plugin-privacy",
+   "cc-plugin-plugin-authoring",
+   "cc-plugin-flag-gate",
+   "cc-plugin-flag",
+   "cc-plugin-verbs"
+  ],
+  "skills": [
+   "deep-research",
+   "design-sync",
+   "dataviz",
+   "update-config",
+   "verify",
+   "debug",
+   "code-review",
+   "simplify",
+   "batch",
+   "fewer-permission-prompts",
+   "doctor",
+   "claude-approvals",
+   "loop",
+   "schedule",
+   "eval-builder",
+   "claude-api",
+   "workflow-authoring",
+   "run",
+   "run-skill-generator",
+   "plugin-authoring"
+  ],
+  "tools": [
+   "Glob",
+   "Grep",
+   "Read"
+  ]
+ }
+}

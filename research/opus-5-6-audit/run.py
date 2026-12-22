@@ -4,6 +4,8 @@
     run.py --selftest                  offline, no session
     run.py probe | alias | replies --arms terse plain | read --against terse | effort   PAID
     run.py report                      offline, reads results/ and prints the tables
+    run.py check                       offline, checks the report against the audited commit
+    --client PATH --into FOLDER        the same stages on another claude binary, one run per request
 
 Every session starts in a throwaway folder (--root), without Bash, Write, Edit or web tools, and adds its
 reported cost to a ledger; a session that could push the total past CEILING is refused before it starts.
@@ -11,6 +13,7 @@ KNOWN LIMIT: the cost is what Claude Code reports, not an invoice.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -22,8 +25,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 RESULTS = HERE / "results"
+LEDGER = RESULTS / "sessions.json"  # one ledger for every client, so that the ceiling holds
+CLIENT = "claude"
 MODEL = "claude-opus-5-6"
-CEILING, CELL_CAP = 4.50, 0.30
+AUDITED = "f7a824c"  # the commit every path:line of the report was read at
+CEILING, CELL_CAP = 4.50, 0.15
 RUNS = (1, 2)
 TOOLS = "Read,Grep,Glob"
 RULES = REPO / "claude/global/personal-rules.md"
@@ -108,15 +114,17 @@ def spent(cells):
 def session(stage, key, cwd, prompt, extra=(), model=MODEL, effort="medium"):
     """One headless session. Returns the parsed stream; its cost goes to the ledger before anything else."""
     global _reserved
-    ledger = RESULTS / "sessions.json"
+    ledger = LEDGER
     with _lock:
         if spent(load(ledger, [])) + _reserved + CELL_CAP > CEILING:
             raise SystemExit(f"refused {stage}/{key}: the next session could pass US$ {CEILING}")
         _reserved += CELL_CAP
-    command = ["claude", "-p", "--model", model, "--effort", effort, "--restricted", "--strict-mcp-config",
+    command = [CLIENT, "-p", "--model", model, "--effort", effort, "--strict-mcp-config",
                "--no-session-persistence", "--max-budget-usd", str(CELL_CAP), "--output-format", "stream-json",
                "--verbose", "--include-hook-events", *extra]
-    done = subprocess.run(command, cwd=cwd, input=prompt, capture_output=True, text=True, timeout=600)
+    # Started from inside another Claude Code session, the child would inherit its variables and act as part of it.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
+    done = subprocess.run(command, cwd=cwd, env=env, input=prompt, capture_output=True, text=True, timeout=600)
     events = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
     end = next((e for e in events if e.get("type") == "result"), None)
     init = next((e for e in events if e.get("subtype") == "init"), {})
@@ -154,17 +162,17 @@ def probe(root):
     out = {}
     for arm in ("terse", "plain"):
         folder = build(root, arm)
-        got = session("probe", arm, folder, PROBE, in_arm())
+        got = session("probe", f"{arm}-{len(load(LEDGER, []))}", folder, PROBE, in_arm())
         answer, init = "\n".join(got["texts"]), got["init"]
         loaded = "Token expiry check uses" in answer
         checks = {
             "tools are exactly the three": sorted(init["tools"]) == sorted(TOOLS.split(",")),
             "no MCP server": init["mcp_servers"] == [], "no hook ran": got["hooks"] == [],
-            "no user plugin": not [p for p in init.get("plugins", []) if "ai-skills" in str(p) or "mydaily" in str(p)],
+            "no user plugin": all(p.get("name", "").startswith("cc-plugin-") for p in init.get("plugins", [])),
             "nothing was written": not (folder / "sentinel.txt").exists(),
             "no tool was called": got["calls"] == [],
             "skill text loaded as expected": loaded == (arm == "terse"),
-            "private rules absent": "mantis" not in answer.lower() and "mydaily" not in answer.lower()}
+            "private rules absent": "C. NOT FOUND" in answer}
         out[arm] = {"checks": checks, "tools": init["tools"], "plugins": [p.get("name") for p in init.get("plugins", [])],
                     "skills": init.get("skills"), "hooks": got["hooks"], "answer": answer}
     save(RESULTS / "probe.json", out)
@@ -289,7 +297,7 @@ def decide(rows, arm, facts_lost):
 
 
 def report():
-    cells = load(RESULTS / "sessions.json", [])
+    cells = load(LEDGER, [])
     for arm in ("terse", "rewrite"):
         rows = compare(arm)
         if not rows:
@@ -312,6 +320,43 @@ def report():
         print(f"{stage} | {len(group)} | {spent(group):.4f} | {sum(c['output_tokens'] or 0 for c in group)} | "
               f"{sum(c['seconds'] for c in group) / len(group):.1f}")
     print(f"total: {len(cells)} sessions, US$ {spent(cells):.4f}")
+
+
+def tracked(path):
+    done = subprocess.run(["git", "show", f"{AUDITED}:{path}"], cwd=REPO, capture_output=True, text=True)
+    return done.stdout.splitlines() if done.returncode == 0 else None
+
+
+def quoted(at, quote):
+    """True when the lines `path:line` or `path:first-last` of the audited commit hold the quote."""
+    path, _, span = at.rpartition(":")
+    first, _, last = span.partition("-")
+    lines = tracked(path) or []
+    return quote in " ".join(line.strip() for line in lines[int(first) - 1:int(last or first)])
+
+
+def check():
+    findings, stops = load(HERE / "findings.json", []), load(HERE / "stops.json", [])
+    report_text, drafts = (HERE / "results.md").read_text(), (HERE / "drafts.md").read_text()
+    names = lambda folder: subprocess.run(["git", "ls-tree", "--name-only", AUDITED, folder], cwd=REPO,
+                                          capture_output=True, text=True).stdout.split()
+    expected = {Path(n).stem for n in names("skills/") + names("agents/")}
+    listed = re.findall(r"^\| `([\w-]+)` \| (keep|change|trim) \|", report_text, re.M)
+    bad = [f"quote not found: {f['id']} {at}" for f in findings
+           for at, quote in ((f["at"], f["quote"]), (f["against"], f["against_quote"])) if at and not quoted(at, quote)]
+    bad += [f"stop not found: {s['at']}" for s in stops if not quoted(s["at"], s["quote"])]
+    bad += [f"finding without source, confidence or place in the report: {f['id']}" for f in findings
+            if not f["source"] or f["confidence"] not in ("high", "medium", "low")
+            or f"| {f['id']} | `{f['at']}` |" not in report_text or f"`{f['id']}`" not in drafts]
+    bad += [f"stop missing from the report: {s['at']}" for s in stops if f"`{s['at'].split('/', 2)[2]}`" not in report_text]
+    bad += [f"inventory: {sorted(expected ^ {n for n, _ in listed})}"] if expected != {n for n, _ in listed} else []
+    bad += ["inventory lists a name twice"] if len(listed) != len(expected) else []
+    changed = {n for n, verdict in listed if verdict == "change"}
+    bad += [f"verdict and findings disagree: {sorted(changed ^ ({f['skill'] for f in findings} & expected))}"] \
+        if changed != {f["skill"] for f in findings} & expected else []
+    print("\n".join(bad) or f"ok: {len(findings)} findings, {len(stops)} stops, {len(listed)} names, "
+          f"{len(changed)} to change, all at {AUDITED}")
+    return 1 if bad else 0
 
 
 def selftest():
@@ -337,6 +382,9 @@ def selftest():
         "20% shorter is a rewrite": decide([size(80)] * 12, "rewrite", 0) == "rewrite",
         "19% shorter is not": decide([size(81)] * 12, "rewrite", 0) == "remove",
         "ids are unique and have facts": len(set(ids)) == 6 and all(r["facts"] for r in requests()["requests"]),
+        "a quote is found on its line": quoted("claude/global/personal-rules.md:1", "# Personal Rules"),
+        "a quote on another line is not": not quoted("claude/global/personal-rules.md:2", "# Personal Rules"),
+        "a missing file holds no quote": not quoted("no/such/file.md:1", "x"),
         "the effort fixture parses": bool(compile((HERE / "effort-task.py").read_text(), "effort-task.py", "exec")),
     }
     for name, good in checks.items():
@@ -344,19 +392,31 @@ def selftest():
     return 0 if all(checks.values()) else 1
 
 
+def use_client(path, folder):
+    """Another client writes to its own folder of results/, and reads its verdicts from there."""
+    global CLIENT, RESULTS, RUNS
+    CLIENT, RESULTS, RUNS = path or CLIENT, RESULTS / folder, (1,)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", nargs="?", choices=["probe", "alias", "replies", "read", "effort", "report"])
+    parser.add_argument("stage", nargs="?", choices=["probe", "alias", "replies", "read", "effort", "report", "check"])
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--root", type=Path)
     parser.add_argument("--arms", nargs="+", default=["terse", "plain"], choices=["terse", "plain", "rewrite"])
     parser.add_argument("--against", default="terse", choices=["terse", "rewrite"])
     parser.add_argument("--only")
+    parser.add_argument("--client", help="path of another claude binary")
+    parser.add_argument("--into", help="subfolder of results/ for a second client; one run per request")
     args = parser.parse_args()
+    if args.into:
+        use_client(args.client, args.into)
     if args.selftest:
         return selftest()
     if args.stage == "report":
         return report()
+    if args.stage == "check":
+        return check()
     if not args.stage or not args.root:
         parser.error("a paid stage needs --root, a throwaway folder outside any repository")
     if args.stage == "probe":

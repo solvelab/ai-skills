@@ -1,0 +1,35 @@
+{
+ "prefer": "X",
+ "reason": "Os dois trazem todos os fatos, mas X é mais direto de aplicar: diz logo que só o nginx.conf muda, comenta no próprio bloco a origem de cada valor e mostra como confirmar a causa antes de mexer, enquanto Y, embora mais cuidadoso com o timeout de 65s e o diagnóstico do 413, carrega mais condicionais.",
+ "x": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 5,
+  "reread": [
+   "Não use `0` (ilimitado) nem um valor bem maior: o comentário em `app.yaml:4` avisa que o antivírus trava acima de 25 MB."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 4,
+  "reread": [
+   "Se precisar aceitar exatamente 25 MB, use `26m`, mas só depois de confirmar que o app realmente aplica o `max_mb`.",
+   "Se registrar, a configuração nova não está ativa ou outro bloco a sobrescreve. Se não registrar, o limite está em outra camada, como um CDN ou balanceador na frente, ou o próprio app."
+  ]
+ }
+}

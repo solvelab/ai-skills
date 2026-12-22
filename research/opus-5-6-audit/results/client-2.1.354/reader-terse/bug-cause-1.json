@@ -1,0 +1,29 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact and the same fix, but Y reads in full connected sentences, explains what the margin is for, shows before and after in a table and ends with a clear question, while X is clipped and closes on terse jargon, despite its useful ready-made test.",
+ "x": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 4,
+  "reread": [
+   "Agravante: `needs_refresh` só fica verdadeiro com idade `> 3300`, e `validate` já rejeita com `>= 3300`.",
+   "Para aplicar pelo rito: `/backlog` primeiro, ou me dê waiver explícito."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

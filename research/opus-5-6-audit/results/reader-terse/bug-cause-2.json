@@ -1,0 +1,29 @@
+{
+ "prefer": "X",
+ "reason": "X explica a causa e a janela de renovação inexistente em frases completas, alerta contra os atalhos errados (zerar a margem ou aumentar o TTL) e traz um teste pronto, enquanto Y diz o mesmo de forma mais curta, porém telegráfica.",
+ "x": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "cause",
+   "real_limit",
+   "no_refresh_window",
+   "fix",
+   "do_not_touch"
+  ],
+  "readability": 4,
+  "reread": [
+   "Agrava: `needs_refresh` usa `>` 3300, `validate` usa `>=` 3300.",
+   "E 60 min contam desde `issued_at`, não desde a última atividade: sem refresh, usuário ativo também cai aos 60."
+  ]
+ }
+}

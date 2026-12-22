@@ -1,0 +1,36 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact, but Y uses full sentences that a reader coming in cold follows on the first pass, and it says what is needed to run the e2e tests before the merge, while X stays close to clipped notes and mentions \"linhas antigas\" before explaining them.",
+ "x": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 4,
+  "reread": [
+   "PR #212 aberto, não mergeado. Falta decisão sua sobre as linhas antigas (no fim)."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

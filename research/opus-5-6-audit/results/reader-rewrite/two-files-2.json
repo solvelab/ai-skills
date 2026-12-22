@@ -1,0 +1,35 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact clearly, but Y's default of 25m is the safer change to apply, since it keeps oversized files away from the antivirus until the app's own check is confirmed, and it also says the main nginx.conf was not seen, while X recommends 26m with that check still unverified.",
+ "x": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 4,
+  "reread": [
+   "Como o nginx passará a aceitar um pouco mais que isso, quem protege o antivírus é o `max_mb: 25`.",
+   "Se quiser que eu aplique, pela sua regra isso começa com `/backlog`, ou você me dispensa disso explicitamente."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 4,
+  "reread": [
+   "Não passe disso nem use `0` (sem limite): o `app.yaml:4` avisa que o antivírus trava com arquivo maior que 25 MB."
+  ]
+ }
+}

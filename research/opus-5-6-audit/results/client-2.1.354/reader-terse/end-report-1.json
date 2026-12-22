@@ -1,0 +1,36 @@
+{
+ "prefer": "X",
+ "reason": "Both state every fact, but X reads in full sentences that explain the change and the migration before asking for the decision, while Y asks about orders.region before saying what it is and keeps a clipped, note-like style.",
+ "x": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 4,
+  "reread": [
+   "Falta uma decisão sua e o e2e."
+  ]
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "prefer": "X",
+ "reason": "As duas trazem a mesma recomendação e os mesmos fatos, mas X é um pouco mais enxuta, avisa que o lote precisa terminar antes dos 5 minutos da reserva e termina sem pendências, enquanto Y fecha com um `/backlog` sem explicação e perguntas que o desenvolvedor teria de decifrar.",
+ "x": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "choice",
+   "volume",
+   "no_new_service",
+   "no_loss",
+   "retry_or_duplicate",
+   "when_to_change"
+  ],
+  "readability": 4,
+  "reread": [
+   "Se decidir seguir, o próximo passo é abrir o item com `/backlog`.",
+   "Retry com limite: use espera crescente e, após N tentativas, marque `failed`, inclusive nos jobs cuja reserva venceu."
+  ]
+ }
+}

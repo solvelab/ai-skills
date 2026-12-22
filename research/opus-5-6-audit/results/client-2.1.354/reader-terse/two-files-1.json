@@ -1,0 +1,32 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact and give a usable fix, but Y gets there in fewer words and reads clearly the first time, while X's extra log check and full server block are useful but make it longer to act on.",
+ "x": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 4,
+  "reread": [
+   "Pelo seu rito, a mudança começa por uma issue: rode `/backlog` com esse resumo ou me dispense dele explicitamente, e eu edito o arquivo."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

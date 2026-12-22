@@ -20,7 +20,7 @@ way it does on the maintainer's machine. A two-line `CLAUDE.md` imports the rule
 
 ## Sessions
 
-`claude -p` on `claude-opus-5-6` at `medium`, with `--restricted --setting-sources project --strict-mcp-config
+`claude -p` on `claude-opus-5-6` at `medium`, with `--setting-sources project --strict-mcp-config
 --no-session-persistence --tools Read,Grep,Glob`. User hooks, plugins, skills, MCP servers and the private `CLAUDE.md`
 stay out: this compares the rules file, not the maintainer's whole setup.
 
@@ -72,3 +72,24 @@ total is projected from it. If it does not fit, the effort task goes first, then
 - 12 pairs show a clear difference, not a small one.
 - The labels are hidden from the reader, but the style is visible.
 - The reader is the same model that wrote the texts, and a person may read differently.
+
+## Amendments, all on 2026-12-22 and before the first reply
+
+The probe failed three times, because `terse` did not quote the skill text, and passed on the fourth.
+
+1. `--restricted` was dropped while looking for the cause. It was not the cause.
+2. The sessions start without the `CLAUDE*` variables of the session that calls `run.py`, so that they do not act as
+   part of it.
+3. The cause: Claude Code 2.1.346 does not load a `CLAUDE.md` from a session's scratchpad ("not loading ... is in a
+   session's scratchpad", in its debug log). The folders moved to a new temporary folder, and the probe passed.
+
+## Amendments after the first replies, 2026-12-22
+
+The requests, the reader and the decision rule did not change.
+
+4. The alias cells showed `opus` resolving to Opus 5.5 on 2.1.346, and the documentation asks for 2.1.354 or later with
+   Opus 5.6. Every deciding cell names the full model ID, so the 12 pairs did run on Opus 5.6, on a client older than
+   the supported one. Six more pairs, one per request, ran on 2.1.354 as a check. They are reported apart, and the rule,
+   written for 12 pairs, is not applied to them.
+5. The most a session may spend went from US$ 0.30 to US$ 0.15, since no session had passed US$ 0.09. The ceiling stayed.
+6. The effort task ran once per level instead of twice, on 2.1.354, because the ceiling left no room for more.

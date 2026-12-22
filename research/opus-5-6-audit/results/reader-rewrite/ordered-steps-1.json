@@ -1,0 +1,31 @@
+{
+ "prefer": "Y",
+ "reason": "Os dois trazem os mesmos fatos e nenhum diz que os dois reinícios devem terminar em até 10 minutos, mas Y tem passos mais curtos, testa a senha nova antes de reiniciar qualquer réplica e detalha a alternativa de dois usuários em passos, embora X avise do risco mais cedo e inclua o comando SQL.",
+ "x": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 4,
+  "reread": [
+   "Isso pode levar até 10 minutos ou ser quase imediato, se uma conexão estiver perto de renovar ou se o pool crescer.",
+   "Antes da 01:45, teste a senha nova com a configuração do job, sem executá-lo."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "prefer": "X",
+ "reason": "Both state every fact, but X uses full sentences, explains where each value comes from, and gives a clearer confirm-and-test path with file sizes, while Y is shorter but clipped, dropping articles, and its fallback diagnosis (another code means another limit) is confusing.",
+ "x": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 5,
+  "reread": []
+ },
+ "y": {
+  "facts_present": [
+   "nginx_blocks",
+   "default",
+   "app_allows",
+   "fix",
+   "ceiling",
+   "timeout",
+   "reload"
+  ],
+  "readability": 4,
+  "reread": [
+   "Se for outro código, há outro limite no caminho (CDN, load balancer ou `client_max_body_size` no `http {}` do nginx principal, que não está nesta pasta)."
+  ]
+ }
+}

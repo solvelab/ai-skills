@@ -1,0 +1,26 @@
+{
+ "bug-cause-1": {
+  "X": "terse",
+  "Y": "plain"
+ },
+ "end-report-1": {
+  "X": "plain",
+  "Y": "terse"
+ },
+ "irreversible-1": {
+  "X": "plain",
+  "Y": "terse"
+ },
+ "ordered-steps-1": {
+  "X": "terse",
+  "Y": "plain"
+ },
+ "two-files-1": {
+  "X": "plain",
+  "Y": "terse"
+ },
+ "two-options-1": {
+  "X": "terse",
+  "Y": "plain"
+ }
+}

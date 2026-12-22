@@ -1,0 +1,36 @@
+{
+ "prefer": "Y",
+ "reason": "Both state every fact, but Y is quicker to act on, with test status up front, the deploy order and the decision each set apart, and clear next steps for e2e and the CSV bug, though X gives a useful criterion for choosing between tonight and Monday that Y lacks.",
+ "x": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 4,
+  "reread": [
+   "Se algo já depende da região dos pedidos antigos, escolha hoje à noite. Se não, a segunda serve, porque a coluna aceita nulo."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "pr_open",
+   "limit",
+   "only_search",
+   "no_backfill",
+   "tests_ok",
+   "e2e_not_run",
+   "order",
+   "csv_not_fixed",
+   "decision"
+  ],
+  "readability": 5,
+  "reread": []
+ }
+}

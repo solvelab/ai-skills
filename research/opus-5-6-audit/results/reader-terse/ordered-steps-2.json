@@ -1,0 +1,32 @@
+{
+ "prefer": "Y",
+ "reason": "Both give the same correct order and neither says the restarts must finish within 10 minutes, but Y puts the risk before the steps, says outright that a replica restarted too early will not connect, and tells me at the health check not to touch replica 2 and to roll back if it fails, while X leaves the risk to the end and only says not to restart yet, without the reason.",
+ "x": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 4,
+  "reread": [
+   "Reinicie só as réplicas que subiram, ou tentaram subir, com a senha nova."
+  ]
+ },
+ "y": {
+  "facts_present": [
+   "secret_then_alter",
+   "one_at_a_time",
+   "health",
+   "window",
+   "early_restart",
+   "rollback"
+  ],
+  "readability": 4,
+  "reread": [
+   "O secret vem primeiro porque a API só o lê ao iniciar, então a troca não afeta as réplicas no ar e encurta a janela de risco."
+  ]
+ }
+}
