@@ -417,6 +417,12 @@ def check_limits(skill: str, text: str) -> None:
         add(skill, "C10 frontmatter limits",
             "frontmatter nesting exhausts the YAML parser — the payload is small, its structure is not")
         return
+    except Exception as exc:                         # noqa: BLE001 - reported with its type, never swallowed
+        # A value the parser recognises and cannot build: `2024-13-45` raises ValueError, and other tags
+        # raise other types. Same defect and same fix as scripts/validate-agents.py (issue #432).
+        add(skill, "C10 frontmatter limits",
+            f"a frontmatter value cannot be built by the YAML parser: {type(exc).__name__}: {str(exc)[:90]}")
+        return
     if not isinstance(data, dict):
         return                                       # the CI frontmatter loop reports the shape
     for field, limit in FRONTMATTER_LIMITS:
@@ -598,7 +604,7 @@ def check_anti_trigger(skill: str, text: str) -> None:
         return                                       # C4 already reports the missing frontmatter
     try:
         data = _yaml.safe_load(fm[1])
-    except (_yaml.YAMLError, RecursionError):
+    except Exception:                                # noqa: BLE001 - the same block, parsed the same way
         return                                       # C10 already reports the parse failure
     desc = data.get("description") if isinstance(data, dict) else None
     if not isinstance(desc, str):
