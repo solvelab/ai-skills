@@ -98,3 +98,29 @@ The maintainer approved US$ 5 in total. The cost is the `total_cost_usd` of Clau
 4. A session is refused when the total plus 0.60 would pass US$ 4.80. One with no reported cost is booked at 0.60 and stops
    the measurement.
 5. A session cut by its cap leaves together with its pair. Two of them stop the measurement.
+
+## Amendment 1, 2026-12-22, after round 1 and before any score was read
+
+Both sessions of `diff-blocks` were cut by their cap, and rule 5 of *Money* stopped the measurement with US$ 2.58 spent.
+The person in charge of the queue approved what follows, inside the same limit.
+
+1. `diff-blocks` leaves because of its cost, at both levels. Its two sessions stay in the total, and nothing is compared
+   between levels from them. The gap is averaged over the two reviews.
+2. Round 2 runs both reviews. A third pair of `agents-gate` runs only when it fits in US$ 4.80 by the rule of *Money*,
+   with the average of the reviews still to run. Cost alone decides it, before any score is read.
+3. If another session is cut, the paid sessions end there and the report uses what exists.
+4. The conclusion covers review work only. If the rule gives `medium`, the recommendation is `medium` for reviews, and the
+   `strong` tier as a whole stays at `high` until writing code is measured. With `high` or "no clear difference", `high`
+   stays.
+
+The trial still counts, because the prompts, files, key, grader and thresholds of the two reviews did not change. What
+was already known when this was decided: the cost of each session, and that the trial gave 10 findings, none malformed, 5
+of them outside the key. No score, finding or mapping had been opened.
+
+The sample is smaller, and so is what it shows (`power.py`):
+
+| True gap | 2 rounds: says `high` / `medium` | With a third pair of `agents-gate`: says `high` / `medium` |
+|---|---|---|
+| 0 | 5% / 71% | 5% / 73% |
+| 10 points | 24% / 34% | 33% / 25% |
+| 20 points | 50% / 7% | 74% / 5% |

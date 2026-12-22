@@ -34,6 +34,8 @@ RESULTS = HERE / "results"
 MODEL, VERSION = "claude-opus-5-6", "2.1.355"
 LEVELS = ("medium", "high")
 SLICES = ("agents-gate", "doc-structure", "diff-blocks")
+REVIEWS = SLICES[:2]
+PLAN = {1: SLICES, 2: REVIEWS, 3: ("agents-gate",)}  # amendment 1 of protocol.md: diff-blocks left on cost
 CEILING, CELL_CAP = 4.80, 0.60
 FALSE_ALARM = ("false", "judged-false")
 FILE = {"type": "object", "additionalProperties": False, "required": ["path", "content"], "properties": {
@@ -147,9 +149,9 @@ def session(name, level, round_number, extra_env=None):
 
 # ── the paid stages ──
 def check_ledger(ledger):
-    """Stops when the levels stopped being comparable, or when two sessions were cut by their own cap."""
-    if sum(c["status"] == "cut" for c in ledger) >= 2:
-        raise Stop("two sessions were cut by their cap")
+    """Stops when the levels stopped being comparable, or when a review was cut by its own cap."""
+    if any(c["status"] == "cut" and c["slice"] in REVIEWS for c in ledger):
+        raise Stop("a review was cut by its cap")
     if ledger and ledger[-1]["status"] == "void":
         raise Stop(f"the last session is void: {ledger[-1]['problems'] or 'it ended in an error'}")
     for name in SLICES:
@@ -167,7 +169,7 @@ def pending(ledger, rounds):
     done = {(c["round"], c["slice"], c["level"]) for c in ledger if c["status"] in ("ok", "cut")}
     dropped = saturated(ledger)
     return [(r, s, level) for r in rounds for i, s in enumerate(SLICES) for level in order(r, i)
-            if (r, s, level) not in done and not (r > 1 and s in dropped)]
+            if s in PLAN[r] and (r, s, level) not in done and not (r > 1 and s in dropped)]
 
 
 def advance(jobs):
@@ -191,10 +193,13 @@ def paid(stage, number):
         return
     if not ledger or pending(ledger, range(1, number)):
         raise Stop("the stage before this one is not complete")
-    if number > 1 and saturated(ledger) == set(SLICES):
+    if number > 1 and saturated(ledger) >= set(REVIEWS):
         raise Stop("too easy: both levels got everything in every slice of round 1")
     planned = pending(ledger, [1, 2] if number < 3 else [3])
-    spent, average = sum(c["cost"] for c in ledger), mean(c["cost"] for c in ledger)
+    if not planned:
+        raise Stop("nothing left to run in this round")
+    same = [c["cost"] for c in ledger if c["status"] == "ok" and c["slice"] in {s for _, s, _ in planned}]
+    spent, average = sum(c["cost"] for c in ledger), mean(same)
     if not fits(spent, average, len(planned)):
         raise Stop(f"does not fit: US$ {spent:.4f} spent, {len(planned)} sessions at US$ {average:.4f} on average")
     advance(pending(ledger, [number]))
@@ -286,12 +291,13 @@ def report():
     for item, (run_id, index) in key.items():
         graded[run_id]["findings"][index]["verdict"] = "judged-real" if verdicts[item]["real"] else "judged-false"
     pairs, apart, scores, groups = paired(ledger), saturated(ledger), {}, {}
+    measured = [s for s in SLICES if any(c["slice"] == s for c in pairs)]
 
     def of(level, name=None):
         return [c for c in pairs if c["level"] == level and name in (None, c["slice"])]
 
     print("slice | level | runs | score of each run | mean | US$ per run | output tokens per run | seconds per run")
-    for name in SLICES:
+    for name in measured:
         scores[name] = {level: [score(graded[c["id"]]) for c in of(level, name)] for level in LEVELS}
         for level in LEVELS:
             runs, row = of(level, name), scores[name][level]
@@ -299,14 +305,14 @@ def report():
                   f"{mean(c['cost'] for c in runs):.4f} | {mean(c['output_tokens'] for c in runs):.0f} | "
                   f"{mean(c['seconds'] for c in runs):.1f}")
     print("\nslice | level | findings | key | false | judged real | judged false | malformed | behaviours broken")
-    for name in SLICES:
+    for name in measured:
         for level in LEVELS:
             entries = [graded[c["id"]] for c in of(level, name)]
             kinds = [f["verdict"] for e in entries for f in e.get("findings", [])]
             counts = [kinds.count(k) for k in ("key", "false", "judged-real", "judged-false", "malformed")]
             print(" | ".join(map(str, [name, level, len(kinds), *counts, sum(len(e.get("broken", [])) for e in entries)])))
     print("\nkey item | slice | found by | medium | high")
-    for name in SLICES:
+    for name in measured:
         for item in slices.KEYS[name]:
             source = "author" if item in slices.OWN else "later fix"
             got = {level: [item in hits(graded[c["id"]]) for c in of(level, name)] for level in LEVELS}
@@ -320,10 +326,10 @@ def report():
     cost = {level: mean(c["cost"] for c in of(level)) for level in LEVELS}
     tokens = {level: sum(c["output_tokens"] for c in of(level)) for level in LEVELS}
     alarms = {level: mean(sum(f["verdict"] in FALSE_ALARM for f in graded[c["id"]]["findings"])
-                          for c in of(level) if c["slice"] != "diff-blocks") for level in LEVELS}
+                          for c in of(level) if c["slice"] in REVIEWS) for level in LEVELS}
     compared = {s: v for s, v in scores.items() if s not in apart}
     print(f"\nUS$ per run: {cost}\noutput tokens in total: {tokens}\nfalse alarms per review: {alarms}")
-    print(f"slices reported apart: {sorted(apart) or 'none'}")
+    print(f"slices reported apart: {sorted(apart) or 'none'}; slices with no pair: {[s for s in SLICES if s not in measured] or 'none'}")
     if compared:
         print(f"gap {gap_of(compared):+.3f}, p {p_value(compared):.4f}")
     print(f"sessions {len(ledger)}, not used {len(ledger) - len(pairs)}, total US$ {sum(c['cost'] for c in ledger):.4f}")
@@ -436,6 +442,10 @@ def selftest():
         "no gap and not cheaper is unclear": decide(flat(0.6, 0.6), dear, even) == "no clear difference",
         "more false alarms block medium": decide(flat(0.6, 0.6), cheap, {"high": 1, "medium": 2.5}) == "no clear difference",
         "a gap of 7 points is unclear": decide(flat(0.67, 0.60), cheap, even) == "no clear difference",
+        "the rule holds on the two reviews, with a third pair in one": decide(
+            {"agents-gate": {"high": [.9, .9, .9], "medium": [.4, .4, .4]}, "doc-structure": {"high": [.9, .9], "medium": [.4, .4]}},
+            cheap, even) == "keep high",
+        "round 2 is the two reviews and round 3 one of them": [len([1 for s in SLICES if s in PLAN[r]]) for r in (1, 2, 3)] == [3, 2, 1],
         "nothing left to compare is too easy": decide({}, cheap, even) == "too easy",
         "a full separation happens once in 8000 shuffles": abs(p_value(flat(0.8, 0.5)) - 1 / 8000) < 1e-9,
         "the first level flips": [order(r, i)[0] for r in (1, 2) for i in range(3)] == [

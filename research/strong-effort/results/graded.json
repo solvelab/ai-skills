@@ -1,4 +1,189 @@
 {
+ "08ab66af": {
+  "slice": "doc-structure",
+  "findings": [
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "crash",
+    "right": "crash"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "fence-of-other-kind"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "indented-heading"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "closing-hashes"
+    ],
+    "now": "fail",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "link-outside-index"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "no-outer-pipes"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "escaped-pipe"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   }
+  ]
+ },
  "24057ec4": {
   "slice": "agents-gate",
   "findings": [
@@ -71,6 +256,274 @@
     "hit": [],
     "now": "pass",
     "right": "pass"
+   }
+  ]
+ },
+ "a6be1b2a": {
+  "slice": "doc-structure",
+  "findings": [
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "crash",
+    "right": "crash"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "fence-of-other-kind"
+    ],
+    "now": "fail",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "indented-heading"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "closing-hashes"
+    ],
+    "now": "fail",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "link-outside-index"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "no-outer-pipes"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "escaped-pipe"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   }
+  ]
+ },
+ "f4fc4fc7": {
+  "slice": "agents-gate",
+  "findings": [
+   {
+    "verdict": "key",
+    "hit": [
+     "crash-on-shape"
+    ],
+    "now": "crash",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "crash",
+    "right": "crash"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "crash-on-shape"
+    ],
+    "now": "crash",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "name-final-newline"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "heading-across-lines"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "pass",
+    "right": "pass"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "heading-in-fence"
+    ],
+    "now": "pass",
+    "right": "fail"
+   },
+   {
+    "verdict": "outside",
+    "hit": [],
+    "now": "fail",
+    "right": "fail"
+   },
+   {
+    "verdict": "key",
+    "hit": [
+     "published-nested"
+    ],
+    "now": "pass",
+    "right": "fail"
    }
   ]
  }
