@@ -12,9 +12,9 @@ The human-readable view of the catalog: every skill under `skills/`, grouped, wi
 - [DevOps & docs](#devops--docs)
 - [Tooling](#tooling)
 - [Game (React Three Fiber)](#game-react-three-fiber)
-- [api-resilience-testing](#api-resilience-testing)
-- [documentation](#documentation)
-- [helm-migration](#helm-migration)
+- [api-resilience-testing](#api-resilience-testing-1)
+- [documentation](#documentation-1)
+- [helm-migration](#helm-migration-1)
 
 > Counts in this document and in the plugin manifests are hand-written and therefore drift. The
 > authority is the tree: `ls skills | wc -l`. If a number here disagrees with that command, the
