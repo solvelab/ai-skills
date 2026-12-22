@@ -130,5 +130,137 @@
   "cache_write": 19328,
   "turns": 11,
   "seconds": 177.4
+ },
+ {
+  "id": "1ae66c8a",
+  "slice": "agents-gate",
+  "round": 2,
+  "level": "medium",
+  "cost": 0.16516699999999998,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "a461fa0706755708",
+  "output_tokens": 5628,
+  "cache_read": 10955,
+  "cache_write": 6300,
+  "turns": 4,
+  "seconds": 48.5
+ },
+ {
+  "id": "a92456d1",
+  "slice": "agents-gate",
+  "round": 2,
+  "level": "high",
+  "cost": 0.23768700000000004,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "a461fa0706755708",
+  "output_tokens": 9254,
+  "cache_read": 10955,
+  "cache_write": 6300,
+  "turns": 4,
+  "seconds": 77.3
+ },
+ {
+  "id": "4a9f035a",
+  "slice": "doc-structure",
+  "round": 2,
+  "level": "high",
+  "cost": 0.44346300000000005,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "8ee32d64563bf316",
+  "output_tokens": 17935,
+  "cache_read": 17175,
+  "cache_write": 10163,
+  "turns": 5,
+  "seconds": 149.1
+ },
+ {
+  "id": "da14e29b",
+  "slice": "doc-structure",
+  "round": 2,
+  "level": "medium",
+  "cost": 0.29149820000000004,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "8ee32d64563bf316",
+  "output_tokens": 10338,
+  "cache_read": 17171,
+  "cache_write": 10160,
+  "turns": 5,
+  "seconds": 88.8
+ },
+ {
+  "id": "ea3ab11e",
+  "slice": "agents-gate",
+  "round": 3,
+  "level": "high",
+  "cost": 0.24293080000000003,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "a461fa0706755708",
+  "output_tokens": 9517,
+  "cache_read": 10954,
+  "cache_write": 6298,
+  "turns": 4,
+  "seconds": 80.6
+ },
+ {
+  "id": "b1329d9f",
+  "slice": "agents-gate",
+  "round": 3,
+  "level": "medium",
+  "cost": 0.173587,
+  "cost_reported": true,
+  "status": "ok",
+  "problems": [],
+  "version": "2.1.355",
+  "model": "claude-opus-5-6",
+  "billed": [
+   "claude-opus-5-6"
+  ],
+  "setup": "0777f3e5b255084b",
+  "input": "a461fa0706755708",
+  "output_tokens": 6049,
+  "cache_read": 10955,
+  "cache_write": 6300,
+  "turns": 4,
+  "seconds": 51.2
  }
 ]

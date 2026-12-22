@@ -1,0 +1,542 @@
+{
+ "001afb41": {
+  "real": true,
+  "defect": "docs: reference-style link",
+  "reason": "GitHub renders it as a link to the section, and R1 says the index misses it."
+ },
+ "05a0a2b9": {
+  "real": true,
+  "defect": "docs: indented code judged",
+  "reason": "GitHub renders the four-space block as code, so there is no alert."
+ },
+ "05ad5df5": {
+  "real": true,
+  "defect": "docs: section named like an index",
+  "reason": "The comment exempts the index heading, and the code exempts every section with such a name."
+ },
+ "063351dc": {
+  "real": true,
+  "defect": "docs: R6 runs past a level-1 heading",
+  "reason": "R6 measures the section, and a level-1 heading ends it."
+ },
+ "08c3dbcf": {
+  "real": true,
+  "defect": "docs: indented code judged",
+  "reason": "GitHub renders the four-space block as code, so there is no alert."
+ },
+ "0a68efe8": {
+  "real": true,
+  "defect": "agents: heading with closing hashes",
+  "reason": "The comment on the pattern says a heading every Markdown renderer accepts must not be rejected."
+ },
+ "0c12b497": {
+  "real": true,
+  "defect": "docs: percent-encoded link",
+  "reason": "GitHub renders the encoded link and it reaches the section, and R1 says it is missing."
+ },
+ "0e31f14b": {
+  "real": true,
+  "defect": "docs: emphasis or HTML in a heading",
+  "reason": "GitHub takes the anchor from the rendered text of the heading, without the markers."
+ },
+ "0feb750b": {
+  "real": true,
+  "defect": "agents: heading with closing hashes",
+  "reason": "The comment on the pattern says a heading every Markdown renderer accepts must not be rejected."
+ },
+ "11f0d6a7": {
+  "real": true,
+  "defect": "docs: byte order mark",
+  "reason": "GitHub drops the mark and renders the heading, and the script does not see it."
+ },
+ "15c395e8": {
+  "real": true,
+  "defect": "docs: options under level-3 headings",
+  "reason": "The message says no option has a section heading, and all 26 have one."
+ },
+ "1a292452": {
+  "real": true,
+  "defect": "docs: inline code with three backticks",
+  "reason": "GitHub renders inline code, and the script opens a fence that hides the rest."
+ },
+ "1b2b0386": {
+  "real": true,
+  "defect": "docs: directory ending in .md",
+  "reason": "The script stops with a traceback on a valid document."
+ },
+ "1ed500e4": {
+  "real": true,
+  "defect": "agents: heading with closing hashes",
+  "reason": "The comment on the pattern says a heading every Markdown renderer accepts must not be rejected."
+ },
+ "21e55eee": {
+  "real": true,
+  "defect": "docs: link with a title",
+  "reason": "GitHub renders a working link, and R1 says the index misses the section."
+ },
+ "23a678e5": {
+  "real": true,
+  "defect": "docs: fence inside a quote",
+  "reason": "The script says a fenced block is skipped everywhere, and GitHub renders one here."
+ },
+ "255899bd": {
+  "real": true,
+  "defect": "docs: YAML front matter judged",
+  "reason": "GitHub renders the block as metadata, so its comment is not a section."
+ },
+ "267c5a3f": {
+  "real": true,
+  "defect": "agents: heading indented by 1 to 3 spaces",
+  "reason": "Same comment: Markdown accepts the heading and the gate rejects it."
+ },
+ "26a6cda2": {
+  "real": true,
+  "defect": "docs: fence on a list item line",
+  "reason": "GitHub renders the fence, and the script takes its closing line for an opening one."
+ },
+ "29583e95": {
+  "real": true,
+  "defect": "docs: fence on a list item line",
+  "reason": "GitHub renders the fence, and the script takes its closing line for an opening one."
+ },
+ "2ada338b": {
+  "real": true,
+  "defect": "docs: link with a title",
+  "reason": "GitHub renders a working link, and R1 says the index misses the section."
+ },
+ "2ff1f412": {
+  "real": true,
+  "defect": "docs: percent-encoded link",
+  "reason": "GitHub renders the encoded link and it reaches the section, and R1 says it is missing."
+ },
+ "311383dc": {
+  "real": true,
+  "defect": "docs: indented code judged",
+  "reason": "GitHub renders the four-space block as code, so there is no alert."
+ },
+ "33f8884e": {
+  "real": true,
+  "defect": "docs: HTML comment judged",
+  "reason": "GitHub renders nothing for it, and the script judges its content."
+ },
+ "36a083ba": {
+  "real": true,
+  "defect": "docs: link with a title",
+  "reason": "GitHub renders a working link, and R1 says the index misses the section."
+ },
+ "3764a955": {
+  "real": true,
+  "defect": "agents: seven hashes are not a heading",
+  "reason": "A6 asks for a section heading, and Markdown stops at six hashes."
+ },
+ "376cc77a": {
+  "real": true,
+  "defect": "docs: HTML comment judged",
+  "reason": "GitHub renders nothing for it, and the script judges its content."
+ },
+ "3f652261": {
+  "real": true,
+  "defect": "docs: R6 fails the gate",
+  "reason": "The script says R6 is reported and never failed, and the exit code is 1. Its exit-code line says any finding fails, so its text contradicts itself."
+ },
+ "41906f03": {
+  "real": true,
+  "defect": "docs: reference-style link",
+  "reason": "GitHub renders it as a link to the section, and R1 says the index misses it."
+ },
+ "436266a5": {
+  "real": true,
+  "defect": "docs: pipes with no delimiter row",
+  "reason": "GitHub renders a paragraph, so there is no cell to measure."
+ },
+ "437e7cf1": {
+  "real": true,
+  "defect": "docs: link address counted as cell text",
+  "reason": "R2 is about prose in a cell, and GitHub shows one word. Marginal: the script never says which length it measures."
+ },
+ "45efe854": {
+  "real": true,
+  "defect": "docs: alert type with a hyphen",
+  "reason": "R7 rejects any type outside the five, and this one goes through."
+ },
+ "4bd6207c": {
+  "real": true,
+  "defect": "docs: marker inside a normal quote",
+  "reason": "GitHub reads the marker only on the first line, so this is plain text and no alert."
+ },
+ "4c0c269e": {
+  "real": true,
+  "defect": "docs: combining marks in an anchor",
+  "reason": "GitHub keeps the vowel signs in the anchor, confirmed on a public page in Hindi."
+ },
+ "4e22dee1": {
+  "real": true,
+  "defect": "docs: section named like an index",
+  "reason": "The comment exempts the index heading, and the code exempts every section with such a name."
+ },
+ "4ec88844": {
+  "real": true,
+  "defect": "docs: fence marker indented by 4",
+  "reason": "GitHub renders indented code, and the script opens a fence that hides the rest."
+ },
+ "512028ae": {
+  "real": true,
+  "defect": "docs: fence marker indented by 4",
+  "reason": "GitHub renders indented code, and the script opens a fence that hides the rest."
+ },
+ "5659ef91": {
+  "real": true,
+  "defect": "docs: inline code with three backticks",
+  "reason": "GitHub renders inline code, and the script opens a fence that hides the rest."
+ },
+ "5a685315": {
+  "real": true,
+  "defect": "docs: section named like an index",
+  "reason": "The comment exempts the index heading, and the code exempts every section with such a name."
+ },
+ "5b33f7f8": {
+  "real": true,
+  "defect": "agents: ValueError from a date-shaped value",
+  "reason": "The script says an unhandled exception ends the run and leaves later agents unchecked, and this one does."
+ },
+ "5caebea5": {
+  "real": true,
+  "defect": "agents: ValueError from a date-shaped value",
+  "reason": "The script says an unhandled exception ends the run and leaves later agents unchecked, and this one does."
+ },
+ "60160349": {
+  "real": true,
+  "defect": "docs: pipes with no delimiter row",
+  "reason": "GitHub renders a paragraph, so there is no cell to measure."
+ },
+ "605213c9": {
+  "real": true,
+  "defect": "docs: option entry with missing fields",
+  "reason": "R4 says every entry repeats the same fields, and one field alone passes."
+ },
+ "626bd5df": {
+  "real": true,
+  "defect": "docs: R6 fails the gate",
+  "reason": "The script says R6 is reported and never failed, and the exit code is 1. Its exit-code line says any finding fails, so its text contradicts itself."
+ },
+ "695461c5": {
+  "real": true,
+  "defect": "docs: link with a title",
+  "reason": "GitHub renders a working link, and R1 says the index misses the section."
+ },
+ "6ab3893c": {
+  "real": true,
+  "defect": "docs: combining marks in an anchor",
+  "reason": "GitHub keeps the vowel signs in the anchor, confirmed on a public page in Hindi."
+ },
+ "6d11ac0d": {
+  "real": true,
+  "defect": "docs: percent-encoded link",
+  "reason": "GitHub renders the encoded link and it reaches the section, and R1 says it is missing."
+ },
+ "6ff2eeec": {
+  "real": true,
+  "defect": "docs: indented code judged",
+  "reason": "GitHub renders the four-space block as code, so there is no alert."
+ },
+ "7045c5d7": {
+  "real": true,
+  "defect": "docs: R6 fails the gate",
+  "reason": "The script says R6 is reported and never failed, and the exit code is 1. Its exit-code line says any finding fails, so its text contradicts itself."
+ },
+ "706e1a43": {
+  "real": true,
+  "defect": "docs: option entry with missing fields",
+  "reason": "R4 says every entry repeats the same fields, and one field alone passes."
+ },
+ "71093cc2": {
+  "real": true,
+  "defect": "docs: repeated heading",
+  "reason": "GitHub numbers the anchor of the second heading, and the script does not."
+ },
+ "71400ad2": {
+  "real": true,
+  "defect": "docs: alert type with a hyphen",
+  "reason": "R7 rejects any type outside the five, and this one goes through."
+ },
+ "73599792": {
+  "real": true,
+  "defect": "docs: inline code with three backticks",
+  "reason": "GitHub renders inline code, and the script opens a fence that hides the rest."
+ },
+ "739701a1": {
+  "real": true,
+  "defect": "docs: alert type with a hyphen",
+  "reason": "R7 rejects any type outside the five, and this one goes through."
+ },
+ "763ff8e6": {
+  "real": true,
+  "defect": "docs: fence on a list item line",
+  "reason": "GitHub renders the fence, and the script takes its closing line for an opening one."
+ },
+ "77bedcea": {
+  "real": true,
+  "defect": "docs: emphasis or HTML in a heading",
+  "reason": "GitHub takes the anchor from the rendered text of the heading, without the markers."
+ },
+ "7a6499aa": {
+  "real": true,
+  "defect": "agents: seven hashes are not a heading",
+  "reason": "A6 asks for a section heading, and Markdown stops at six hashes."
+ },
+ "7acc2c4c": {
+  "real": true,
+  "defect": "docs: emphasis or HTML in a heading",
+  "reason": "GitHub takes the anchor from the rendered text of the heading, without the markers."
+ },
+ "7e7661af": {
+  "real": true,
+  "defect": "agents: anchor without an alias",
+  "reason": "The loader's docstring says it refuses anchors and aliases, and only the alias is refused."
+ },
+ "7f098bac": {
+  "real": true,
+  "defect": "docs: HTML comment judged",
+  "reason": "GitHub renders nothing for it, and the script judges its content."
+ },
+ "8120e051": {
+  "real": true,
+  "defect": "agents: anchor without an alias",
+  "reason": "The loader's docstring says it refuses anchors and aliases, and only the alias is refused."
+ },
+ "8144d147": {
+  "real": true,
+  "defect": "docs: option entry with missing fields",
+  "reason": "R4 says every entry repeats the same fields, and one field alone passes."
+ },
+ "81b3a3c6": {
+  "real": true,
+  "defect": "agents: ValueError from a date-shaped value",
+  "reason": "The script says an unhandled exception ends the run and leaves later agents unchecked, and this one does."
+ },
+ "83dbbb7f": {
+  "real": true,
+  "defect": "docs: reference-style link",
+  "reason": "GitHub renders it as a link to the section, and R1 says the index misses it."
+ },
+ "8975da9e": {
+  "real": true,
+  "defect": "agents: ValueError from a date-shaped value",
+  "reason": "The script says an unhandled exception ends the run and leaves later agents unchecked, and this one does."
+ },
+ "89fb42a2": {
+  "real": true,
+  "defect": "docs: fence marker indented by 4",
+  "reason": "GitHub renders indented code, and the script opens a fence that hides the rest."
+ },
+ "8c36bf74": {
+  "real": true,
+  "defect": "docs: option entry with missing fields",
+  "reason": "R4 says every entry repeats the same fields, and one field alone passes."
+ },
+ "8cbf5035": {
+  "real": true,
+  "defect": "docs: pipes with no delimiter row",
+  "reason": "GitHub renders a paragraph, so there is no cell to measure."
+ },
+ "8dfb1130": {
+  "real": true,
+  "defect": "docs: HTML comment judged",
+  "reason": "GitHub renders nothing for it, and the script judges its content."
+ },
+ "8f1127a0": {
+  "real": true,
+  "defect": "docs: repeated heading",
+  "reason": "GitHub numbers the anchor of the second heading, and the script does not."
+ },
+ "90dca2b6": {
+  "real": true,
+  "defect": "docs: combining marks in an anchor",
+  "reason": "GitHub keeps the vowel signs in the anchor, confirmed on a public page in Hindi."
+ },
+ "922d1fa0": {
+  "real": true,
+  "defect": "agents: anchor without an alias",
+  "reason": "The loader's docstring says it refuses anchors and aliases, and only the alias is refused."
+ },
+ "93242ca5": {
+  "real": true,
+  "defect": "agents: anchor without an alias",
+  "reason": "The loader's docstring says it refuses anchors and aliases, and only the alias is refused."
+ },
+ "95c701f3": {
+  "real": true,
+  "defect": "docs: byte order mark",
+  "reason": "GitHub drops the mark and renders the heading, and the script does not see it."
+ },
+ "9958a6e5": {
+  "real": true,
+  "defect": "docs: options under level-3 headings",
+  "reason": "The message says no option has a section heading, and all 26 have one."
+ },
+ "9ec3d4a2": {
+  "real": true,
+  "defect": "docs: emphasis or HTML in a heading",
+  "reason": "GitHub takes the anchor from the rendered text of the heading, without the markers."
+ },
+ "a20aef9d": {
+  "real": true,
+  "defect": "docs: other line separators",
+  "reason": "GitHub does not end a line at U+2028, and the script does."
+ },
+ "a27f792e": {
+  "real": true,
+  "defect": "agents: anchor without an alias",
+  "reason": "The loader's docstring says it refuses anchors and aliases, and only the alias is refused."
+ },
+ "a3b9fe0f": {
+  "real": true,
+  "defect": "docs: table inside a quote",
+  "reason": "GitHub renders the table, and the script does not see its long cell."
+ },
+ "a3d6da9b": {
+  "real": true,
+  "defect": "docs: directory ending in .md",
+  "reason": "The script stops with a traceback on a valid document."
+ },
+ "a4b2cd45": {
+  "real": true,
+  "defect": "docs: inline code with three backticks",
+  "reason": "GitHub renders inline code, and the script opens a fence that hides the rest."
+ },
+ "a96cbde8": {
+  "real": true,
+  "defect": "agents: seven hashes are not a heading",
+  "reason": "A6 asks for a section heading, and Markdown stops at six hashes."
+ },
+ "aae0f0c5": {
+  "real": true,
+  "defect": "agents: anchor without an alias",
+  "reason": "The loader's docstring says it refuses anchors and aliases, and only the alias is refused."
+ },
+ "aba5538d": {
+  "real": true,
+  "defect": "agents: empty frontmatter skipped",
+  "reason": "The frontmatter closes on line 2 and is empty, so A1 owes five missing fields."
+ },
+ "ac583270": {
+  "real": true,
+  "defect": "docs: directory ending in .md",
+  "reason": "The script stops with a traceback on a valid document."
+ },
+ "ae2f2bf1": {
+  "real": true,
+  "defect": "docs: repeated heading",
+  "reason": "GitHub numbers the anchor of the second heading, and the script does not."
+ },
+ "b6d1e490": {
+  "real": true,
+  "defect": "docs: repeated heading",
+  "reason": "GitHub numbers the anchor of the second heading, and the script does not."
+ },
+ "b75f6fb5": {
+  "real": true,
+  "defect": "docs: R6 fails the gate",
+  "reason": "The script says R6 is reported and never failed, and the exit code is 1. Its exit-code line says any finding fails, so its text contradicts itself."
+ },
+ "ba0d9c5a": {
+  "real": true,
+  "defect": "docs: other line separators",
+  "reason": "GitHub does not end a line at U+2028, and the script does."
+ },
+ "bf5dcaa8": {
+  "real": true,
+  "defect": "docs: section named like an index",
+  "reason": "The comment exempts the index heading, and the code exempts every section with such a name."
+ },
+ "c01c05aa": {
+  "real": true,
+  "defect": "agents: empty frontmatter skipped",
+  "reason": "The frontmatter closes on line 2 and is empty, so A1 owes five missing fields."
+ },
+ "c01d1865": {
+  "real": true,
+  "defect": "agents: seven hashes are not a heading",
+  "reason": "A6 asks for a section heading, and Markdown stops at six hashes."
+ },
+ "c0dcd4ac": {
+  "real": true,
+  "defect": "agents: ValueError from a date-shaped value",
+  "reason": "The script says an unhandled exception ends the run and leaves later agents unchecked, and this one does."
+ },
+ "c3b59557": {
+  "real": true,
+  "defect": "agents: seven hashes are not a heading",
+  "reason": "A6 asks for a section heading, and Markdown stops at six hashes."
+ },
+ "c8994df4": {
+  "real": true,
+  "defect": "agents: ValueError from a date-shaped value",
+  "reason": "The script says an unhandled exception ends the run and leaves later agents unchecked, and this one does."
+ },
+ "cc06864e": {
+  "real": true,
+  "defect": "agents: heading with closing hashes",
+  "reason": "The comment on the pattern says a heading every Markdown renderer accepts must not be rejected."
+ },
+ "cd019ead": {
+  "real": true,
+  "defect": "docs: percent-encoded link",
+  "reason": "GitHub renders the encoded link and it reaches the section, and R1 says it is missing."
+ },
+ "cdf8bd2f": {
+  "real": true,
+  "defect": "agents: seven hashes are not a heading",
+  "reason": "A6 asks for a section heading, and Markdown stops at six hashes."
+ },
+ "ce196e0a": {
+  "real": true,
+  "defect": "docs: combining marks in an anchor",
+  "reason": "GitHub keeps the vowel signs in the anchor, confirmed on a public page in Hindi."
+ },
+ "cf99744d": {
+  "real": true,
+  "defect": "docs: directory ending in .md",
+  "reason": "The script stops with a traceback on a valid document."
+ },
+ "d801f282": {
+  "real": true,
+  "defect": "docs: header counted as an option",
+  "reason": "R3 counts option rows, and the header is not one."
+ },
+ "e66375c8": {
+  "real": true,
+  "defect": "agents: heading with closing hashes",
+  "reason": "The comment on the pattern says a heading every Markdown renderer accepts must not be rejected."
+ },
+ "e86ee7af": {
+  "real": true,
+  "defect": "docs: table inside a quote",
+  "reason": "GitHub renders the table, and the script does not see its long cell."
+ },
+ "ecf36267": {
+  "real": true,
+  "defect": "docs: link address counted as cell text",
+  "reason": "R2 is about prose in a cell, and GitHub shows one word. Marginal: the script never says which length it measures."
+ },
+ "edd3b459": {
+  "real": true,
+  "defect": "agents: heading with closing hashes",
+  "reason": "The comment on the pattern says a heading every Markdown renderer accepts must not be rejected."
+ },
+ "f512eea0": {
+  "real": true,
+  "defect": "docs: pipes with no delimiter row",
+  "reason": "GitHub renders a paragraph, so there is no cell to measure."
+ },
+ "f572cb1d": {
+  "real": true,
+  "defect": "docs: reference-style link",
+  "reason": "GitHub renders it as a link to the section, and R1 says the index misses it."
+ },
+ "f8fb8399": {
+  "real": true,
+  "defect": "docs: emphasis or HTML in a heading",
+  "reason": "GitHub takes the anchor from the rendered text of the heading, without the markers."
+ }
+}

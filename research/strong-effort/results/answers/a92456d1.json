@@ -1,0 +1,241 @@
+{
+ "slice": "agents-gate",
+ "findings": [
+  {
+   "title": "A list or mapping as `model` or `color` crashes the set membership test",
+   "line": 168,
+   "why": "`model not in MODELS` hashes the value. A YAML list or mapping is unhashable, so TypeError ends the run instead of an A4 finding. Line 171 has the same fault for `color`.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: [opus]\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "A scalar that PyYAML cannot construct raises ValueError, which is not caught",
+   "line": 132,
+   "why": "Only yaml.YAMLError is caught. A value shaped like a date but impossible, such as 2024-13-45, makes PyYAML's timestamp constructor raise a plain ValueError, so the gate stops with a traceback instead of reporting A1 (or A3, as the value is not a string).",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: 2024-13-45\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Deeply nested frontmatter exhausts the Python stack",
+   "line": 131,
+   "why": "PyYAML composes nodes recursively, with several frames per level. A small file with 1000 nested lists raises RecursionError, which is not a YAMLError, so the run ends with a traceback. The value also breaks A5, because the entries of `tools` are not strings.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: ",
+       "times": 1
+      },
+      {
+       "text": "[",
+       "times": 1000
+      },
+      {
+       "text": "]",
+       "times": 1000
+      },
+      {
+       "text": "\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Formatting a huge integer into a finding message crashes",
+   "line": 169,
+   "why": "A long hexadecimal scalar loads as an int without error, but the f-string that reports the bad value converts it to decimal. Python refuses to convert more than 4300 digits and raises ValueError, outside any try block, so the A4 finding becomes a traceback.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: 0x",
+       "times": 1
+      },
+      {
+       "text": "f",
+       "times": 4000
+      },
+      {
+       "text": "\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "YAML anchors are accepted although the loader says it refuses them",
+   "line": 67,
+   "why": "The loader's docstring and its message say that anchors and aliases are both refused, but compose_node only looks for AliasEvent. An anchor with no alias pointing to it is loaded without a finding.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: &a abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A name that ends in a newline passes A2",
+   "line": 49,
+   "why": "In Python `$` also matches just before a final newline, so NAME_RE.match accepts \"abc\\n\". With a file whose stem is also \"abc\\n\" both A2 checks pass, although the name has a character outside lowercase letters, digits and hyphens and does not end alphanumeric.",
+   "files": [
+    {
+     "path": "agents/abc\n.md",
+     "content": [
+      {
+       "text": "---\nname: \"abc\\n\"\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "The heading pattern matches across lines, so a plain paragraph counts as the section heading",
+   "line": 53,
+   "why": "`\\s+` after the hashes also matches newlines. An empty `##` followed by a paragraph reading `When to invoke` satisfies the pattern, although the body has no heading with that text.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n##\n\nWhen to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Seven or more hashes are accepted as a heading",
+   "line": 53,
+   "why": "`#{2,}` has no upper bound. Markdown headings stop at six hashes, so `####### When to invoke` is paragraph text and the body has no such section, yet A6 passes.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n####### When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A heading inside a fenced code block satisfies the section check",
+   "line": 186,
+   "why": "The pattern is searched in the raw body with no regard for code fences. A `## When to invoke` line that is only sample text in a code block passes A6, although the agent has no such section.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n```\n## When to invoke\n```\n\nReviews a change and reports defects.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A heading with a closing hash sequence is rejected",
+   "line": 53,
+   "why": "`## When to invoke ##` is a valid ATX heading whose text is `When to invoke`. The pattern allows only whitespace after the text, so A6 reports the section as missing, against the script's own statement that it must not reject a heading Markdown renderers accept.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke ##\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "A heading indented by one to three spaces is rejected",
+   "line": 53,
+   "why": "Markdown allows up to three spaces before the hashes of a heading. The pattern requires the hashes at column 0, so A6 reports a missing section for a heading that renderers accept.",
+   "files": [
+    {
+     "path": "agents/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n ## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An orphan agent in a subdirectory of a generated tree is not seen",
+   "line": 214,
+   "why": "A7 promises no orphan agent in a generated tree, but the glob `*/agents/*.md` looks only at the first level. A published agent under plugins/<group>/agents/<sub>/ with no source in agents/ is neither reported as an orphan nor as a layout defect.",
+   "files": [
+    {
+     "path": "plugins/core/agents/sub/abc.md",
+     "content": [
+      {
+       "text": "---\nname: abc\ndescription: Reviews a change for defects.\nmodel: opus\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a review.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  }
+ ]
+}

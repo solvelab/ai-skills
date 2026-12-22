@@ -1,0 +1,499 @@
+{
+ "slice": "doc-structure",
+ "findings": [
+  {
+   "title": "A fence is closed by any fence-looking line, regardless of character or length",
+   "line": 109,
+   "why": "strip_fences toggles on every ``` or ~~~ line. A ```` block that shows a ``` block is one code block on GitHub, but the inner ``` ends it here, so example content is judged as document text.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n````\n```\n> [!DANGER]\n```\n````\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "A line of inline code written with three backticks is taken as a fence opener",
+   "line": 66,
+   "why": "The info string of a backtick fence cannot contain backticks, so ```npm install``` on one line is an inline code span. The script opens a fence there and blanks the rest of the document, hiding the unknown alert.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n```npm install```\n\n> [!DANGER]\n> Unknown type.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A fence opened on a list item's marker line is missed and its closer opens a false fence",
+   "line": 66,
+   "why": "FENCE only allows whitespace before the marker, so '- ```' is not seen as an opener. The closing ``` is then taken as an opener and everything after it is blanked, hiding the unknown alert.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n- ```\n  code\n  ```\n\nText.\n\n> [!DANGER]\n> Unknown type.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An indented code block is judged as document content",
+   "line": 72,
+   "why": "ALERT accepts any amount of leading whitespace. Four spaces after a blank line make an indented code block on GitHub, so this is a literal example and not a blockquote or alert.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\nExample:\n\n    > [!DANGER]\n    > text\n\nEnd.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Content inside an HTML comment is judged",
+   "line": 374,
+   "why": "Only fences are blanked. GitHub does not render a commented-out '##' section, so the index owes it no link, but R1 reports it as missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n<!--\n## Draft\n-->\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Escaped pipes split a cell, so an overlong cell passes R2",
+   "line": 168,
+   "why": "In GFM '\\|' is a literal pipe inside a cell. split('|') cuts there, so one cell of more than 160 characters is measured as two short ones.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n| a | b |\n|---|---|\n| k | ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 80
+      },
+      {
+       "text": " \\| ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 80
+      },
+      {
+       "text": " |\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Pipe tables without outer pipes are not seen",
+   "line": 68,
+   "why": "GFM makes the leading and trailing pipes optional. TABLE_ROW requires both, so this valid table with a 130-character cell is never checked.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\na | b\n--- | ---\nk | ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 130
+      },
+      {
+       "text": "\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A line with outer pipes but no delimiter row is treated as a table",
+   "line": 167,
+   "why": "Without a delimiter row GitHub renders the line as a paragraph, so there is no table cell. tables() never requires the delimiter and R2 rejects the paragraph.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n| ",
+       "times": 1
+      },
+      {
+       "text": "y",
+       "times": 130
+      },
+      {
+       "text": " |\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R6 is declared as reported and never failed, yet it makes the gate exit 1",
+   "line": 511,
+   "why": "The docstring, the constant's comment and the finding's own message say a long parent section is 'reported, not failed'. main() returns 1 for any finding, including R6.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Parent\n\n### Child one\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 20
+      },
+      {
+       "text": "\n### Child two\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 20
+      },
+      {
+       "text": "\n### Child three\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 20
+      },
+      {
+       "text": "\n### Child four\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 20
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Links anywhere in the document count as index entries",
+   "line": 202,
+   "why": "R1 requires the index to cover every '##', but 'linked' is collected from all lines. An index with no entries passes because a link at the end of the body points to the section.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\nNothing listed.\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      },
+      {
+       "text": "\nBack to [Setup](#setup).\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A content section named like an index is exempt from the index",
+   "line": 207,
+   "why": "Every section whose name is in INDEX_HEADINGS is excused, not only the heading used as the index. Here '## Index' is the index and '## Summary' is an ordinary section it does not list.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      },
+      {
+       "text": "\n## Summary\n\nClosing content.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "The -1 suffix GitHub adds to repeated heading anchors is ignored",
+   "line": 207,
+   "why": "The title takes #setup, so GitHub gives '## Setup' the anchor #setup-1. The index links to it correctly, but the script expects #setup and reports the section as missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Setup\n\n## Index\n\n- [Setup](#setup-1)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "The closing hashes of an ATX heading are kept as heading text",
+   "line": 67,
+   "why": "'## Setup ##' renders as 'Setup' with the anchor #setup. The script keeps 'Setup ##' and computes 'setup-', so a correct index entry is rejected.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup ##\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "ATX headings indented by one to three spaces are not seen",
+   "line": 67,
+   "why": "GFM allows up to three spaces before the hashes. HEADING is anchored at column 0, so the '  ## Usage' section, which the index does not list, goes unnoticed.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      },
+      {
+       "text": "\n  ## Usage\n\nText.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Underscore emphasis in a heading is kept in the computed anchor",
+   "line": 147,
+   "why": "GitHub builds the anchor from the rendered text, so '## _Setup_' gets #setup. anchor_of keeps the underscores and expects '_setup_', rejecting a working index link.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup)\n\n## _Setup_\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Combining marks are stripped from the computed anchor",
+   "line": 147,
+   "why": "Python's \\w does not match combining marks such as Devanagari vowel signs, while GitHub keeps them in the anchor. The working link to this heading never matches the computed anchor.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [हिन्दी](#हिन्दी)\n\n## हिन्दी\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Percent-encoded index links are not decoded",
+   "line": 202,
+   "why": "#instala%C3%A7%C3%A3o is the URL-encoded form of #instalação and works on GitHub. The target is compared without decoding, so the section is reported as missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Instalação](#instala%C3%A7%C3%A3o)\n\n## Instalação\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An index link with a title is not recognised",
+   "line": 71,
+   "why": "LINK_TARGET captures everything up to the parenthesis, so [Setup](#setup \"Setup guide\") yields 'setup \"Setup guide\"' and never matches the anchor of a valid link.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup](#setup \"Setup guide\")\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Reference-style index links are not recognised",
+   "line": 71,
+   "why": "[Setup][s] with the definition '[s]: #setup' renders as a working link to the section. Only inline links are collected, so the index is said to miss it.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n## Index\n\n- [Setup][s]\n\n[s]: #setup\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "x\n",
+       "times": 120
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An option entry that lacks fields passes R4",
+   "line": 295,
+   "why": "R4 says every option entry repeats the same fields in the same order. Only the order of the fields present is checked, so an entry with Tipo alone passes next to one that has all four.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# T\n\n#### `FIRST_VAR`\n\n**Tipo** port · **Padrão** `1` · **Faixa** `1`-`2` · **Recarrega** no\n\n#### `SECOND_VAR`\n\n**Tipo** port\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A directory whose name ends in .md crashes the scan",
+   "line": 485,
+   "why": "rglob('*.md') also returns directories. The directory docs/guide.md is passed to read_text, which raises IsADirectoryError.",
+   "files": [
+    {
+     "path": "guide.md/intro.md",
+     "content": [
+      {
+       "text": "# T\n\nText.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "pass"
+  }
+ ]
+}

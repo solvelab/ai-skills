@@ -1,0 +1,579 @@
+{
+ "slice": "doc-structure",
+ "findings": [
+  {
+   "title": "Any fence marker closes any fence, so a nested fence ends the outer block early",
+   "line": 109,
+   "why": "strip_fences toggles on every ``` or ~~~ line without comparing character or length with the opener. Inside a four-backtick fence, the inner ``` 'closes' it and the example is judged as document text. GitHub renders it all as code.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n````md\n```\n> [!DANGER]\n```\n````\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "A line starting with an inline triple-backtick code span is taken as a fence opener",
+   "line": 66,
+   "why": "The info string of a backtick fence cannot contain backticks, so GitHub renders this line as a paragraph with inline code. The script opens a fence there and blanks the rest of the document, hiding the unknown alert type.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n```npm install``` installs it.\n\n> [!DANGER]\n> Do not do this.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A fence marker indented four or more spaces at top level is taken as a fence",
+   "line": 66,
+   "why": "FENCE accepts any indentation (^\\s*). At top level, four spaces make an indented code block, not a fence, so GitHub does not open a fence. The script blanks everything after it and misses the unknown alert.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\nType this line:\n\n    ```\n\n> [!DANGER]\n> Do not do this.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A fence opened on a list-item marker line is not seen, so its closer opens a fence",
+   "line": 109,
+   "why": "'- ```sh' opens a fenced block on GitHub, but FENCE only allows whitespace before the marker. The closing ``` is then taken as an opener and the rest of the document is blanked, hiding the unknown alert.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n- ```sh\n  npm install\n  ```\n\n> [!DANGER]\n> Do not do this.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Indented code blocks are judged as document content",
+   "line": 72,
+   "why": "The four-space indented block renders as literal code on GitHub, so there is no alert. ALERT allows any leading whitespace and indented code is never blanked, so R7 fires on an example.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\nObsidian syntax looks like this:\n\n    > [!DANGER]\n    > Text.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Content inside HTML comments is judged",
+   "line": 374,
+   "why": "Only fences are blanked before the checks run. GitHub does not render an HTML comment, so the commented-out alert is not in the document, yet R7 rejects it.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n<!--\n> [!DANGER]\n> Draft.\n-->\n\nText.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R6 is declared 'reported, not failed' but makes the gate exit 1",
+   "line": 511,
+   "why": "The constant's comment says a long parent section is 'never failed outright' and the message itself says '(reported, not failed)', but main returns 1 for any finding, including an R6-only one. The review signal blocks the merge.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Parent\n\n### One\n\nText.\n\n### Two\n\nText.\n\n### Three\n\nText.\n\n### Four\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 78
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R6 does not end a '##' section at a following '#' heading",
+   "line": 319,
+   "why": "Level-1 headings are filtered out before section ends are computed, so the short '## Setup' section absorbs the whole next '# Two' part and its four '###' children. The section really has one line of text and no subsections.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# One\n\n## Setup\n\nText.\n\n# Two\n\n### A\n\nText.\n\n### B\n\nText.\n\n### C\n\nText.\n\n### D\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 75
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R1 counts links anywhere in the document as index entries",
+   "line": 202,
+   "why": "The rule says the index covers every '##', but links are collected from all lines. The index here omits Usage, and a cross-reference in the body of Setup satisfies the check.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\nThen see [Usage](#usage).\n\n## Usage\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Anchors ignore GitHub's -1, -2 suffix for repeated headings",
+   "line": 207,
+   "why": "The title '# Setup' takes the anchor #setup, so GitHub gives '## Setup' the anchor #setup-1. The index links it correctly, but anchor_of looks at each heading alone, expects #setup, and reports the section missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Setup\n\n## Index\n\n- [Setup](#setup-1)\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Percent-encoded anchors in index links are not decoded",
+   "line": 202,
+   "why": "'#instala%C3%A7%C3%A3o' is the URL-encoded form of '#instalação' and works on GitHub. The script compares the raw text with the unencoded anchor and reports the section missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guia\n\n## Índice\n\n- [Instalação](#instala%C3%A7%C3%A3o)\n\n## Instalação\n\n",
+       "times": 1
+      },
+      {
+       "text": "Texto.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An index link with a title is not recognised",
+   "line": 71,
+   "why": "LINK_TARGET captures everything up to ')', so the target becomes 'setup \"how to install\"' instead of 'setup'. The link is valid Markdown and works on GitHub.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [Setup](#setup \"How to install\")\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Reference-style index links are not recognised",
+   "line": 71,
+   "why": "'[Setup][s]' with '[s]: #setup' renders as a working link to the section on GitHub. LINK_TARGET only matches inline '](#...)', so the covered section is reported missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [Setup][s]\n\n[s]: #setup\n\n## Setup\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "The closing '#' sequence of an ATX heading is kept as heading text",
+   "line": 67,
+   "why": "'## Setup ##' renders as 'Setup' with the anchor #setup. HEADING keeps the trailing '##', so anchor_of returns 'setup-' and the correct index link is not matched.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [Setup](#setup)\n\n## Setup ##\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "ATX headings indented one to three spaces are not seen",
+   "line": 67,
+   "why": "GitHub renders '  ## Usage' as a level-2 heading, but HEADING is anchored at column 0. The section is invisible to R1, so an index that omits it is accepted.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [Setup](#setup)\n\n## Setup\n\nText.\n\n  ## Usage\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Underscore emphasis in a heading is kept in the anchor",
+   "line": 147,
+   "why": "GitHub builds the anchor from the rendered text, so '## _Setup_' has the anchor #setup. anchor_of works on the source and keeps the underscores because they match \\w, giving '_setup_'.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [Setup](#setup)\n\n## _Setup_\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Combining marks are removed from anchors",
+   "line": 147,
+   "why": "GitHub keeps Unicode marks in anchors, but Python's \\w does not match them. The vowel sign in 'परिचय' is dropped from the computed anchor, so the correct link is reported missing.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Index\n\n- [परिचय](#परिचय)\n\n## परिचय\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Every section with an index-like name is exempt, not just the index itself",
+   "line": 207,
+   "why": "The index is '## Contents'. '## Summary' is an ordinary section it does not link, but any heading whose name is in INDEX_HEADINGS is dropped from the missing list, so the incomplete index is accepted.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n## Contents\n\n- [Setup](#setup)\n\n## Setup\n\nText.\n\n## Summary\n\n",
+       "times": 1
+      },
+      {
+       "text": "Text.\n",
+       "times": 100
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Pipe tables without outer pipes are not seen",
+   "line": 68,
+   "why": "Leading and trailing pipes are optional in GitHub tables. TABLE_ROW requires both, so this rendered table is ignored and its 149-character cell passes R2.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\nName | Meaning\n--- | ---\nport | ",
+       "times": 1
+      },
+      {
+       "text": "word ",
+       "times": 30
+      },
+      {
+       "text": "\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An escaped pipe inside a cell is treated as a cell separator",
+   "line": 168,
+   "why": "'\\|' is a literal pipe within one cell on GitHub. split('|') cuts the cell of about 200 characters into two halves under 120, so R2 accepts it.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n| Name | Meaning |\n|---|---|\n| port | ",
+       "times": 1
+      },
+      {
+       "text": "word ",
+       "times": 20
+      },
+      {
+       "text": "\\| ",
+       "times": 1
+      },
+      {
+       "text": "word ",
+       "times": 20
+      },
+      {
+       "text": "|\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Lines between pipes are judged as a table even without a delimiter row",
+   "line": 163,
+   "why": "Without a delimiter row GitHub renders the line as a paragraph, so there is no table and no cell. tables() never requires the delimiter, so R2 reports a long cell that does not exist.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n| ",
+       "times": 1
+      },
+      {
+       "text": "word ",
+       "times": 30
+      },
+      {
+       "text": "|\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R2 counts the invisible URL of a link as cell text",
+   "line": 228,
+   "why": "The cell renders on GitHub as the single word 'Spec', which is not prose and is far below 120 characters. The script measures the Markdown source, including the link destination.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n| Name | Link |\n|---|---|\n| port | [Spec](https://example.com/",
+       "times": 1
+      },
+      {
+       "text": "a",
+       "times": 120
+      },
+      {
+       "text": ") |\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R3 says no option has a section heading when they have '###' headings",
+   "line": 252,
+   "why": "The per-document check only counts level-4 headings as anchors. Every heading level gets an anchor on GitHub, and here all 26 options have their own '###' section, yet the script reports 'not one section heading, so none has an anchor'.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Options\n\n| Name | Use |\n|---|---|\n| `OPT_A` | x |\n| `OPT_B` | x |\n| `OPT_C` | x |\n| `OPT_D` | x |\n| `OPT_E` | x |\n| `OPT_F` | x |\n| `OPT_G` | x |\n| `OPT_H` | x |\n| `OPT_I` | x |\n| `OPT_J` | x |\n| `OPT_K` | x |\n| `OPT_L` | x |\n| `OPT_M` | x |\n\n| Name | Use |\n|---|---|\n| `OPT_N` | x |\n| `OPT_O` | x |\n| `OPT_P` | x |\n| `OPT_Q` | x |\n| `OPT_R` | x |\n| `OPT_S` | x |\n| `OPT_T` | x |\n| `OPT_U` | x |\n| `OPT_V` | x |\n| `OPT_W` | x |\n| `OPT_X` | x |\n| `OPT_Y` | x |\n| `OPT_Z` | x |\n\n### `OPT_A`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_B`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_C`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_D`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_E`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_F`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_G`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_H`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_I`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_J`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_K`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_L`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_M`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_N`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_O`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_P`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_Q`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_R`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_S`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_T`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_U`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_V`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_W`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_X`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_Y`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n### `OPT_Z`\n**Tipo** a · **Padrão** b · **Faixa** c · **Recarrega** d\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "R4 accepts an option entry with missing fields",
+   "line": 295,
+   "why": "The rule is that every option entry repeats the same fields in the same order. The script only fails when no field at all is present, then checks the order of those it found. An entry with only Tipo passes beside one with all four.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Options\n\n#### `PORT`\n\n**Tipo** port · **Padrão** `1` · **Faixa** `1`-`2` · **Recarrega** no\n\n#### `HOST`\n\n**Tipo** string\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "R7 fires on '[!WORD]' in a later line of an ordinary blockquote",
+   "line": 348,
+   "why": "An alert marker only counts as the first line of a blockquote. Here it is mid-paragraph text in a normal quote, so no alert is attempted, but every quoted line is tested on its own.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n> Obsidian also has a callout written\n> [!DANGER] which we do not use.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "Unknown alert types containing a hyphen, underscore or digit are not detected",
+   "line": 72,
+   "why": "ALERT only matches types made of letters, so '[!BREAKING-CHANGE]' is never compared with the five known types. GitHub renders it as a plain blockquote, which is exactly what R7 is meant to reject.",
+   "files": [
+    {
+     "path": "guide.md",
+     "content": [
+      {
+       "text": "# Guide\n\n> [!BREAKING-CHANGE]\n> The option was removed.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A directory whose name ends in .md stops the script with a traceback",
+   "line": 485,
+   "why": "rglob('*.md') also returns directories, and they are not filtered with is_file(). read_text on 'docs/guide.md/' raises IsADirectoryError, although the only document is valid.",
+   "files": [
+    {
+     "path": "guide.md/intro.md",
+     "content": [
+      {
+       "text": "# Intro\n\nText.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "pass"
+  }
+ ]
+}

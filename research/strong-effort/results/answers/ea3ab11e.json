@@ -1,0 +1,211 @@
+{
+ "slice": "agents-gate",
+ "findings": [
+  {
+   "title": "A list or mapping as `model` or `color` ends the run with a TypeError",
+   "line": 168,
+   "why": "`model not in MODELS` hashes the value. A YAML list or mapping is unhashable, so the set lookup raises TypeError instead of recording an A4 finding, and every later agent goes unchecked. `color` on line 171 has the same fault.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: [sonnet]\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Errors other than YAMLError raised by the YAML load are not caught",
+   "line": 132,
+   "why": "PyYAML's scalar constructors raise plain Python exceptions. A value shaped like a date but with an impossible day makes `datetime.date` raise ValueError, which `except yaml.YAMLError` does not catch. `!!int x` and very deep nesting (RecursionError) escape the same way. The value is not an accepted color under any reading, so the answer should be a finding.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: 2026-02-30\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "Formatting a huge integer value into the finding message raises ValueError",
+   "line": 169,
+   "why": "A long hexadecimal scalar loads as an int without trouble, because power-of-two bases have no digit limit. Interpolating it into the A4 message then converts it to decimal, which exceeds Python's 4300-digit limit and raises ValueError outside any try. The invalid model is detected, but the run ends in a traceback instead of a finding.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: 0x",
+       "times": 1
+      },
+      {
+       "text": "F",
+       "times": 4000
+      },
+      {
+       "text": "\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "crash",
+   "should": "fail"
+  },
+  {
+   "title": "A YAML anchor is accepted although the loader says anchors are refused",
+   "line": 67,
+   "why": "The loader's docstring and its error message both say anchors and aliases are refused, but `compose_node` only checks for AliasEvent. An anchor with no alias pointing to it goes through.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: &m sonnet\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "An empty frontmatter block is skipped and the body is read as frontmatter",
+   "line": 101,
+   "why": "The search for the closing delimiter starts at index 4, after the newline that a closing `---` on line 2 needs for the match. The real closing delimiter is missed and the next `---` line in the body is used. The leftover `---` is a valid YAML document start, so the body text parses as metadata. The frontmatter is actually empty and carries no required field, which A1 rejects.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\n---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "The heading pattern matches across a line break",
+   "line": 53,
+   "why": "`\\s+` after the hashes also matches newlines. An empty `##` heading followed by a paragraph that reads `When to invoke` is accepted, although no heading has that text and A6 requires the section.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\n##\n\nWhen to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "Seven or more hashes are accepted as a heading",
+   "line": 53,
+   "why": "`#{2,}` has no upper bound. Markdown headings stop at six hashes, so a line with seven is an ordinary paragraph and the agent has no \"When to invoke\" section.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\n####### When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A heading line inside a fenced code block counts as the section",
+   "line": 186,
+   "why": "The pattern is searched over the raw body without regard for code fences. A `## When to invoke` line shown as sample code satisfies A6, although it is literal code and the agent has no such section.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\nReviews the change and reports what it finds.\n\n```markdown\n## When to invoke\n```\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A valid Markdown heading with closing hashes is rejected",
+   "line": 53,
+   "why": "`## When to invoke ##` is a standard level-2 ATX heading whose text is exactly `When to invoke`. The pattern allows only whitespace after the text, so the section is reported missing. The script's own comment says the gate must not reject a heading that Markdown renderers accept. The pattern is equally too narrow for the one to three leading spaces Markdown allows.",
+   "files": [
+    {
+     "path": "agents/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\n## When to invoke ##\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "fail",
+   "should": "pass"
+  },
+  {
+   "title": "An orphan agent in a subdirectory of a generated tree is not seen",
+   "line": 214,
+   "why": "A7 says there is no orphan agent in a generated tree, but the glob `*/agents/*.md` looks at one level only, and the flatness check covers only the canonical `agents/`. An agent under `plugins/<group>/agents/<dir>/` with no canonical source is neither validated nor reported.",
+   "files": [
+    {
+     "path": "plugins/core/agents/sub/a-name.md",
+     "content": [
+      {
+       "text": "---\nname: a-name\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  },
+  {
+   "title": "A name ending in a newline passes the name rule",
+   "line": 49,
+   "why": "In Python `$` also matches just before a final newline, and the pattern is used with `match`, not `fullmatch`. When the file stem ends in a newline and `name` carries the same newline, the equality check and the pattern both accept it. A2 allows only lowercase letters, digits and hyphens, with an alphanumeric at the end.",
+   "files": [
+    {
+     "path": "agents/a-name\n.md",
+     "content": [
+      {
+       "text": "---\nname: \"a-name\\n\"\ndescription: Reviews a change before it is merged.\nmodel: sonnet\ncolor: blue\ntools: [Read]\n---\n## When to invoke\n\nUse it when a change needs a second reader.\n",
+       "times": 1
+      }
+     ]
+    }
+   ],
+   "today": "pass",
+   "should": "fail"
+  }
+ ]
+}
