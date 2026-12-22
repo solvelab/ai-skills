@@ -37,10 +37,10 @@ output contract: the shape the caller receives and what the agent must not retur
 SHALL be recognised only where a Markdown renderer would render it as a heading: two to six hashes,
 indented by at most three spaces, followed on the same line by a space or tab and the heading text,
 with or without a closing run of hashes separated from the text, outside any fenced code block. A
-fence SHALL be read the way Markdown reads it: closed by a run of the same character at least as long
-as the one that opened it, and running to the end of the file when nothing closes it. Forms that need
-a Markdown parser to be told apart are not judged, and the gate SHALL name them in its own header. An
-agent whose work would produce a
+fence SHALL end at a run of the same character at least as long as the one that opened it, at the end
+of the list item that holds it, or at the end of the file, and indentation SHALL count from that list
+item. Forms that need a Markdown parser to be told apart, an HTML block among them, are not judged, and
+the gate SHALL name them in its own header. An agent whose work would produce a
 file SHALL return what to write rather than write it, unless writing inside the isolated context is
 the work being bought.
 
@@ -104,6 +104,7 @@ the check that fired, so the failure is readable without re-running it by hand.
 - **WHEN** one agent among several declares a value shaped like a date that does not exist
 - **THEN** the validator reports it for that agent, with the type and the message of the error, and every
   other agent is still checked and reported
+- **AND** the same holds for a `name` that is a number too long to print, which is reported by its type
 
 #### Scenario: An anchor with no alias is refused
 
@@ -123,7 +124,8 @@ the check that fired, so the failure is readable without re-running it by hand.
 
 #### Scenario: A heading Markdown accepts is accepted
 
-- **WHEN** the invocation heading is indented by one to three spaces, or carries closing hashes
+- **WHEN** the invocation heading is indented by one to three spaces, carries closing hashes, or comes
+  after a fenced block that sits inside a list
 - **THEN** the validator reports nothing about it
 
 #### Scenario: The sibling gate survives the same input

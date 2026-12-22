@@ -23,7 +23,11 @@
       commonmark 0.31.2 (npm), 40.000 corpos gerados, semente 432:
         hoje            -> 25301 iguais, 8907 recusados por engano, 5792 aceitos por engano
         só o título     -> 31466 iguais, 151 recusados por engano, 8383 aceitos por engano
-        título e bloco  -> 40000 iguais
+        título e bloco  -> 40000 iguais   (padrão sobre o texto inteiro, trocado depois da revisão adversarial)
+      o mesmo, semente 4322, gerador com listas:
+        sem lista, 60.000 corpos: 69fa4f3 -> 39742 iguais ; padrão -> 60000 iguais ; versão final -> 60000 iguais
+        com lista, 45.957 corpos: 69fa4f3 -> 30611 iguais ; padrão -> 41216 iguais ; versão final -> 45857 iguais
+      name: 0x + 5000 F, script de 69fa4f3 -> ValueError: Exceeds the limit (4300 digits) for integer string conversion
       ensaio sobre os agentes publicados -> agents checked: 3   findings: 0
       ensaio com o self-test atual -> 54/55 cases passed   (o caso de D3, cuja mensagem muda de propósito)
       ```
@@ -34,8 +38,9 @@
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
-      Pertencem e estão aqui: o bloco cercado (D5) e a leitura de C13 (D7). Acompanhamento, não feito: o padrão de C8 em
-      `scripts/validate-skills.py` deixa passar o título proibido com recuo ou com cerquilhas de fechamento (D6).
+      Pertencem e estão aqui: o bloco cercado (D5), a leitura de C13 (D7) e o `name` que não é texto (D9). Acompanhamentos, não feitos, os dois em
+      `scripts/validate-skills.py`: o padrão de C8 deixa passar o título proibido com recuo ou com cerquilhas de fechamento (D6), e um
+      `SKILL.md` que não é UTF-8 encerra a checagem.
 
 ## 2. Checagem dos agentes
 
@@ -45,6 +50,7 @@
 - [ ] 2.4 O título aceita 2 a 6 cerquilhas, recuo de até 3 espaços e fechamento; o bloco cercado segue o CommonMark
 - [ ] 2.5 O cabeçalho do script e os comentários dizem o que passa a valer e o que fica de fora
 - [ ] 2.6 Self-test: um caso por resposta, os dois lados de cada limite do título, e o arquivo ruim no meio de outros
+- [ ] 2.7 Um `name` que não é texto é relatado pelo tipo, sem imprimir o valor
 
 ## 3. Checagem das skills
 

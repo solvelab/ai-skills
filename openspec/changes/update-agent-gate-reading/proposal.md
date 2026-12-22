@@ -17,8 +17,9 @@ na mesma mudança; o mantenedor aprovou essa inclusão em 2026-12-22.
   - uma âncora é recusada mesmo sem nada apontando para ela;
   - um cabeçalho vazio (`---` seguido de `---`) é lido como vazio, e não pula para o próximo `---` do corpo;
   - o título exigido vale com 2 a 6 cerquilhas, recuo de até 3 espaços e cerquilhas de fechamento;
-  - o bloco de código cercado é reconhecido pelas regras do Markdown. Sem isto, aceitar o título recuado abriria um caminho novo para um
-    título dentro de um bloco de código passar.
+  - o bloco de código cercado é reconhecido pelas regras do Markdown, também dentro de uma lista. Sem isto, aceitar o título recuado
+    abriria um caminho novo para um título dentro de um bloco de código passar;
+  - um `name` que não é texto é relatado pelo tipo. Um inteiro grande demais para o Python imprimir encerrava a checagem dentro da mensagem.
 - `scripts/validate-skills.py`: o mesmo traceback, nos dois lugares que leem o cabeçalho (C10 e C13).
 - Os dois self-tests: um caso por resposta corrigida.
 - `agents-catalog`: MODIFIED **A published agent declares its admission and its privilege**.
@@ -27,7 +28,7 @@ na mesma mudança; o mantenedor aprovou essa inclusão em 2026-12-22.
 
 - Regra nova sobre o que um arquivo de agente precisa conter.
 - As outras cinco correções em `scripts/validate-skills.py`: ver D6 em `design.md`.
-- As formas de título sem cerquilha (sublinhada com `---`), dentro de citação ou de comentário HTML: ver D4 em `design.md`.
+- As formas de título sem cerquilha (sublinhada com `---`), dentro de citação ou de bloco HTML: ver D4 em `design.md`.
 
 ## Capabilities
 

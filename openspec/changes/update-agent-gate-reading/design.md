@@ -21,12 +21,15 @@ fora do repositório.
   primeira. Começar em 3 e não em 4 resolve, e o resultado é "frontmatter is not a mapping". O caso que já existe no self-test, com os dois
   `---` e nada no meio, continua recusado, mas passa a sair por essa mensagem: a expectativa dele muda junto, de propósito.
 - **D4 — O título aceito é o de cerquilhas (ATX), níveis 2 a 6.** Recuo de até 3 espaços, espaço ou tab depois das cerquilhas, e cerquilhas de
-  fechamento só depois de espaço ou tab. O nível 1 continua recusado, como hoje. Ficam de fora, escritos no cabeçalho do script: o título sublinhado, o
-  que está dentro de citação, o que tem ênfase no texto, o comentário HTML e o bloco cercado aberto na linha do marcador de lista. Cobrir
-  esses pede um leitor de Markdown, e nenhum está instalado no pipeline.
-- **D5 — O bloco cercado segue o CommonMark, na mesma mudança.** O padrão de hoje só reconhece um bloco cujo fechamento tem o mesmo recuo e o
+  fechamento só depois de espaço ou tab. O nível 1 continua recusado, como hoje. Ficam de fora, escritos no cabeçalho do script: o título
+  sublinhado, o que está dentro de citação, o que tem ênfase no texto e o conteúdo de bloco HTML, comentário incluído. Cobrir esses pede um
+  leitor de Markdown, e nenhum está instalado no pipeline.
+- **D5 — O bloco cercado segue o CommonMark, lido linha a linha.** O padrão de hoje só reconhece um bloco cujo fechamento tem o mesmo recuo e o
   mesmo tamanho da abertura. Medido contra `commonmark 0.31.2` em 40.000 corpos gerados: hoje há 5.792 títulos aceitos por engano; mudando só o
-  padrão do título, 8.383; com o bloco cercado corrigido, nenhuma divergência. Corrigir só o título pioraria a checagem.
+  padrão do título, 8.383. A primeira versão era outro padrão sobre o texto inteiro, sem divergência nesses corpos, que não tinham listas. A
+  revisão adversarial mostrou que ele recusava um agente correto com um bloco cercado dentro de uma lista antes do título. Um padrão não sabe
+  onde o item da lista acaba, e é lá que o bloco acaba; por isso a leitura passou a ser uma função curta, que segue o item. Ela também
+  resolve o bloco aberto na linha do marcador, que ficaria como limite.
 - **D6 — Em `scripts/validate-skills.py` só o traceback.** Os outros cinco casos foram testados lá. A âncora passa, mas nenhuma regra das skills
   a recusa. O cabeçalho vazio é separado certo, e quem o recusa é a etapa anterior do pipeline. O script não exige título nenhum; ele proíbe
   alguns (C8), e esse padrão deixa passar ` ## Usage` e `## Usage ##`. Isso existe sem esta issue e vai para a lista final.
@@ -35,6 +38,8 @@ fora do repositório.
 - **D8 — O delta fica em `agents-catalog`.** A regra que obriga a corrigir a checagem irmã já mora no requisito modificado; falta a ela um
   cenário, e é ali que ele entra. `skills-authoring` e `skills-catalog` não têm requisito sobre a robustez da checagem das skills, e criar um
   repetiria a mesma regra em duas casas.
+- **D9 — `name` que não é texto é relatado pelo tipo.** `name: 0x` seguido de 5.000 `F` é montado sem erro, e o Python recusa imprimir o
+  número: a queda acontecia dentro da mensagem. A forma é conferida antes, como o requisito já pede e como `model` e `color` já fazem.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 
@@ -47,7 +52,8 @@ fora do repositório.
 ## Risks / Trade-offs
 
 - **Pegar demais esconde um defeito da checagem.** → Só a leitura do cabeçalho está coberta, e o achado leva o tipo e a mensagem.
-- **O padrão novo do bloco cercado recusar um agente certo.** → Os três publicados passam no ensaio, e a comparação gerada não achou diferença.
+- **A leitura nova recusar um agente certo.** → Os três publicados passam. Contra o CommonMark, 60.000 de 60.000 corpos sem lista concordam e,
+  com lista, 45.857 de 45.957; os 100 restantes são linha que continua o item sem o recuo e item vazio, e estão no cabeçalho do script.
 - **O bloco sem fechamento agora vai até o fim do arquivo.** → É o que o Markdown faz; um título depois dele não é um título.
 
 ## Open questions
