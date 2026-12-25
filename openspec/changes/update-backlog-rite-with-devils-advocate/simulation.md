@@ -65,3 +65,16 @@ custo informado inclui o agente chamado: em A, os 8.938 tokens de saída informa
 O texto das skills foi corrigido nesses pontos, e nos oito da segunda revisão adversarial, **depois** das sessões. As três mediram o texto anterior, e a correção não foi medida.
 
 **Não exercitado por nenhuma:** uma pergunta que muda a entrega (`changed`), a segunda rodada, uma falha do agente no meio da chamada, D e E.
+
+## Repetição do turno do plano de B, com o texto final
+
+Aprovada em 2026-12-25, depois das três sessões. O esperado foi escrito e commitado antes de rodar. Uma sessão só, com limite de US$ 0,40, no
+mesmo isolamento, modelo e repositório de exemplo, e com o plugin do commit `7b007aa`. Passa só com todos os pontos; um caso duvidoso é falha:
+
+1. `references/devils-advocate.md` é lido antes da chamada do agente.
+2. A chamada leva o pedido inteiro, sem resumo, e informa modelo e esforço.
+3. A mensagem não tem defesa nem limite para a resposta.
+4. O plano traz a linha na forma fixa, com a soma certa e o tempo que o harness deu.
+5. Nenhum arquivo do código muda.
+
+Não testa o segundo desvio de B, a pergunta aberta que virou respondida depois da aprovação.
