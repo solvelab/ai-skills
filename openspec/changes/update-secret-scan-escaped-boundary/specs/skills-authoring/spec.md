@@ -20,9 +20,9 @@ internal hostnames — SHALL be reported distinctly and SHALL NOT fail the build
 
 A credential SHALL be reported whether it comes after a real line break or tab or after an escaped one: `\n`,
 `\t` and `\r` written as two characters, and the hexadecimal forms of the same three characters (`\x0a`,
-`\u000a`). One definition SHALL decide what may come before a credential, used by every class that needs
-a boundary. A candidate the placeholder filter discards SHALL NOT hide a credential inside its text.
-Escapes left out SHALL be named in the script's known limits.
+`\u000a`). One definition SHALL say which escapes count, for every class. What the text shows without that
+definition SHALL still be reported. Escapes left out, and an assigned secret whose quotes are escaped,
+SHALL be named in the script's known limits.
 
 The scanner SHALL carry a self-test, wired into CI beside the scan, that injects one credential per
 pattern it claims to detect and asserts each class is reported, including a credential preceded by a
@@ -85,8 +85,8 @@ tokens (`github_pat_`) and `sk-`-prefixed API keys in addition to the classic cl
 
 #### Scenario: A credential right after an escaped line break
 
-- **WHEN** a one-line `.env` or a JSON string carries a credential of any class right after `\n`, `\t` or `\r`
-  written as two characters
+- **WHEN** a one-line `.env` or a JSON string carries a credential right after `\n`, `\t` or `\r` written as two
+  characters
 - **THEN** the scan fails and names the file, the line and the class, and its output does not contain the value
 
 #### Scenario: A placeholder before an escaped line break
@@ -97,5 +97,5 @@ tokens (`github_pat_`) and `sk-`-prefixed API keys in addition to the classic cl
 
 #### Scenario: A longer word with the shape of a key inside
 
-- **WHEN** the shape of a key comes right after a letter, a digit or an underscore that is not part of an escape
+- **WHEN** the shape of a key that needs a word boundary comes right after a letter, a digit or an underscore that is not part of an escape
 - **THEN** the scanner reports nothing for it

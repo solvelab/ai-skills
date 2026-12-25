@@ -8,10 +8,10 @@ encosta na primeira letra da chave, a fronteira de palavra (`\b`) não existe e 
 
 ## What Changes
 
-- Um lugar só, `START`, decide o que pode vir antes de uma chave. Todas as classes que começavam com `\b` passam a usá-lo:
-  as oito da issue, mais `generic assigned secret`, `connection string w/ creds` e os dois IPv4, que tinham a mesma causa.
-- Valem como fronteira `\n`, `\t`, `\r` e a forma hexadecimal dos mesmos três caracteres (`\x0a`, `\u000a` e pares).
-- Um candidato que o filtro de placeholder descarta não esconde mais a chave que está dentro dele.
+- O texto é lido como está e, quando tem quebra de linha ou tabulação escapada, também com cada uma trocada por espaços. Um
+  lugar só, `ESCAPED_BREAK`, diz quais escapes contam. Vale para todas as classes: as oito da issue, mais
+  `generic assigned secret`, `connection string w/ creds` e os dois IPv4, que tinham a mesma causa.
+- Contam `\n`, `\t`, `\r` e a forma hexadecimal dos mesmos três caracteres (`\x0a`, `\u000a` e pares).
 - O `--selftest` cobre cada classe depois de cada escape, e a execução real do script com saída 1, arquivo, linha e classe.
 
 ## Capabilities

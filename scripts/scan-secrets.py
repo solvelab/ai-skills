@@ -40,8 +40,10 @@ word (`ghp_test…`) is silenced on purpose and is not a class this scanner clai
 exception, because its checksum says whether it is real. The pattern set
 is what it is: a credential format not listed in PATTERNS passes. A credential inside a binary file is
 not seen; the number of binary files skipped is printed. A symlink is not followed: its target is read on
-its own if git lists it. A key glued to the letter of an escape is seen only after the escapes in START:
-a line break or a tab. After any other (`\\012`, `\\f`, `\\u0022`, `\\x1b[0m`) or after `%0A` it is not reported.
+its own if git lists it. A credential glued to an escape is seen only when the escape is a line break or a
+tab (ESCAPED_BREAK): after any other, such as
+`\\012`, `\\f`, `\\v`, `\\b`, `\\0`, `\\u0022`, `\\x1b[0m`, `%0A` or a PowerShell backtick, it is not reported.
+An assigned secret whose quotes are escaped (`\\"`), as inside a JSON string, is not reported either.
 
 Usage:  python3 scripts/scan-secrets.py [--history | --selftest]
 """
@@ -58,31 +60,26 @@ import sys
 import tempfile
 from pathlib import Path
 
-# What may come before a credential, for every class: a word boundary, or an escaped line break or tab. In the
-# two characters `\n` the letter touches the key, so there is no boundary there (issue #457). The hexadecimal
-# forms are the same three characters; over third-party code they added no false positive.
-START = r"(?:\b|(?<=\\[ntr])|(?<=\\x0[9aAdD])|(?<=\\u000[9aAdD]))"
-
 PATTERNS = {
-    "AWS access key":     re.compile(START + r"AKIA[0-9A-Z]{16}\b"),
-    "GitHub token":       re.compile(START + r"gh[pousr]_[A-Za-z0-9]{36,}\b"),
-    "GitHub fine-grained token": re.compile(START + r"github_pat_[A-Za-z0-9_]{22,}\b"),
-    "sk- API key":        re.compile(START + r"sk-[A-Za-z0-9_\-]{20,}\b"),
-    "Slack token":        re.compile(START + r"xox[baprs]-[A-Za-z0-9-]{10,}\b"),
-    "Google API key":     re.compile(START + r"AIza[0-9A-Za-z_\-]{35}\b"),
+    "AWS access key":     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    "GitHub token":       re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"),
+    "GitHub fine-grained token": re.compile(r"\bgithub_pat_[A-Za-z0-9_]{22,}\b"),
+    "sk- API key":        re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}\b"),
+    "Slack token":        re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+    "Google API key":     re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b"),
     "private key block":  re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    "JWT":                re.compile(START + r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"),
+    "JWT":                re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"),
     "generic assigned secret": re.compile(
-        r"(?i)" + START + r"(password|passwd|secret|api[_-]?key|token|access[_-]?key)\b\s*[:=]\s*"
+        r"(?i)\b(password|passwd|secret|api[_-]?key|token|access[_-]?key)\b\s*[:=]\s*"
         r"['\"]([^'\"\s]{12,})['\"]"),
     "connection string w/ creds": re.compile(
-        r"(?i)" + START + r"(postgres|postgresql|mysql|mongodb|redis|amqp)://[^:\s]+:[^@\s]{6,}@"),
-    "NKEY seed":          re.compile(START + r"S[AUONCX][A-Z2-7]{56}\b"),
+        r"(?i)\b(postgres|postgresql|mysql|mongodb|redis|amqp)://[^:\s]+:[^@\s]{6,}@"),
+    "NKEY seed":          re.compile(r"\bS[AUONCX][A-Z2-7]{56}\b"),
     "public IPv4": re.compile(
-        START + r"(?!10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.)"
+        r"\b(?!10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.)"
         r"(\d{1,3}\.){3}\d{1,3}\b"),
     "private IPv4": re.compile(
-        START + r"(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b"),
+        r"\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})\b"),
 }
 
 # A credential class fails the build. Everything else is reported.
@@ -91,6 +88,11 @@ NOT_A_CREDENTIAL = {"private IPv4", "public IPv4"}
 # Applied to the matched token only — never to the text around it (see the module docstring).
 PLACEHOLDER = re.compile(
     r"(?i)your|example|changeme|xxx|placeholder|<|\.\.\.|dummy|sample|test|fake|redact|REPLACE_ME")
+
+# A line break or a tab written as an escape: two characters, or the hexadecimal forms of the same three. Its last
+# letter touches the key and hides the word boundary the patterns ask for (issue #457), so the text is also read
+# with it as spaces. That second reading only adds: what the plain text shows is reported as before.
+ESCAPED_BREAK = re.compile(r"\\(?:[ntr]|x0[9aAdD]|u000[9aAdD])")
 
 SHOWN_PER_CLASS = 20
 
@@ -124,11 +126,15 @@ def is_nkey_seed(value: str) -> bool:
 
 def find(body: str, where: str, hits: dict) -> None:
     """Record (file:line, value) per class. The value is kept to count distinct ones, never to print."""
+    # As it is, and with each escaped break as spaces: same length, so a position means the same in both.
+    spaced = ESCAPED_BREAK.sub(lambda m: " " * len(m.group(0)), body)
+    texts = [body] if spaced == body else [body, spaced]
     for name, rx in PATTERNS.items():
-        at = 0
-        while m := rx.search(body, at):
+        seen = set()
+        for m in (m for text in texts for m in rx.finditer(text)):
             value = m.group(0)
-            at = m.start() + 1                             # a discarded candidate may hide a real one inside
+            if m.start() in seen:
+                continue
             if name == "NKEY seed":                        # the checksum decides, not the word filter:
                 if not is_nkey_seed(value):                # `XXX` or `FAKE` turns up in real base32
                     continue
@@ -136,7 +142,7 @@ def find(body: str, where: str, hits: dict) -> None:
                 continue
             if name == "public IPv4" and any(int(o) > 255 for o in value.split(".")):
                 continue                                   # a version string, not an address
-            at = m.end()
+            seen.add(m.start())
             hits[name].append((f"{where}:{body.count(chr(10), 0, m.start()) + 1}", value))
 
 
@@ -223,7 +229,8 @@ def _samples() -> dict[str, str]:
 
 
 # Written as they appear in a file: a backslash and what follows it, never the control character.
-_ESCAPES = [rf"\{e}" for e in ("n", "t", "r", "x0a", "x0D", "x09", "u000a", "u000D", "u0009")]
+_ESCAPES = [rf"\{e}" for e in (
+    "n", "t", "r", "x09", "x0a", "x0A", "x0d", "x0D", "u0009", "u000a", "u000A", "u000d", "u000D")]
 
 
 def _classes(body: str) -> set[str]:
@@ -252,7 +259,7 @@ def _scan_cases(samples: dict[str, str]) -> tuple[int, int]:
         (f"{name} after an escaped line break or tab",
          {"one-line.env": "\n".join(f"A=1{e}{samples[name]}" for e in _ESCAPES).encode()}, [], 1,
          f"[CREDENTIAL] {name}: {len(_ESCAPES)} occurrence(s), 1 distinct\n"
-         + "".join(f"      one-line.env:{n}\n" for n in range(1, len(_ESCAPES) + 1)))
+         + "".join(f"      one-line.env:{n}\n" for n in sorted(range(1, len(_ESCAPES) + 1), key=str)))
         for name in PATTERNS if name not in NOT_A_CREDENTIAL
     ]
     passed = total = 0
@@ -278,7 +285,7 @@ def _scan_cases(samples: dict[str, str]) -> tuple[int, int]:
         out = got.stdout + got.stderr
         total += 1
         ok = got.returncode == code and expected in out and not any(
-            secret in out for secret in (token[:12], *samples.values()))
+            sample[:12] in out for sample in samples.values())
         passed += ok
         print(f"  {'CORRECT' if ok else 'WRONG  '} {label}" + ("" if ok else f"   <-- exit {got.returncode}"))
     return passed, total
@@ -313,12 +320,16 @@ def selftest() -> int:
     before = {"nothing": "", "a space": " ", "a quote": "'", "a line break": "\n", **{e: e for e in _ESCAPES}}
     context_cases += [(f"{name} after {label}", text + samples[name], name)
                       for name in PATTERNS for label, text in before.items()]
-    # A connection string runs to its first `@`: with the break escaped, the placeholder takes in the next one.
+    # A connection string runs to its first `@`, through an escaped break and into the next one.
     database = samples["connection string w/ creds"]
     context_cases += [
-        (f"connection string after a placeholder one and {label}", f"A{first}redis://example.com:6379/0{gap}{database}",
-         "connection string w/ creds")
-        for label, first, gap in (("an escaped line break", "=", r"\nB="), ("a comma", r"\n", ","))]
+        ("connection string after a placeholder one and an escaped line break",
+         rf"A=redis://example.com:6379/0\nB={database}", "connection string w/ creds"),
+        ("connection string after a placeholder one that follows an escaped line break",
+         rf"A\nredis://example.com:6379/0,{database}", "connection string w/ creds"),
+        ("assigned secret with an escape in its value", "password = " + '"' + _fill(6) + r"\n" + _fill(6) + '"',
+         "generic assigned secret"),
+    ]
     context_ok = 0
     for label, body, expected in context_cases:
         if expected in _classes(body):
@@ -336,10 +347,15 @@ def selftest() -> int:
         ("NKEY seed whose checksum does not hold", "SU" + "A" * 56),
         ("assigned secret set to a placeholder", "api_key = " + '"' + "REPLACE_ME_WITH_YOURS" + '"'),
     ]
-    # The shape of a key inside a longer word: the escape letters and digits count only as part of an escape.
-    silent_cases += [(f"{name} inside a longer word, after {text}", text + samples[name])
-                     for name in PATTERNS if name != "private key block"
-                     for text in ("n", "a_", "0a", "x0a", "u000a", r"\nx", r"\x4a", r"\u004a")]
+    # The shape of a key inside a longer word, and after the escapes the module docstring leaves out.
+    silent_cases += [(f"{name} glued to {text}", text + samples[name])
+                     for name in PATTERNS if name not in {"private key block", *NOT_A_CREDENTIAL}
+                     for text in ("n", "a_", "0a", "x0a", "u000a", r"\nx", r"\x4a", r"\u004a",
+                                  r"\012", r"\f", r"\v", r"\b", r"\0", r"\u0022", r"\x1b[0m", "%0A", "`n")]
+    # Two addresses without a password and an e-mail are not a connection string, however the lines are joined.
+    silent_cases += [(f"addresses and an e-mail joined by {gap}",
+                      gap.join(("A=1", "redis://example.com:6379/0", "redis://localhost:6379/1", "MAIL=me@site.io")))
+                     for gap in ("\n", *_ESCAPES)]
     quiet = 0
     for label, body in silent_cases:
         got = _classes(body)

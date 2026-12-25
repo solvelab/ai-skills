@@ -12,19 +12,39 @@
        E.4  lists a follow-up, or states explicitly that there is none
      The gate cannot tell a real output from an invented one — that is still the reviewer's job. -->
 
-- [ ] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
+- [x] E.1 Every local path this change relies on was OPENED and read, not recalled — recorded with
       the commit or timestamp it was read at
-- [ ] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
+
+      Lidos em 2026-12-25 no commit `eb6ff33`: `scripts/scan-secrets.py`, `openspec/specs/skills-authoring/spec.md`,
+      `.github/workflows/ci.yml` e `docs/en/ARCHITECTURE.md`.
+
+- [x] E.2 Every external tool, CLI flag, config key, API name or version this change asserts was
       probed against the installed version; the command and a fragment of its output are recorded
-- [ ] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
+
+      Versão de `eb6ff33` com amostras montadas na hora: as 12 classes com `\b` somem depois de `\n`, `\t`, `\r`, `\x0a` e
+      `\u000a`, e aparecem depois de espaço, aspas e quebra real. Comparação das duas versões por `find`, script descartável:
+      ```
+      `python3 cmp457.py /usr/lib/python3 /usr/lib/python3.13 /usr/share/perl ~/.nvm/versions ~/.local/lib ~/.cargo/registry/src` ->
+      fuzz 200000: lost 0 differs from old + old over spaced: 0
+      minified 292 KB with escapes old/new s [0.08, 0.16]
+      53808 files 3152 with escapes 776 MB; seconds old/new [170.9, 194.1] new {} gone 0
+      ```
+
+- [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-- [ ] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
+
+      Nenhuma lacuna sobre o que a change afirma. Os repositórios que pinam o scanner não foram lidos: cada um atualiza no seu item.
+
+- [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
-## 2. <!-- Task Group Name -->
+      Fora do escopo, não feito: `password = \"…\"` com aspas escapadas não é acusado, nem antes nem depois (D5).
 
-- [ ] 2.1 <!-- Task description -->
-- [ ] 2.2 <!-- Task description -->
+## 2. Scanner
+
+- [x] 2.1 `scripts/scan-secrets.py`: `ESCAPED_BREAK` e a segunda leitura em `find`
+- [x] 2.2 `--selftest`: cada classe depois de cada escape e do que já valia antes, escapes deixados de fora, palavra maior, execução real
+- [x] 2.3 KNOWN LIMIT: escapes que ficam fora e segredo com aspas escapadas
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
@@ -46,40 +66,79 @@
        S.3  names what escaped or misbehaved, or states explicitly that nothing did
      The gate cannot tell a real observation from an invented one — that is still the reviewer's job. -->
 
-- [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
+- [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-- [ ] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
+
+      Repositório descartável, um JSON por classe gerado com `json.dumps({"env": "A=1\n" + chave + "\nB=2"})`:
+      ```
+      `python3 scripts/scan-secrets.py` em `eb6ff33` -> só `private key block`
+      `python3 scripts/scan-secrets.py` agora -> [CREDENTIAL] AWS access key: 1 occurrence(s), 1 distinct / c0.json:1 (e mais 9 classes), exit 1
+      ```
+
+- [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-- [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
+
+      - Selftest: 13/13 classes, 234/234 casos de contexto, 189/189 silenciosos, 26/26 execuções reais.
+      - JSON real: 10/11 classes acusadas; a que falta é o escape conhecido, aspas escapadas (1/1 silencioso).
+      - Scanner quebrado de propósito: 9/9 versões reprovadas pelo selftest, a fronteira antiga entre elas.
+      - Este repositório: árvore e `--history` com a mesma saída antes e depois.
+
+- [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
+
+      A primeira forma (escape na fronteira de cada padrão, com a busca recomeçando dentro do candidato descartado) passou no selftest e
+      tinha dois defeitos, achados pela revisão adversarial: tempo quadrático e um falso positivo que reprovava o build. Trocada (D2).
 
 ## 4. Quality Gates (MANDATORY)
 
 <!-- Adversarial review of the skills touched — not happy-path. Every skill added or edited
      by this change gets checked against the skills-authoring spec. Keep this group second-to-last. -->
 
-- [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
+- [x] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
       compatibility present
-- [ ] Q.2 All touched skill content in English (catalog locale)
-- [ ] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
+
+      Nenhuma skill tocada.
+
+- [x] Q.2 All touched skill content in English (catalog locale)
+
+      Nenhuma skill tocada.
+
+- [x] Q.3 Description triggers testable: phrases a user would actually say route to this skill and
       do NOT collide with a sibling skill's triggers; "Do NOT use for" boundary present where overlap exists
-- [ ] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
+
+      Nenhuma skill tocada.
+
+- [x] Q.4 No duplicated doctrine: every cross-cutting rule restated inline was replaced by a link to
       its canonical skill (see design.md Canonical Home table)
-- [ ] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
+
+      Nenhuma doutrina repetida; o gate continua na capability `skills-authoring`.
+
+- [x] Q.5 Every code example in a touched skill uses English identifiers, routes, keys and event
       names; a term kept in another language carries its reason inline (`code-locale`).
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
       imitates the code it is shown
 
+      Nenhuma skill tocada.
+
 ## 5. Validation & Closure (MANDATORY)
 
 <!-- Always the last group. "Done" is verifiable, not an opinion. -->
 
-- [ ] V.1 `openspec validate <id> --strict` green
-- [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
+- [x] V.1 `openspec validate <id> --strict` green
+
+      `openspec validate update-secret-scan-escaped-boundary --strict` -> `Change 'update-secret-scan-escaped-boundary' is valid`
+
+- [x] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
       no orphan/renamed leftovers
-- [ ] V.3 README / docs updated where the change alters catalog composition or usage
+
+      Nenhuma skill alterada; `npx -y skills add` não se aplica a esta change.
+
+- [x] V.3 README / docs updated where the change alters catalog composition or usage
+
+      `docs/en/ARCHITECTURE.md` e `README.md` não descrevem a fronteira; nenhuma frase ficou falsa.
+
 - [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)
