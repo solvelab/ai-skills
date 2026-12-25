@@ -8,7 +8,7 @@
       Evidência: leitura dos transcripts locais do Claude Code 2.1.345 a 2.1.358: `grep duration_ms` no resultado de um agente -> `<usage>subagent_tokens: 74286 tool_uses: 7 duration_ms: 63400</usage>`; num agente retomado logo depois, `48375` e depois `277414`, contado desde o primeiro envio.
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
       when there is no design.md) — never stated as fact, never filled with a plausible substitute
-      Evidência: não provado, e escrito em `simulation.md`: uma pergunta que muda a entrega, a segunda rodada, uma falha do agente no meio da chamada, o item `local`, o desligar e o texto corrigido depois das sessões.
+      Evidência: não provado, e escrito em `simulation.md`: uma pergunta que muda a entrega, a segunda rodada, uma falha do agente no meio da chamada, o item `local`, o desligar, e uma pergunta aberta que continua aberta depois de uma aprovação.
 - [x] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
       Evidência: `git diff --name-only origin/master...HEAD` só traz os caminhos aprovados no plano e as cópias geradas. Achado fora dela, não tratado: `research/execution-routing/measure.py` sem o preço dos modelos 5.6.
@@ -37,7 +37,7 @@
       Evidência: chamadas que tinham de acontecer: 3/3 (rascunho, plano, resultado); agente ausente, em silêncio e com aviso: 1/1; linhas no pull request, no comentário e no relatório: 3/3; esforço informado: 1/3.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
-      Evidência: em B, o protocolo foi lido depois da chamada do plano, duas chamadas saíram sem esforço e uma pergunta aberta virou `answered` com um "Approved as written". O texto foi corrigido depois e a correção não foi medida.
+      Evidência: em B, o protocolo foi lido depois da chamada do plano, duas chamadas saíram sem esforço e uma pergunta aberta virou `answered` com um "Approved as written". O texto foi corrigido depois. A repetição do turno do plano cumpriu 4 de 5 pontos: o protocolo foi lido só em parte antes da chamada (`simulation.md`).
 
 ## 4. Quality Gates (MANDATORY)
 

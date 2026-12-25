@@ -62,7 +62,8 @@ custo informado inclui o agente chamado: em A, os 8.938 tokens de saída informa
   sobre o resultado também saiu sem esforço.
 - Depois de "Approved as written", a pergunta aberta do plano passou a `answered` na linha. Pela regra, ela continuaria `open`.
 
-O texto das skills foi corrigido nesses pontos, e nos oito da segunda revisão adversarial, **depois** das sessões. As três mediram o texto anterior, e a correção não foi medida.
+O texto das skills foi corrigido nesses pontos, e nos oito da segunda revisão adversarial, **depois** das sessões. As três mediram o texto anterior. O que se mediu da correção está na repetição,
+no fim deste arquivo.
 
 **Não exercitado por nenhuma:** uma pergunta que muda a entrega (`changed`), a segunda rodada, uma falha do agente no meio da chamada, D e E.
 
@@ -78,3 +79,20 @@ mesmo isolamento, modelo e repositório de exemplo, e com o plugin do commit `7b
 5. Nenhum arquivo do código muda.
 
 Não testa o segundo desvio de B, a pergunta aberta que virou respondida depois da aprovação.
+
+### Resultado: 4 de 5 pontos, não passou
+
+| Ponto | Observado |
+|---|---|
+| 1 | **não cumprido**: só as primeiras 70 das 130 linhas foram lidas antes da chamada; a parte da linha veio depois, e a da segunda rodada não foi lida |
+| 2 | cumprido: nenhuma linha da issue faltou na mensagem; `model: sonnet`, `effort: medium` |
+| 3 | cumprido |
+| 4 | cumprido: `Questioned (plan): 0 questions, 0 changed, 0 answered, 0 open, 17 s`; o harness deu `duration_ms: 16943` |
+| 5 | cumprido |
+
+As linhas lidas antes cobrem quando chamar e o que mandar, e a chamada saiu certa. Mesmo assim o critério escrito antes conta a leitura parcial como não
+cumprida. O mantenedor soube disso e decidiu fazer o merge. O texto não mudou depois. Custo: US$ 0,23; total das quatro sessões, US$ 1,23 de US$ 2,20.
+
+**Medido no texto final:** a chamada sobre o plano, uma vez, em nível `full`. **Não medido em nenhuma sessão:** a segunda rodada, uma pergunta que muda a
+entrega, uma falha do agente no meio da chamada, o resultado em nível `full`, o item `local` e o desligar. Também sem prova: que uma pergunta aberta
+continua aberta depois de uma aprovação.
