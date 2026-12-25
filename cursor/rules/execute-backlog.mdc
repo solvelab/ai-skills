@@ -285,7 +285,7 @@ it can discover there (tests/lint/build/typecheck).
     left active on purpose is reported as pending, naming what closes it.
     **While the pull request is open the item is not finished**, and the report says so in those words: no
     "done", no offer to archive the session. Its last line is one question with two answers — **review and
-    merge**, or **I review it myself**, and it names each question still open. A pull request whose `gh pr checks <pr>` prints `no checks reported`
+    merge**, or **I review it myself**, and it names each question about the result still open. A pull request whose `gh pr checks <pr>` prints `no checks reported`
     is named in the question with why, for the head commit it is asked on: read `.github/workflows/` on the
     base branch against `gh pr view <pr> --json baseRefName,headRefOid,changedFiles,files`. Two reasons are
     accepted. The repository **runs none**: no workflow there runs on a pull request. Or **path filters skip

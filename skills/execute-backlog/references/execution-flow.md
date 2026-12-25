@@ -192,8 +192,8 @@ out with a new commit that reverts it. Both go in **Known gaps**.
 What a review or a check finds after the pull request is open follows the same table, and what belongs goes
 to the same branch. Check what the fix touched and the complete run (*After a fix* in
 `references/validation-matrix.md`), then update the pull request body and that same comment, the
-**Included during the run** list in both, and with it the line of the check before the pull request, instead
-of posting another. The run ends at the merge and its closing check (step 15 in SKILL.md), not at the open
+**Included during the run** list in both, and with it the line of the check before the pull request and the questioning
+lines when one was settled, instead of posting another. The run ends at the merge and its closing check (step 15 in SKILL.md), not at the open
 pull request.
 
 ## Per-stage rite discovery (respect the project's own process)

@@ -279,7 +279,8 @@ request to split an issue is not this: its text stays as it is (step 8).
 3. Change what is missing or wrong, and nothing else. The issue keeps its own language, its wording where it is
    right, and every checked box with its text: a new requirement is a new, unticked line. A new section takes its name from *Section names* in
    `references/issue-template.md`, and the spec verdict is step 7.
-4. Have the new text questioned as in step 9. Preview, explained in the language of the conversation: the URL and title of the issue, who holds it and any
+4. Have the change questioned as in step 9, sending the old text and the diff; a question about a part the request does not touch is
+   shown as open, not corrected. Preview, explained in the language of the conversation: the URL and title of the issue, who holds it and any
    open pull request, the diff of the text with what each change is for, the sections that stay as they are, and
    the empty card values it would fill. The Status is never one of them: the column belongs to
    `execute-backlog`. An issue that is not on the board stays off it: give the `item-add` command. Wait for an

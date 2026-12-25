@@ -28,13 +28,14 @@ não provado (#453, *Known gaps*).
   diz qual checagem vai provar: respondida, citando a linha. Não diz: corrigida, pondo a checagem. Ela volta na chamada do
   resultado, onde a prova tem de existir.
 - **D6. O veredito não decide nada.** O destino vem de cada pergunta e lacuna. Um comportamento pedido e sem prova no resultado é
-  critério não provado, seja o veredito `holds` ou `holds-with-gaps`: segue o portão de critérios. `does-not-hold` é
-  mostrado à pessoa com a razão.
-- **D7. Três fins.** `changed`: a entrega mudou. `answered`: evidência que se pode abrir. `open`: o resto, inclusive a dúvida.
+  critério não provado, seja o veredito `holds` ou `holds-with-gaps`: segue o portão de critérios. A razão de um
+  `does-not-hold` é mostrada junto com o que ficou aberto.
+- **D7. Três fins.** `changed`: a entrega mudou e agora tem o que a pergunta disse que a resolveria. `answered`: evidência que se pode abrir. `open`: o resto, inclusive a dúvida.
   Uma lacuna é contada como pergunta, uma vez. Melhoria não é contada.
 - **D8. Segunda rodada só para o que foi respondido.** O autor não fecha a própria pergunta: se alguma foi respondida em vez de
-  corrigida, uma segunda mensagem leva as respostas, e o que voltar `open` fica aberto. As de D5 não vão. Não há terceira.
-- **D9. Aberta não para a execução.** Vai com o plano ou com o relatório, e na pergunta do merge. Aprovar com ela à vista é aceitar.
+  corrigida, um agente novo recebe as respostas, e o que voltar `open` fica aberto. Novo porque o
+  tempo de um agente retomado pode contar desde o primeiro envio (medido em transcripts locais). As de D5 não vão. Não há terceira.
+- **D9. Aberta não para a execução por si.** Um achado que pertence e um critério sem prova continuam parando pelas regras deles. Vai com o plano ou com o relatório, e na pergunta do merge. Aprovar com ela à vista é aceitar.
 - **D10. Linha fixa, em inglês**, como a `Roles:`: `Questioned (plan): 4 questions, 2 changed, 1 answered, 1 open, 48 s`, ou
   `Not questioned (plan): <reason>`. Uma linha que não muda de forma é o que se consegue contar depois.
 - **D11. Tier `strong`.** É julgamento sobre uma entrega inteira. O modelo é o da prova; o esforço, `high`, não foi medido.
