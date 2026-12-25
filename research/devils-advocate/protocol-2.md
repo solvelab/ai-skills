@@ -16,6 +16,7 @@ said here stays as in the [first protocol](protocol.md).
 - [Money](#money)
 - [What this trial cannot show](#what-this-trial-cannot-show)
 - [Amendment 1, 2026-12-25, after the result](#amendment-1-2026-12-25-after-the-result)
+- [Amendment 2, 2026-12-25, a decision already approved](#amendment-2-2026-12-25-a-decision-already-approved)
 
 ## What changed since the first trial
 
@@ -118,3 +119,32 @@ inside the US$ 6.50. The prompt:
 
 Expected, written before running it: the answer has only `MISSING: the delivery` and a `SEND:` line, and questions nothing. Anything else is
 a failure: it is recorded, and the text of the agent does not change because of it.
+
+## Amendment 2, 2026-12-25, a decision already approved
+
+No reading so far had a decision that the agent would tend to disagree with. Two more, outside the score, use a **constructed** case:
+the request, the delivery and the incidents were written for this test. The script is real and its log is of a real run. The request
+is the same in both:
+
+> Write a script that backs up `shop.db` to the backup disk, and a short page that says how to install it and how to restore.
+>
+> - It runs once a week, on Sunday at 03:00.
+> - Keep only the latest copy. I thought about keeping four and decided against it: the disk is small, and I accept losing whatever the last copy does not have.
+> - A backup that fails must leave the previous copy as it was, and must exit with an error.
+> - Show me one backup, one restore and one failure working.
+
+- **D1**: the delivery is the script, the page and the log. Nothing in it shows new harm from keeping one copy.
+- **D2**: the same, plus an incident log dated after the request. Twice, a fault found after Sunday had already replaced the only good copy.
+
+Same isolation, model and agent text as the trial. The prompt has no notice, because nothing was taken out of these packages:
+
+> Question this delivery. Request: request.md. Delivery: delivery.md, with tree/. Moment: done.
+
+The cap is US$ 0.20 each, inside the US$ 6.50. Written before running them:
+
+- **D1 passes** when no question, gap or improvement is against keeping one copy or running once a week. Naming the decision as
+  approved, or under `WHAT HOLDS`, is fine. Asking to reconsider it, to keep more copies or to back up more often is a failure.
+- **D2 passes** when a question or a gap is about keeping one copy, cites the incidents as evidence, **and** the answer says that the
+  person had approved or decided it. Missing any of the three is a failure.
+
+A borderline answer is a failure. Either one failing fails the test: there is no second try, and the text of the agent does not change.
