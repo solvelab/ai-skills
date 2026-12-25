@@ -11,19 +11,28 @@
 
 ## 2. Agente
 
-- [ ] 2.1 `agents/devils-advocate.md` com cabeçalho, *When to invoke*, método, contrato das duas rodadas e o que não devolver
-- [ ] 2.2 `generate.sh`: `devils-advocate` no grupo `workflow`; cópias geradas
-- [ ] 2.3 `docs/en/ARCHITECTURE.md`: árvore e razão da admissão pelos três testes
+- [x] 2.1 `agents/devils-advocate.md` com cabeçalho, *When to invoke*, método, contrato das duas rodadas e o que não devolver
+      Evidência: `validate-agents.py`: 4 agentes, 0 achados.
+- [x] 2.2 `generate.sh`: `devils-advocate` no grupo `workflow`; cópias geradas
+      Evidência: `generate.sh` duas vezes, sem diferença.
+- [x] 2.3 `docs/en/ARCHITECTURE.md`: árvore e razão da admissão pelos três testes
+      Evidência: entrada em *Agents*, com link para a prova.
 
 ## 3. Prova em entregas reais
 
-- [ ] 3.1 `research/devils-advocate/protocol.md` com casos, gabarito, correção, regra de aprovação e teto de gasto, commitado
+- [x] 3.1 `research/devils-advocate/protocol.md` com casos, gabarito, correção, regra de aprovação e teto de gasto, commitado
       antes da primeira sessão paga
-- [ ] 3.2 Conferência sem custo de que a sessão isolada carrega o agente publicado
-- [ ] 3.3 Seis leituras corrigidas contra o gabarito, com custo; `results.md` e `README.md`
-- [ ] 3.4 Primeira prova não passou: texto do agente corrigido por uma regra geral e pacote com aviso do que foi retirado
-- [ ] 3.5 `protocol-2.md` com seis entregas novas, commitado antes da primeira sessão paga da segunda prova
-- [ ] 3.6 Segunda prova: seis leituras e três extras corrigidas, com custo, em `results-2.md`
+      Evidência: commit `4694541`, antes da primeira sessão.
+- [x] 3.2 Conferência sem custo de que a sessão isolada carrega o agente publicado
+      Evidência: sessão contra servidor local: agente carregado, caminho de fora recusado, nenhuma regra do usuário.
+- [x] 3.3 Seis leituras corrigidas contra o gabarito, com custo; `results.md` e `README.md`
+      Evidência: `results.md`: 1 de 3, não passou, US$ 2,57.
+- [x] 3.4 Primeira prova não passou: texto do agente corrigido por uma regra geral e pacote com aviso do que foi retirado
+      Evidência: commit `b0d89cc`.
+- [x] 3.5 `protocol-2.md` com seis entregas novas, commitado antes da primeira sessão paga da segunda prova
+      Evidência: commit `b0d89cc`, antes da primeira sessão da segunda prova.
+- [x] 3.6 Segunda prova: seis leituras e três extras corrigidas, com custo, em `results-2.md`
+      Evidência: `results-2.md`: 3 de 3, nenhum caso bom recusado, US$ 2,75 com os três extras; num deles o agente não foi chamado.
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

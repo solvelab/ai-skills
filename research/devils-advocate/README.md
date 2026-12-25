@@ -8,10 +8,11 @@ without knocking down a good one? This directory sits outside `skills/` and `age
 | [`protocol.md`](protocol.md) | The first trial: cases, isolation, key, pass rule and spending limit, written before the first paid session |
 | [`results.md`](results.md) | The first trial, case by case, with the cost: not passed |
 | [`protocol-2.md`](protocol-2.md) | The second trial: new deliveries, a corrected agent and a package that says what was taken out |
+| [`results-2.md`](results-2.md) | The second trial, case by case, with the cost: passed |
 
 ## Status
 
 **First trial, 2026-12-25: not passed.** One of three known misses found, no good delivery refused, US$ 2.57. The text of the agent
 was corrected after it.
 
-**Second trial: written, not run yet.** The agent does not ship before it passes. If it fails, there is no third.
+**Second trial, 2026-12-25: passed**, on other deliveries. Three of three known misses found, no good delivery refused, US$ 2.75.
