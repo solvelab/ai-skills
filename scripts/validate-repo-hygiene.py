@@ -6,7 +6,8 @@ credentials, validate-rite.sh reads OpenSpec changes, and CI's wrapper-sync step
 trees. Nothing looked at the repository as a whole, which is how each of these got in:
 
   H1 no tracked compiled artifacts   (a .pyc reached release 2.6.0; see #70)
-  H2 published skill counts are true (README and marketplace drifted to 27/30 against 32; see #65)
+  H2 published skill counts are true (README and marketplace drifted to 27/30 against 32; see #65),
+     in README.md, the manifests and every page of docs/en/
   H3 plugin descriptions match the tree (game said "10 topics" over 12 skills, workflow named 5 of
                                          7, and H2 only ever matched `all N`; see #114)
 
@@ -34,7 +35,12 @@ BYTECODE = re.compile(r"(^|/)__pycache__/|\.py[cod]$")
 
 # Files that publish a skill count, and the shape they publish it in.
 COUNT_FILES = ("README.md", ".claude-plugin/marketplace.json", ".claude-plugin/plugin.json")
-COUNT_CLAIM = re.compile(r"\ball (\d+)\b")
+# The guide pages also publish the total, and a page not listed by name is how two sentences left
+# this check when they moved from README.md to docs/en/SETUP.md (#460): every page is read.
+DOC_PAGES_DIR = "docs/en"
+# Matched against the whole text, not line by line: a hand-wrapped page may break between `all` and
+# the number (inside a blockquote too), and it still renders as `all N`. A blank line does not match.
+COUNT_CLAIM = re.compile(r"\ball(?:[ \t]+|[ \t]*\n[ \t>]*)(\d+)\b", re.IGNORECASE)
 # A parenthetical count that names no members — `(10 topics)`, `(12 skills)`, and the README
 # heading shape `(React Three Fiber — 10 topics)`: a number and its noun right before the closing
 # parenthesis. It says nothing about which set it counts, so it cannot be checked against the tree;
@@ -90,35 +96,44 @@ def check_counts(root: Path) -> None:
     the catalog total nor any group is the right number to compare it with. The verifiable forms
     are `all N` (total, this check) and `(N skills: a, b)` (a group, H3).
 
-    KNOWN LIMIT: both patterns run over exactly the files in COUNT_FILES (README.md, the marketplace
-    and the root plugin manifest) plus, for the bare shape, every plugins/*/.claude-plugin/plugin.json.
-    A count phrased another way — "the 33 skills", "33 skills available", a count in a fourth file —
-    escapes this check and is review-only. That blind spot is real and was earned: the sweep that
-    first hunted these counts used a pattern requiring the word "skills" after the number and missed
-    `all 30.` in README.md, which has no noun after it. In README.md the bare shape is not read
-    inside fenced code blocks: an illustrative directory tree there once carried `(10 topics)` as a
-    comment on `r3f-*`, true at the time and unverifiable by name — a diagram comment is not the
-    same class of claim as a heading or a manifest, and it stays review-only.
+    KNOWN LIMIT: `all N` is read in the files of COUNT_FILES (README.md, the marketplace and the
+    root plugin manifest) and in every *.md under docs/en/; the bare shape is read in those and in
+    every plugins/*/.claude-plugin/plugin.json. A count phrased another way — "the 33 skills",
+    "33 skills available", "all **33**" — or published in any other file escapes this check and is
+    review-only. That blind spot is real and was earned: the sweep that first hunted these counts
+    used a pattern requiring the word "skills" after the number and missed `all 30.` in README.md,
+    which has no noun after it. For the same reason every `all N` is read as the skill total,
+    whatever follows it, and inside fenced code blocks too: a sentence that counts something else,
+    or quotes an old total, fails and has to be worded another way. In Markdown the bare shape is
+    not read inside fenced code blocks: an illustrative directory tree in README.md once carried
+    `(10 topics)` as a comment on `r3f-*`, true at the time and unverifiable by name — a diagram
+    comment is not the same class of claim as a heading or a manifest, and it stays review-only.
     """
     real = skill_count(root)
     group_manifests = sorted(str(p.relative_to(root))
                              for p in (root / "plugins").glob("*/.claude-plugin/plugin.json"))
-    for rel in list(COUNT_FILES) + group_manifests:
+    pages = sorted(str(p.relative_to(root)) for p in (root / DOC_PAGES_DIR).rglob("*.md"))
+    if not pages:
+        add("H2 missing file", f"{DOC_PAGES_DIR} has no page — update DOC_PAGES_DIR")
+    total_files = [*COUNT_FILES, *pages]
+    for rel in total_files + group_manifests:
         p = root / rel
         if not p.exists():
             add("H2 missing file", f"{rel} does not exist — update COUNT_FILES")
             continue
+        text = p.read_text(encoding="utf-8")
+        if rel in total_files:
+            for m in COUNT_CLAIM.finditer(text):
+                claimed = int(m.group(1))
+                if claimed != real:
+                    line_no = text.count("\n", 0, m.start()) + 1
+                    add("H2 stale count",
+                        f"{rel}:{line_no} claims {claimed}, `ls skills | wc -l` says {real}")
         in_fence = False
-        for line_no, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        for line_no, line in enumerate(text.splitlines(), 1):
             if rel.endswith(".md") and line.lstrip().startswith("```"):
                 in_fence = not in_fence
                 continue
-            if rel in COUNT_FILES:
-                for m in COUNT_CLAIM.finditer(line):
-                    claimed = int(m.group(1))
-                    if claimed != real:
-                        add("H2 stale count",
-                            f"{rel}:{line_no} claims {claimed}, `ls skills | wc -l` says {real}")
             if in_fence:
                 continue
             for m in UNSCOPED_COUNT_CLAIM.finditer(line):
@@ -281,6 +296,24 @@ def _defect_unscoped_count(tmp: Path) -> None:
     p.write_text(text + "\n### Frontend (2 topics)\n", encoding="utf-8")
 
 
+def _append(path: Path, text: str) -> None:
+    path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+
+def _defect_page_count(tmp: Path) -> None:
+    # A page that publishes no total today: every page is read, not a list of names (#460).
+    _append(tmp / "docs" / "en" / "SKILLS.md", f"\nInstall all {skill_count(tmp) - 1} skills.\n")
+
+
+def _defect_wrapped_count(tmp: Path) -> None:
+    _append(tmp / "docs" / "en" / "ARCHITECTURE.md",
+            f"\n> The bundle ships all\n> {skill_count(tmp) - 1} skills.\n")
+
+
+def _defect_no_pages(tmp: Path) -> None:
+    shutil.rmtree(tmp / "docs" / "en")
+
+
 def _defect_membership(tmp: Path) -> None:
     # One name swapped in the group manifest: H3 must report both the excess and the missing one.
     p = tmp / "plugins" / "game" / ".claude-plugin" / "plugin.json"
@@ -291,6 +324,9 @@ def _defect_membership(tmp: Path) -> None:
 
 DEFECTS = (("H1 tracked bytecode", _defect_bytecode),
            ("H2 stale count", _defect_count),
+           ("H2 stale count: docs/en/SKILLS.md", _defect_page_count),
+           ("H2 stale count: docs/en/ARCHITECTURE.md", _defect_wrapped_count),
+           ("H2 missing file: docs/en", _defect_no_pages),
            ("H2 unscoped count", _defect_unscoped_count),
            ("H3 plugin description membership", _defect_membership))
 
