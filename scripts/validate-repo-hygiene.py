@@ -281,7 +281,8 @@ CHECKS = (check_no_bytecode, check_counts, check_plugin_membership)
 
 
 # ── selftest ──────────────────────────────────────────────────────────────
-# A checker that never fails is not a checker. Injected defects, asserted detected; legitimate text, asserted silent.
+# A checker that never fails is not a checker. Injected defects, asserted detected; legitimate
+# text, asserted silent.
 
 def _defect_bytecode(tmp: Path) -> None:
     d = tmp / "claude" / "global" / "hooks" / "__pycache__"
