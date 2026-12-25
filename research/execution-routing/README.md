@@ -33,8 +33,9 @@ python3 research/execution-routing/measure.py --root ~/.claude/projects/<project
 
 ## What a number here does not say
 
-- Prices are the API list prices read on 2026-12-12. How each model weighs on a subscription limit is
-  not stated in the documentation that was read.
+- The published results use the API list prices read on 2026-12-12; the table in `measure.py` carries
+  the date of its own reading. How each model weighs on a subscription limit is not stated in the
+  documentation that was read.
 - An execution lasts until the next one starts or the session ends, so other work done later in the
   same session is counted in it. Compare sessions that did only the issue.
 - The transcripts are the maintainer's and stay private. A stranger can re-run the self-test and the
