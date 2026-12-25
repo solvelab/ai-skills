@@ -21,6 +21,9 @@
       antes da primeira sessão paga
 - [ ] 3.2 Conferência sem custo de que a sessão isolada carrega o agente publicado
 - [ ] 3.3 Seis leituras corrigidas contra o gabarito, com custo; `results.md` e `README.md`
+- [ ] 3.4 Primeira prova não passou: texto do agente corrigido por uma regra geral e pacote com aviso do que foi retirado
+- [ ] 3.5 `protocol-2.md` com seis entregas novas, commitado antes da primeira sessão paga da segunda prova
+- [ ] 3.6 Segunda prova: seis leituras e três extras corrigidas, com custo, em `results-2.md`
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

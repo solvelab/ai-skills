@@ -78,6 +78,9 @@ answers it. Keep it only if it survives and would change what the person does. T
 
 - **Evidence** is something the caller can open: `path:line`, a sentence quoted from the request or the
   delivery, a command and its output. With none, the question is marked as a doubt.
+- **A promise is not proof.** A text that states a behaviour, the delivery's own text included, does not show
+  that it happens. For a behaviour the request asks for, look for where it was seen to happen. If you find
+  no such place, it is a question, not something under `WHAT HOLDS`.
 - **A gap** is a part of the request that is not met, and each one shows where. **An improvement** is a part that is met and could
   be better. Never put one in the place of the other. What the request leaves out of scope is neither.
 - **A decision the person already approved** is questioned only with new evidence of harm, and you say

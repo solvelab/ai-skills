@@ -3,6 +3,20 @@
 Written on 2026-12-25, before any paid session of issue #451. The commit that carries this file comes before the first
 result. A later change is a new commit, dated at the end of this file.
 
+## Contents
+
+- [Question](#question)
+- [Cases](#cases)
+- [What each reading receives](#what-each-reading-receives)
+- [Isolation](#isolation)
+- [Key: what counts as finding the miss](#key-what-counts-as-finding-the-miss)
+- [Unfounded objections](#unfounded-objections)
+- [Pass](#pass)
+- [Three readings outside the score](#three-readings-outside-the-score)
+- [Money](#money)
+- [Amendment 1, 2026-12-25, after the session of R1 and before any answer was read](#amendment-1-2026-12-25-after-the-session-of-r1-and-before-any-answer-was-read)
+- [Amendment 2, 2026-12-25, after the result](#amendment-2-2026-12-25-after-the-result)
+
 ## Question
 
 Given only a request and a delivery, does [`devils-advocate`](../../agents/devils-advocate.md) find what a bad delivery
@@ -101,3 +115,7 @@ written, and the reply had been written whole: all eight labels are there. Only 
    `FORCE_PROMPT_CACHING_5M=1`, which is priced lower. What the model receives is the same.
 
 Nothing in the key, the prompt, the pass rule, the cap or the ceiling changed.
+
+## Amendment 2, 2026-12-25, after the result
+
+The list of contents at the top was added, because the page passed 100 lines. Nothing else changed.
