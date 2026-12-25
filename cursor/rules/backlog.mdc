@@ -211,7 +211,10 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
      (*Parent item* in the template); when it becomes two, there is no parent. The parts are sub-issues of
      the parent. With or without one, a part that waits for another takes the blocker link.
 9. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
-   back to step 8. Show the complete issue markdown, target repo, assignees (empty, with the reason, unless
+   back to step 8. With the preview ready and before showing it, have it questioned and correct it: one call for the whole
+   preview, none when every item is `XS`. When, what to send and what to do with each question is the file
+   `skills/execute-backlog/references/devils-advocate.md` in the `execute-backlog` skill, read before the call; not installed → go on, and the
+   preview says `Not questioned (draft): agent not available`. The preview carries the line of that file, and the questions still open. Show the complete issue markdown, target repo, assignees (empty, with the reason, unless
    the config's `assignees` or the person names someone: `execute-backlog` assigns whoever runs it), the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
    empty; one left empty because its option does not exist shows the value proposed and the options there are. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is
@@ -260,7 +263,8 @@ request to split an issue is not this: its text stays as it is (step 8).
 3. Change what is missing or wrong, and nothing else. The issue keeps its own language, its wording where it is
    right, and every checked box with its text: a new requirement is a new, unticked line. A new section takes its name from *Section names* in
    `references/issue-template.md`, and the spec verdict is step 7.
-4. Preview, explained in the language of the conversation: the URL and title of the issue, who holds it and any
+4. Have the change questioned as in step 9, sending the old text and the diff; a question about a part the request does not touch is
+   shown as open, not corrected. Preview, explained in the language of the conversation: the URL and title of the issue, who holds it and any
    open pull request, the diff of the text with what each change is for, the sections that stay as they are, and
    the empty card values it would fill. The Status is never one of them: the column belongs to
    `execute-backlog`. An issue that is not on the board stays off it: give the `item-add` command. Wait for an

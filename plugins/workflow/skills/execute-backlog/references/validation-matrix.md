@@ -77,6 +77,9 @@ none of them, the complete suite runs. Never install a tool for this.
 check, and any check the project's own process makes mandatory. The floor of one runnable check behind
 non-trivial logic does not change either (`lean-code`).
 
+**Who questions:** in `area` and `full` a cold reader compares the plan, and later the result, with the request; in `local`, no
+one does (`references/devils-advocate.md`). It does not replace the adversarial review, which looks for how the change breaks.
+
 **Who reviews:** the depth per level is `bug-hunter`; whether an agent does it in `area` and `full` is
 `agent-delegation`. An agent receives the diff, the level and the lines of attack to use.
 
