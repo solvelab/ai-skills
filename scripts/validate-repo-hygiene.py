@@ -41,16 +41,16 @@ DOC_PAGES_DIR = "docs/en"
 # Matched against the whole text, not line by line: a hand-wrapped page may break between `all` and
 # the number (inside a blockquote too), and it still renders as `all N`; so do a non-breaking space
 # and `_all N_`. Not a total: a blank line in between, a shell redirect (`--all 2>/dev/null`), and
-# an ordered list opening on the next line (`all` / `1. clone`).
+# an ordered list item on the next line (`all` / `2. restart`), and a name ending in `_all`.
 COUNT_CLAIM = re.compile(
-    r"(?<![^\W_])all"
-    r"(?:(?:[^\S\n]|&nbsp;)+|[^\S\n]*\n(?:[^\S\n]|>)*(?!1[.)][ \t]))"
-    r"(?![012]>)(\d+)(?![^\W_])",
+    r"(?<![^\W_])(?<![^\W_]_)(?<![^\W_]__)all"
+    r"(?:(?:[^\S\n]|&nbsp;)+|[^\S\n]*\n(?:[^\S\n]|>)*(?!\d[.)][ \t]))"
+    r"(?![012]>)(\d+)(?![^\W_])(?!_\d)",
     re.IGNORECASE)
 # A parenthetical count that names no members — `(10 topics)`, `(12 skills)`, and the README
 # heading shape `(React Three Fiber — 10 topics)`: a number and its noun right before the closing
 # parenthesis. It says nothing about which set it counts, so it cannot be checked against the tree;
-# the shape itself is the finding. A number COUNT_CLAIM owns, as in `(all 35 skills)`, is exempt.
+# the shape itself is the finding. A number compared as `all N`, as in `(all 35 skills)`, is exempt.
 UNSCOPED_COUNT_CLAIM = re.compile(r"\b(\d+) (?:topics|skills|agents)\)")
 
 # The shape generate.sh publishes for every plugin group: "<theme> (<N> skill(s): a, b, c)".
@@ -128,11 +128,11 @@ def check_counts(root: Path) -> None:
             add("H2 missing file", f"{rel} does not exist — update COUNT_FILES")
             continue
         text = p.read_text(encoding="utf-8")
-        claimed_at = set()  # offsets of the numbers that belong to an `all N`
-        for m in COUNT_CLAIM.finditer(text):
+        claimed_at = set()  # offsets of the numbers compared with the tree as `all N`
+        for m in COUNT_CLAIM.finditer(text) if rel in total_files else ():
             claimed_at.add(m.start(1))
             claimed = int(m.group(1))
-            if rel in total_files and claimed != real:
+            if claimed != real:
                 line_no = text.count("\n", 0, m.start(1)) + 1
                 add("H2 stale count",
                     f"{rel}:{line_no} claims {claimed}, `ls skills | wc -l` says {real}")
@@ -340,6 +340,18 @@ def _defect_page_unscoped(tmp: Path) -> None:
     _append(tmp / "docs" / "en" / "REQUIREMENTS.md", "\nThe frontend group (2 topics).\n")
 
 
+def _defect_entity_count(tmp: Path) -> None:
+    _append(tmp / "docs" / "en" / "SKILLS.md", f"\nall&nbsp;{skill_count(tmp) - 1}\n")
+
+
+def _defect_group_total(tmp: Path) -> None:
+    # A group manifest is not compared as `all N`, so the words must not exempt its number.
+    p = tmp / "plugins" / "game" / ".claude-plugin" / "plugin.json"
+    text = p.read_text(encoding="utf-8")
+    p.write_text(text.replace('"description": "', '"description": "(All 12 skills) ', 1),
+                 encoding="utf-8")
+
+
 def _defect_no_pages(tmp: Path) -> None:
     shutil.rmtree(tmp / "docs" / "en")
 
@@ -357,8 +369,9 @@ def _clean_text(tmp: Path) -> None:
     real = skill_count(tmp)
     _append(tmp / "docs" / "en" / "SETUP.md",
             f"\n(All {real} skills) and (all\n{real} skills).\n\n"
-            "```\nbash install.sh --tool all 2>&1\nnpx skills add x --all 2>/dev/null\n```\n\n"
-            "Run them all\n1. clone\n\nOr not at all\n\n7 steps follow.\n")
+            "```\nbash install.sh --tool all 2>&1\nnpx skills add x --all 2>/dev/null\nmake all 1>log\n```\n\n"
+            "Run them all\n1. clone\n\n1. Install them all\n2. Restart\n\n"
+            "Call run_all 3 times.\n\nOr not at all\n\n7 steps follow.\n")
 
 
 DEFECTS = (("H1 tracked bytecode", _defect_bytecode),
@@ -367,6 +380,8 @@ DEFECTS = (("H1 tracked bytecode", _defect_bytecode),
            ("H2 stale count: docs/en/sub/new.md", _defect_page_count),
            ("H2 stale count: docs/en/ARCHITECTURE.md", _defect_wrapped_count),
            ("H2 stale count: docs/en/OPERATIONS.md", _defect_spaced_count),
+           ("H2 stale count: docs/en/SKILLS.md", _defect_entity_count),
+           ("H2 unscoped count: plugins/game", _defect_group_total),
            ("H2 missing file: docs/en", _defect_no_pages),
            ("H2 unscoped count", _defect_unscoped_count),
            ("H2 unscoped count: docs/en/REQUIREMENTS.md", _defect_page_unscoped),
