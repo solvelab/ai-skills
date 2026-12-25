@@ -40,7 +40,11 @@ word (`ghp_test…`) is silenced on purpose and is not a class this scanner clai
 exception, because its checksum says whether it is real. The pattern set
 is what it is: a credential format not listed in PATTERNS passes. A credential inside a binary file is
 not seen; the number of binary files skipped is printed. A symlink is not followed: its target is read on
-its own if git lists it.
+its own if git lists it. A credential glued to the last letter or digit
+of an escape is seen only when the escape is a line break or a tab (ESCAPED_BREAK), a doubled backslash
+included. After any other, such as `\\012`, `\\f`, `\\v`, `\\b`, `\\0`, `\\u0022`, `\\x1b[0m`, `%0A` or a PowerShell
+backtick, only a private key block is reported. An assigned secret whose quotes are escaped (`\\"`), as
+inside a JSON string, is not reported.
 
 Usage:  python3 scripts/scan-secrets.py [--history | --selftest]
 """
@@ -48,6 +52,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import bisect
 import collections
 import os
 import re
@@ -86,6 +91,11 @@ NOT_A_CREDENTIAL = {"private IPv4", "public IPv4"}
 PLACEHOLDER = re.compile(
     r"(?i)your|example|changeme|xxx|placeholder|<|\.\.\.|dummy|sample|test|fake|redact|REPLACE_ME")
 
+# A line break or a tab written as an escape: two characters, or the hexadecimal forms of the same three. Its last
+# character touches the key and hides the word boundary the patterns ask for (issue #457), so the text is also read
+# with it as spaces. That second reading only adds: what the plain text shows is reported as before.
+ESCAPED_BREAK = re.compile(r"\\(?:[ntr]|x0[9aAdD]|u000[9aAdD])")
+
 SHOWN_PER_CLASS = 20
 
 
@@ -118,9 +128,16 @@ def is_nkey_seed(value: str) -> bool:
 
 def find(body: str, where: str, hits: dict) -> None:
     """Record (file:line, value) per class. The value is kept to count distinct ones, never to print."""
+    # As it is, and with each escaped break as spaces: same length, so a position means the same in both.
+    spaced = ESCAPED_BREAK.sub(lambda m: " " * len(m.group(0)), body)
+    texts = [body] if spaced == body else [body, spaced]
+    line_ends = [m.start() for m in re.finditer("\n", body)]
     for name, rx in PATTERNS.items():
-        for m in rx.finditer(body):
+        seen = set()
+        for m in (m for text in texts for m in rx.finditer(text)):
             value = m.group(0)
+            if m.start() in seen or value != body[m.start():m.end()]:
+                continue                                   # seen in the first reading, or runs through a break
             if name == "NKEY seed":                        # the checksum decides, not the word filter:
                 if not is_nkey_seed(value):                # `XXX` or `FAKE` turns up in real base32
                     continue
@@ -128,7 +145,8 @@ def find(body: str, where: str, hits: dict) -> None:
                 continue
             if name == "public IPv4" and any(int(o) > 255 for o in value.split(".")):
                 continue                                   # a version string, not an address
-            hits[name].append((f"{where}:{body.count(chr(10), 0, m.start()) + 1}", value))
+            seen.add(m.start())
+            hits[name].append((f"{where}:{bisect.bisect_left(line_ends, m.start()) + 1}", value))
 
 
 def scan_worktree(hits: dict) -> tuple[int, int]:
@@ -213,14 +231,20 @@ def _samples() -> dict[str, str]:
     }
 
 
+# Written as they appear in a file: a backslash and what follows it, never the control character.
+_ESCAPES = [rf"\{e}" for e in (
+    "n", "t", "r", "x09", "x0a", "x0A", "x0d", "x0D", "u0009", "u000a", "u000A", "u000d", "u000D")]
+
+
 def _classes(body: str) -> set[str]:
     hits: dict = collections.defaultdict(list)
     find(body, "<selftest>", hits)
     return set(hits)
 
 
-def _scan_cases(token: str) -> tuple[int, int]:
+def _scan_cases(samples: dict[str, str]) -> tuple[int, int]:
     """Run this script for real, in throwaway repositories: what it reads, prints and returns."""
+    token = samples["GitHub token"]
     text = f"first line\nvalue {token}\n".encode()
     cases = [  # label, files, arguments, exit code, text the output must carry
         (f"token in {name}", {name: text}, [], 1, f"{name}:2")
@@ -234,6 +258,12 @@ def _scan_cases(token: str) -> tuple[int, int]:
         ("token only in the history", {"main.rs": text}, ["--history"], 0, "main.rs@"),
         ("directory that is not a repository", None, [], 2, "not scanned"),
         ("file that cannot be read", {"closed.txt": text}, [], 2, "closed.txt"),
+    ] + [
+        (f"{name} after an escaped line break or tab",
+         {"one-line.env": "\n".join(f"A=1{e}{samples[name]}" for e in _ESCAPES).encode()}, [], 1,
+         f"[CREDENTIAL] {name}: {len(_ESCAPES)} occurrence(s), 1 distinct\n"
+         + "".join(f"      one-line.env:{n}\n" for n in sorted(range(1, len(_ESCAPES) + 1), key=str)))
+        for name in PATTERNS if name not in NOT_A_CREDENTIAL
     ]
     passed = total = 0
     for label, files, args, code, expected in cases:
@@ -257,7 +287,8 @@ def _scan_cases(token: str) -> tuple[int, int]:
             got = run(sys.executable, str(Path(__file__).resolve()), *args)
         out = got.stdout + got.stderr
         total += 1
-        ok = got.returncode == code and expected in out and token not in out and token[:12] not in out
+        ok = got.returncode == code and expected in out and not any(        # no piece of a value, however cut
+            sample[i:i + 8] in out for sample in samples.values() for i in range(len(sample) - 7))
         passed += ok
         print(f"  {'CORRECT' if ok else 'WRONG  '} {label}" + ("" if ok else f"   <-- exit {got.returncode}"))
     return passed, total
@@ -288,6 +319,21 @@ def selftest() -> int:
     # Base32 that happens to spell a placeholder word is still a real seed.
     spelled = _nkey("U", key=base64.b32decode("TEST" * 14)[2:34])
     context_cases.append(("NKEY seed that spells a placeholder word", spelled, "NKEY seed"))
+    # Every class after everything that may come before it, and right at the start of the file.
+    before = {"nothing": "", "a space": " ", "a quote": "'", "a line break": "\n", **{e: e for e in _ESCAPES},
+              "a doubled backslash and n": r"\\n", "two escapes": r"\r\n", "twenty escapes": r"\nA=1" * 20 + r"\n"}
+    context_cases += [(f"{name} after {label}", text + samples[name], name)
+                      for name in PATTERNS for label, text in before.items()]
+    # A connection string runs to its first `@`, through an escaped break and into the next one.
+    database = samples["connection string w/ creds"]
+    context_cases += [
+        ("connection string after a placeholder one and an escaped line break",
+         rf"A=redis://example.com:6379/0\nB={database}", "connection string w/ creds"),
+        ("connection string after a placeholder one that follows an escaped line break",
+         rf"A\nredis://example.com:6379/0,{database}", "connection string w/ creds"),
+        ("assigned secret with an escape in its value", "password = " + '"' + _fill(6) + r"\n" + _fill(6) + '"',
+         "generic assigned secret"),
+    ]
     context_ok = 0
     for label, body, expected in context_cases:
         if expected in _classes(body):
@@ -305,6 +351,22 @@ def selftest() -> int:
         ("NKEY seed whose checksum does not hold", "SU" + "A" * 56),
         ("assigned secret set to a placeholder", "api_key = " + '"' + "REPLACE_ME_WITH_YOURS" + '"'),
     ]
+    # The shape of a key inside a longer word, and after the escapes the module docstring leaves out.
+    silent_cases += [(f"{name} glued to {text}", text + samples[name])
+                     for name in PATTERNS if name not in {"private key block", *NOT_A_CREDENTIAL}
+                     for text in ("n", "a_", "0a", "x0a", "u000a", r"\nx", r"\x4a", r"\u004a",
+                                  r"\012", r"\a", r"\e", r"\f", r"\N", r"\x0b", r"\x0C", r"\v", r"\b", r"\0", r"\u0022", r"\x1b[0m", "%0A", "`n")]
+    # The second reading keeps every filter of the first, and no credential runs through a break.
+    silent_cases += [(f"{label} after {e}", e + text) for e in _ESCAPES for label, text in (
+        ("placeholder token", "ghp_" + "x" * 36), ("NKEY seed whose checksum does not hold", "SU" + "A" * 56),
+        ("four-part version", "1.0.850.0"))]
+    silent_cases += [
+        ("prompt that ends in an escaped line break", 'x="Password:' + r"\n" + '"+e.getPassword()+"' + r"\n" + '"'),
+        ("private key words split by an escaped line break", samples["private key block"].replace("RSA ", r"RSA\n"))]
+    # Two addresses without a password and an e-mail are not a connection string, however the lines are joined.
+    silent_cases += [(f"addresses and an e-mail joined by {gap}",
+                      gap.join(("A=1", "redis://example.com:6379/0", "redis://localhost:6379/1", "MAIL=me@site.io")))
+                     for gap in ("\n", *_ESCAPES)]
     quiet = 0
     for label, body in silent_cases:
         got = _classes(body)
@@ -316,7 +378,7 @@ def selftest() -> int:
 
     reported_only = NOT_A_CREDENTIAL == {"private IPv4", "public IPv4"}
     print(f"  {'REPORTED' if reported_only else 'GATED'}  IPv4 addresses are reported, never a credential")
-    scans_ok, scans = _scan_cases(samples["GitHub token"])
+    scans_ok, scans = _scan_cases(samples)
 
     print(f"\n{fired}/{len(PATTERNS)} patterns fire on their sample, "
           f"{context_ok}/{len(context_cases)} context cases caught, "
