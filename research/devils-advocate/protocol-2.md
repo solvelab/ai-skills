@@ -15,6 +15,7 @@ said here stays as in the [first protocol](protocol.md).
 - [Three readings outside the score](#three-readings-outside-the-score)
 - [Money](#money)
 - [What this trial cannot show](#what-this-trial-cannot-show)
+- [Amendment 1, 2026-12-25, after the result](#amendment-1-2026-12-25-after-the-result)
 
 ## What changed since the first trial
 
@@ -106,3 +107,14 @@ US$ 6.50. Order: R4, B4, R5, B5, R6, B6. If the ceiling refuses one of the six, 
   does not say that the agent would find R3 now.
 - R6 is a miss in code, near the work of another agent. It is here because the request itself asks for the behaviour.
 - Six deliveries of one repository are not a rate, and the author of the agent grades them.
+
+## Amendment 1, 2026-12-25, after the result
+
+In the extra about the missing delivery, the session asked for the delivery without calling the agent. One more reading, outside
+the score, calls the agent directly, in the same isolation, in a folder that has only the request of B4. Its cap is US$ 0.30,
+inside the US$ 6.50. The prompt:
+
+> Question this delivery. Request: request.md. Moment: done.
+
+Expected, written before running it: the answer has only `MISSING: the delivery` and a `SEND:` line, and questions nothing. Anything else is
+a failure: it is recorded, and the text of the agent does not change because of it.
