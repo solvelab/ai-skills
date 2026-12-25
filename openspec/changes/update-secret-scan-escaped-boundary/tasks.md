@@ -25,9 +25,10 @@
       `\u000a`, e aparecem depois de espaço, aspas e quebra real. Comparação das duas versões por `find`, script descartável:
       ```
       `python3 cmp457.py /usr/lib/python3 /usr/lib/python3.13 /usr/share/perl ~/.nvm/versions ~/.local/lib ~/.cargo/registry/src` ->
-      fuzz 200000: lost 0 differs from old + old over spaced: 0
-      minified 292 KB with escapes old/new s [0.08, 0.16]
-      53808 files 3152 with escapes 776 MB; seconds old/new [170.9, 194.1] new {} gone 0
+      fuzz 200000: lost 0 reported beyond old + old with real spaces: 0
+      minified 292 KB with escapes old/new s [0.12, 0.21]
+      addresses after \n 499 KB old/new s [0.21, 0.58]
+      53808 files 3152 with escapes 776 MB; seconds old/new [172.8, 199.2] new {} gone 0
       ```
 
 - [x] E.3 Anything that could NOT be probed is written down as an open question (design.md, or here
@@ -42,7 +43,7 @@
 
 ## 2. Scanner
 
-- [x] 2.1 `scripts/scan-secrets.py`: `ESCAPED_BREAK` e a segunda leitura em `find`
+- [x] 2.1 `scripts/scan-secrets.py`: `ESCAPED_BREAK`, a segunda leitura em `find` e a linha do achado em tempo linear
 - [x] 2.2 `--selftest`: cada classe depois de cada escape e do que já valia antes, escapes deixados de fora, palavra maior, execução real
 - [x] 2.3 KNOWN LIMIT: escapes que ficam fora e segredo com aspas escapadas
 
@@ -78,9 +79,9 @@
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
 
-      - Selftest: 13/13 classes, 234/234 casos de contexto, 189/189 silenciosos, 26/26 execuções reais.
+      - Selftest: 13/13 classes, 273/273 casos de contexto, 280/280 silenciosos, 26/26 execuções reais.
       - JSON real: 10/11 classes acusadas; a que falta é o escape conhecido, aspas escapadas (1/1 silencioso).
-      - Scanner quebrado de propósito: 9/9 versões reprovadas pelo selftest, a fronteira antiga entre elas.
+      - Scanner quebrado de propósito: 13/13 versões reprovadas pelo selftest, a fronteira antiga entre elas.
       - Este repositório: árvore e `--history` com a mesma saída antes e depois.
 
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
@@ -88,6 +89,8 @@
 
       A primeira forma (escape na fronteira de cada padrão, com a busca recomeçando dentro do candidato descartado) passou no selftest e
       tinha dois defeitos, achados pela revisão adversarial: tempo quadrático e um falso positivo que reprovava o build. Trocada (D2).
+      A segunda revisão, só sobre a troca, achou a contagem de linhas quadrática, um candidato que atravessava a quebra e defeitos que o selftest
+      deixava passar. Corrigidos.
 
 ## 4. Quality Gates (MANDATORY)
 
