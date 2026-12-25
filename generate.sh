@@ -69,6 +69,7 @@ declare -A AGENT_GROUP=(
   [grounding-researcher]="workflow"
   [bug-hunter-analyst]="testing"
   [skill-auditor]="tooling"
+  [devils-advocate]="workflow"
 )
 
 group_of() {

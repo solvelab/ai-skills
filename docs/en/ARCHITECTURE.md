@@ -39,6 +39,7 @@ ai-skills/
 ├── agents/                                   # ★ Canonical agents (Claude Code only, flat)
 │   ├── grounding-researcher.md               # frontmatter + system prompt + output contract
 │   ├── bug-hunter-analyst.md
+│   ├── devils-advocate.md
 │   └── skill-auditor.md
 ├── .claude-plugin/
 │   ├── plugin.json                           # Claude Code plugin manifest (version-pinned)
@@ -149,6 +150,9 @@ written reason it was admitted.
 - **skill-auditor**
   - What it does: Audits one skill against `openspec/specs/skills-authoring` on the judgements `scripts/validate-skills.py` cannot make — restated doctrine, misleading cross-references, unbacked claims, drifted version pins. Advisory, never a gate.
   - Why it is an agent, not a skill or a script: A skill plus its references plus the spec is a large read for a short defect table (weight, contract). It is advisory by construction: the thirteen mechanical checks remain the authority, and this agent covers only what they explicitly do not.
+- **devils-advocate**
+  - What it does: Compares any delivery, under way or done, with the request it answers, and returns a verdict (`holds`, `holds-with-gaps`, `does-not-hold`), at most seven questions with evidence, the gaps, the improvements, what holds and what was not examined. A second round settles the questions. Advisory, never a gate.
+  - Why it is an agent, not a skill or a script: It reads a whole delivery and the sources it cites to return one page (weight). It needs the request and the delivery, and the conversation that produced them would bias it (separable). Its answer has a fixed shape, and each question carries evidence the caller can open or is marked as a doubt (contract). Its trial on real deliveries is in [`research/devils-advocate/`](../../research/devils-advocate/README.md).
 
 Agents are gated the way skills are: `scripts/validate-agents.py` checks frontmatter, limits, the
 `When to invoke` section, an explicit `tools` declaration and the no-orphan law, and
