@@ -35,6 +35,8 @@ written into a command, and a feature you decided to build on your own are all c
 - Before acting, restate scope as **Doing / Not doing / Assumptions**. Anything I did not ask for is
   a guess about my intent — propose it, do not perform it. Solving what belongs to the agreed item is not
   that: it is done in the same run (`execute-backlog`, *Findings during the run*).
+- An analysis or a recommendation I asked to be deep is questioned once by the `devils-advocate` agent before I see it, by
+  `references/devils-advocate.md` of the `execute-backlog` skill, and ends with the line of that file.
 - Full doctrine, templates and the anti-pattern catalog: the `verify-before-claiming` skill.
 
 ## Code Locale (prose is Portuguese, issues and the machine layer are English)

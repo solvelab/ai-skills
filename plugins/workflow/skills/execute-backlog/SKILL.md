@@ -14,7 +14,7 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.24.0
+  version: 1.25.0
   category: process
 license: MIT
 compatibility: >-
@@ -76,6 +76,7 @@ it can discover there (tests/lint/build/typecheck).
 - **Ticking the item's checkboxes + evidence table + completeness gate**: `references/acceptance-tracking.md`
 - **Board transitions + PR↔issue linking + recovery**: `references/board-sync.md`
 - **Split sets: reading a parent, choosing the next part, closing the set**: `references/split-sets.md`
+- **Having the plan and the result questioned by a cold reader**: `references/devils-advocate.md`
 
 ## CRITICAL: Safety rails
 
@@ -220,7 +221,9 @@ it can discover there (tests/lint/build/typecheck).
    for later. In a repo with a spec rite, also the change id, the capabilities its delta touches and
    the strict-validation output line. Where a binding from tier to model exists, also the slice
    table — tier, model, effort and reason on every row — which the user may change
-   (`references/execution-flow.md`, *Dispatch by tier*). **Wait for approval.**
+   (`references/execution-flow.md`, *Dispatch by tier*). At level `area` or `full`, **before showing the plan, have it
+   questioned** by `references/devils-advocate.md`, read now, and correct it; at `local`, no call. The plan carries the line of that file
+   either way. **Wait for approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
    `--to in_progress`. Then assign the issue to the session's account, the one `gh` is logged in as:
@@ -257,7 +260,8 @@ it can discover there (tests/lint/build/typecheck).
     pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
     exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
     is running one of its own discovered commands — never invent one where none exists.
-12. **Acceptance sweep** — walk the item's checkboxes one by one, assign each a verdict backed by
+12. **Question the result, then the acceptance sweep** — at level `area` or `full`, have the result questioned first
+    (`references/devils-advocate.md`); what it changes is checked again before going on. Then walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
     back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
@@ -270,7 +274,7 @@ it can discover there (tests/lint/build/typecheck).
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
     out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
     run** section when a finding was solved here, the line of the check that nothing that belongs was left out,
-    always, and a **Known gaps** section when the sweep left anything
+    always, the lines of `references/devils-advocate.md` with what is open, and a **Known gaps** section when the sweep left anything
     unticked (the archive task aside) or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     Every pull request of the run is opened with `--assignee "@me"`; no `--reviewer`: reviewers come from the
@@ -279,7 +283,7 @@ it can discover there (tests/lint/build/typecheck).
 14. **Sync & report** — once the PR exists, move the card to the review column (`--to review`), and the
     parent's too when the PR closes it, then read the column again after the board's own workflows had time
     to act (*A workflow that pulls the card back* in `references/board-sync.md`); for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
-    links to the PR(s), the criteria table, the same **Included during the run** list and the **roles line**,
+    links to the PR(s), the criteria table, the same **Included during the run** list, the same questioning lines and the **roles line**,
     every value read from GitHub at that moment, never written from memory
     (`gh issue view <n> --json author,assignees` and `gh pr view <pr> --json author,assignees,reviewRequests`):
     `Roles: created by @<author> · assigned to @<login> · pull request by @<author> · reviewers requested: none`,
@@ -287,7 +291,7 @@ it can discover there (tests/lint/build/typecheck).
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     the roles line, what changed, validation evidence, the check level, the checklist items applied by title and where the complete run
     happened, the criteria table with every verdict, the column moves the script confirmed, the line of
-    the check that nothing that belongs was left out, the lists of
+    the check that nothing that belongs was left out, the questioning lines with what is open, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
     unrelated ones, for each finding set apart the offer to execute its item now, in this session
     (*A finding set apart* in `references/split-sets.md`).
@@ -297,7 +301,7 @@ it can discover there (tests/lint/build/typecheck).
     left active on purpose is reported as pending, naming what closes it.
     **While the pull request is open the item is not finished**, and the report says so in those words: no
     "done", no offer to archive the session. Its last line is one question with two answers — **review and
-    merge**, or **I review it myself**. A pull request whose `gh pr checks <pr>` prints `no checks reported`
+    merge**, or **I review it myself**, and it names each question still open. A pull request whose `gh pr checks <pr>` prints `no checks reported`
     is named in the question with why, for the head commit it is asked on: read `.github/workflows/` on the
     base branch against `gh pr view <pr> --json baseRefName,headRefOid,changedFiles,files`. Two reasons are
     accepted. The repository **runs none**: no workflow there runs on a pull request. Or **path filters skip
