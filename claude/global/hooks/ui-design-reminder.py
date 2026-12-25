@@ -16,8 +16,9 @@ It informs and never denies: a path says "this is a screen", not "this change al
 STATE: one empty file per session in the temporary directory, created exclusively, so two parallel writes give
 one reminder. A subagent has a context of its own and counts apart. The transcript is never read.
 
-AVAILABLE means the plugin is enabled in the project's or the user's settings, the most local answer winning,
-or the skill's folder sits under `.claude/skills` of either.
+AVAILABLE means a plugin that ships the skill, `ai-skills-frontend` or the full bundle `ai-skills`, is enabled
+in the project's or the user's settings, or the skill's folder sits under `.claude/skills` of either. Each plugin
+is decided on its own, the most local file that names it winning; with both on, `ai-skills-frontend` names it.
 
 WHAT THIS HOOK DOES NOT COVER
     - A screen written through Bash, or one in a language it does not list (a template rendered by a backend).
@@ -39,7 +40,7 @@ from pathlib import Path
 
 EVENT = "PreToolUse"
 SKILL = "ui-design"
-PLUGIN = "ai-skills-frontend"
+PLUGINS = ("ai-skills-frontend", "ai-skills")  # the ones that ship the skill, preferred first
 SCREEN = re.compile(r"\.(tsx|jsx|vue|svelte|astro|html|css|scss|sass|less)$", re.IGNORECASE)
 NOT_A_SCREEN = re.compile(
     r"\.(test|spec|stories|story|d)\.[a-z]+$|\.min\.[a-z]+$|"
@@ -57,17 +58,20 @@ def is_screen(path: str, root: Path) -> bool:
 
 def skill_name(root: Path, home: Path) -> "str | None":
     """The name to load the skill by, or None when this project does not have it."""
+    decided = {}
     for settings in (root / ".claude/settings.local.json", root / ".claude/settings.json",
                      home / ".claude/settings.json"):
         try:
             plugins = json.loads(settings.read_text(encoding="utf-8"))["enabledPlugins"]
-            answers = [on for name, on in plugins.items() if name.split("@")[0] == PLUGIN]
+            answers = [(name.split("@")[0], on) for name, on in plugins.items()]
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-        if answers:
-            if any(answers):
-                return f"{PLUGIN}:{SKILL}"
-            break
+        for plugin in PLUGINS:
+            if any(name == plugin for name, _ in answers):
+                decided.setdefault(plugin, any(on for name, on in answers if name == plugin))
+    for plugin in PLUGINS:
+        if decided.get(plugin):
+            return f"{plugin}:{SKILL}"
     if any((base / ".claude/skills" / SKILL / "SKILL.md").is_file() for base in (root, home)):
         return SKILL
     return None
@@ -132,8 +136,12 @@ def selftest() -> int:
         project, local, user = (root / ".claude/settings.json", root / ".claude/settings.local.json",
                                 home / ".claude/settings.json")
 
-        def enable(file, on):
-            file.write_text(json.dumps({"enabledPlugins": {f"{PLUGIN}@any-marketplace": on}}), encoding="utf-8")
+        def enable(file, on, bundle=None):
+            """`on` answers for the frontend plugin and `bundle` for the full one; None leaves it unnamed."""
+            answers = zip(PLUGINS, (on, bundle))
+            file.write_text(json.dumps({"enabledPlugins": {f"{plugin}@any-marketplace": value
+                                                           for plugin, value in answers if value is not None}}),
+                            encoding="utf-8")
 
         sessions = iter(range(1000))
 
@@ -152,6 +160,35 @@ def selftest() -> int:
         local.write_text("{broken", encoding="utf-8")
         enable(project, True)
         check("a settings file that does not parse is skipped", run() is not None)
+        local.unlink(), project.unlink()
+
+        def named():
+            output = run()
+            return output and output["hookSpecificOutput"]["additionalContext"].split("`")[1]
+
+        frontend, full = (f"{plugin}:{SKILL}" for plugin in PLUGINS)
+        enable(user, None, True)
+        check("only the full bundle: its name", named() == full)
+        enable(user, True)
+        check("only the frontend plugin: its name", named() == frontend)
+        enable(user, True, True)
+        check("both enabled: one name, the frontend one", named() == frontend)
+        check("both enabled: one reminder",
+              run(session="both") is not None and run("src/Other.tsx", session="both") is None)
+        enable(project, False)
+        check("frontend off in the project does not hide the full bundle", named() == full)
+        enable(project, None, False)
+        check("full bundle off in the project does not hide the frontend one", named() == frontend)
+        enable(project, False, False)
+        check("both off in the project: silent", named() is None)
+        enable(local, None, True)
+        check("the local answer brings back only its own plugin", named() == full)
+        local.unlink()
+        enable(user, None, True)
+        enable(project, None, False)
+        check("a less local file does not bring a plugin back", named() is None)
+        enable(user, True)
+        enable(project, True)
 
         for path in ("src/Page.tsx", "src/Page.jsx", "app/Page.vue", "app/Page.svelte", "index.html", "src/app.CSS",
                      "src/testing/Panel.tsx", "src/builder/Panel.tsx"):
@@ -166,7 +203,7 @@ def selftest() -> int:
         check("one reminder per session", run(session="a") is not None and run("src/Other.tsx", session="a") is None)
         check("a file that is no screen does not spend it",
               run("src/api.ts", session="b") is None and run(session="b") is not None)
-        for name in (f"{PLUGIN}:{SKILL}", SKILL):
+        for name in (f"{PLUGINS[0]}:{SKILL}", f"{PLUGINS[1]}:{SKILL}", SKILL):
             check(f"silent after loading {name}",
                   run(name, session=f"c{name}", tool="Skill") is None and run(session=f"c{name}") is None)
         check("another skill does not silence it",
@@ -176,7 +213,7 @@ def selftest() -> int:
 
         output = run()["hookSpecificOutput"]
         check("the reminder names the skill and the file, and decides nothing",
-              f"`{PLUGIN}:{SKILL}`" in output["additionalContext"] and "src/Page.tsx" in output["additionalContext"]
+              f"`{PLUGINS[0]}:{SKILL}`" in output["additionalContext"] and "src/Page.tsx" in output["additionalContext"]
               and set(output) == {"hookEventName", "additionalContext"})
         project.unlink(), user.unlink()
         (root / ".claude/skills" / SKILL).mkdir(parents=True)
