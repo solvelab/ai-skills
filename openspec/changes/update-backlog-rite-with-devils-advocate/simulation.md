@@ -62,6 +62,6 @@ custo informado inclui o agente chamado: em A, os 8.938 tokens de saída informa
   sobre o resultado também saiu sem esforço.
 - Depois de "Approved as written", a pergunta aberta do plano passou a `answered` na linha. Pela regra, ela continuaria `open`.
 
-O texto das skills foi corrigido nesses pontos **depois** das sessões. As três mediram o texto anterior, e a correção não foi medida.
+O texto das skills foi corrigido nesses pontos, e nos oito da segunda revisão adversarial, **depois** das sessões. As três mediram o texto anterior, e a correção não foi medida.
 
 **Não exercitado por nenhuma:** uma pergunta que muda a entrega (`changed`), a segunda rodada, uma falha do agente no meio da chamada, D e E.

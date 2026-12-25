@@ -14,12 +14,12 @@ SHALL stay in the agent. Each call SHALL state model and effort by the tiers of 
 
 The first message SHALL carry the request in the person's words, the delivery, the moment and the facts of its state: what
 already ran, with its output, and what was not done yet, with the step that does it. For a result the request SHALL include the plan as
-it was shown and the person's reply to it. The message SHALL NOT carry the
+it was approved and the person's replies to it. The message SHALL NOT carry the
 author's defence: why a choice is right, or the answer to an objection nobody made yet.
 
 Every question and every gap the agent returns SHALL end as changed, answered or open. Changed SHALL mean that the delivery now has what
 the question said would settle it; met only in part is open. Answered SHALL need evidence that a person can open, and SHALL be sent once to a
-second round, by a new agent that receives the whole first answer, whose mark decides between answered and open. A question about a draft or a plan that only asks for a proof that cannot exist yet SHALL be answered by naming the check
+second round, by a new agent that receives the whole first answer, whose mark decides between answered and open. A question about a draft or a plan, or about what a result leaves to a later step, that only asks for a proof that cannot exist yet SHALL be answered by naming the check
 that will prove it, or SHALL change the delivery by adding that check, and SHALL NOT go to the second round. The verdict of the agent
 SHALL NOT decide an outcome by itself: a requested behaviour not shown in the result SHALL be treated as an unproven
 criterion, whatever the verdict.
@@ -30,7 +30,7 @@ question SHALL NOT stop the run by itself, and SHALL NOT replace a rule that doe
 keep their own gates.
 
 The line SHALL carry the time of the call, both rounds added, only when the harness reports it, and SHALL leave it out otherwise: it
-SHALL NOT be estimated. `execute-backlog` SHALL write its lines in the body of the primary pull request and in the issue comment. What is written on GitHub SHALL
+SHALL NOT be estimated. `execute-backlog` SHALL write its lines in the body of the primary pull request and in the issue comment. An open question written on GitHub SHALL
 carry nothing that came only from the conversation or from a place its readers cannot open.
 
 The agent SHALL advise and never gate. When it is not available, fails, returns no verdict or sits above the ceiling of the binding, or when the

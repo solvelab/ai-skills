@@ -30,8 +30,9 @@ One call per moment, always before the person sees the delivery:
 
 - An idea split into several items is one call. With several repositories, one call takes them all and the highest level decides.
 - **Each moment is questioned once per run.** A delivery adjusted after the person saw it, or work that the sweep sends back, is
-  checked again and not questioned again; the line keeps its counts.
-- A result that was `local`, and whose level goes up before the final report, is questioned then, although its plan was not.
+  checked again and not questioned again; the line keeps its counts, unless an open question is settled (*Open questions*, below).
+- A result that was `local`, and whose level goes up before the final report, is questioned then, although its plan was not. A plan that was
+  `local`, and whose level goes up before the approval, is questioned before it is shown again.
 - **The person can turn it off for the run**, in any words ("without the devil's advocate", "sem o do contra"). It holds for
   every moment still ahead. Do not offer it, and do not ask whether to call.
 
@@ -39,12 +40,13 @@ One call per moment, always before the person sees the delivery:
 
 Look for `devils-advocate` among the agents the harness offers, under whatever prefix it lists it. State model **and** effort in the
 call: the `strong` tier of `agent-delegation`, through the binding (*Dispatch by tier* in `references/execution-flow.md`); with no
-binding, or none for `strong`, the session's own model at high effort. What the harness does not accept is left out. It never runs
+binding, or none for `strong` and no ceiling below it, the session's own model at high effort. What the harness does not accept is left out. It never runs
 in the calling loop. The message has four parts and nothing else:
 
-1. **Request** — copied whole, never summarised, in the person's own words: the idea and the answers they gave; or the issue, on the last part of a set the
-   parent too, and each comment with its author, because only the person's and the requester's change the request. For a result, also the plan as it was shown and the
-   person's reply to it, word for word: that is where a cut was approved.
+1. **Request** — copied whole, never summarised, in the person's own words: the idea; or the issue, on the last part of a set the
+   parent too, and each comment with its author, because only the person's and the requester's change the request. In both cases, everything the person
+   said in the conversation that changes it: limits given with the command, answers to the questions of the run, what they set apart. For a
+   result, also the plan as it was approved and every reply to it, word for word: that is where a cut was approved.
 2. **Delivery** — the text, or the paths to read. For a result: the work tree, the base to compare with, and the files changed.
 3. **Moment** — `under-way` for a draft or a plan, `done` for a result or an analysis.
 4. **State** — facts only: each command that ran, with its exit status and the output there is (from a batch, what the batch returned). Then
@@ -53,7 +55,7 @@ in the calling loop. The message has four parts and nothing else:
 
 **Never the author's defence in the first round**: why a choice is right, what was hard, the answer to an objection nobody made yet,
 your own opinion of the delivery. A sentence that starts explaining is defence. Nor a limit on the answer, such as "be brief" or a number
-of questions: its form is the agent's. A limit the delivery itself declares stays in it.
+of questions: its form is the agent's. A limit or a reason that the delivery, or the approved plan, itself states stays in it.
 
 Wait for the answer before showing the delivery. `MISSING` in the answer → send what it asks for, once.
 
@@ -70,10 +72,11 @@ taken when it is inside the scope, and is not counted.
 
 - **A question about the result that is right is a finding**: *Findings during the run* in `references/execution-flow.md` gives its
   destination, and stops to ask where it says so. Solved here → `changed`, and what it touched is checked again. `open` only when that
-  table, or the person's answer, lets it stay out; an unrelated one is told once, in the list of unrelated findings.
+  table, or the person's answer, lets it stay out; an unrelated one is counted `open`, and below the line and in the
+  question about the merge it is only a pointer to the list of unrelated findings.
 - **A question that asks for a proof that cannot exist yet** is not a defect. The plan already names the check that will prove it →
   `answered`, citing that line. It does not → add the check: `changed`. Neither goes to the second round, and the proof is due in
-  the call on the result. For a result this covers only what the *State* gave to a later step, never a behaviour the request asks for.
+  the call on the result. For a result this covers only what the *State* gave to a later step, where the proof is due, never a behaviour the request asks for.
 - **The verdict decides no outcome.** The agent may call `holds` or `holds-with-gaps` a result with a requested behaviour that nobody
   saw happen. Either way that criterion is not proven, and the acceptance sweep treats it so.
 
@@ -108,12 +111,13 @@ Not questioned (plan): agent not available
 request, in the issue comment and in the final report. A run that stops before the pull request puts them in its report. A line that
 cannot be recovered is said to be missing, never rebuilt from memory.
 
-**What goes to GitHub** carries nothing, quoted or reworded, that came only from the conversation or from a place the readers of that
-repository cannot open. Such a question stays in the report, and only the count goes there.
+**An open question written on GitHub** carries nothing, quoted or reworded, that came only from the conversation or from a place the readers of
+that repository cannot open. Such a question stays in the report, and only its count goes there. The rest of what the rite writes there keeps its own rules.
 
 **Open questions** are shown with the plan, and those of the result are named in the question about the merge. An approval given with them in view
-accepts them: they stay `open` in the record and are not asked again, and it answers no other gate. "Approved" is not an answer to a question. When the
-person's own words about it, or later work, settle one, it moves to `answered` or `changed`, and the line is corrected wherever it was written.
+accepts them: they stay `open` in the record and are not asked again, and it answers no other gate. "Approved" is not an answer to a question. The person's own
+words about one move it to `answered`, and later work that delivers what would settle it moves it to `changed`; never the author's own judgement. The line
+is then corrected wherever it was written.
 
 ## When it cannot be called
 
