@@ -27,4 +27,4 @@ Nenhuma.
 ## Impact
 
 - Skills afetadas: nenhuma. Composição do catálogo inalterada.
-- Quem pina o scanner recebe a mudança ao re-pinar, e pode passar a falhar por uma chave que já estava lá: é um achado real.
+- Quem pina o scanner recebe a mudança ao re-pinar, e pode passar a falhar por uma chave que já estava lá: é o que a issue pede.
