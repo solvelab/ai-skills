@@ -278,10 +278,13 @@ components, and its docstring lists the rest of what it does not cover.
 A third gate looks at the repository as a whole, which is the slice the others miss —
 `validate-skills.py` walks only `skills/`, the secret scan hunts credentials, the rite gate reads
 OpenSpec changes, and the wrapper-sync step diffs generated trees.
-[`scripts/validate-repo-hygiene.py`](../../scripts/validate-repo-hygiene.py) runs two checks: **H1** no
-compiled Python artifact is tracked, and **H2** every `all N` skill count published in `README.md`
-and `.claude-plugin/marketplace.json` equals `ls skills | wc -l`. Both exist because both defects
-actually shipped — a `.pyc` reached release `2.6.0`, and the published counts drifted to 27 and 30
+[`scripts/validate-repo-hygiene.py`](../../scripts/validate-repo-hygiene.py) runs four checks: **H1** no
+compiled Python artifact is tracked; **H2** every `all N` skill count in `README.md`, the marketplace,
+the root plugin manifest and every page under `docs/en/` equals `ls skills | wc -l`, and neither those
+files nor a plugin manifest carries a parenthetical count with no member list; **H3** every plugin
+description names exactly the skills under its tree; **H4** the same for its agents. H1 and H2 exist
+because both defects actually shipped — a `.pyc` reached release `2.6.0`, and the published counts
+drifted to 27 and 30
 against a tree of 32. It carries a `--selftest` mode on the same principle as the skill validator,
 and each check states in its own docstring what it does **not** cover.
 

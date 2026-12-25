@@ -6,7 +6,8 @@ credentials, validate-rite.sh reads OpenSpec changes, and CI's wrapper-sync step
 trees. Nothing looked at the repository as a whole, which is how each of these got in:
 
   H1 no tracked compiled artifacts   (a .pyc reached release 2.6.0; see #70)
-  H2 published skill counts are true (README and marketplace drifted to 27/30 against 32; see #65)
+  H2 published skill counts are true (README and marketplace drifted to 27/30 against 32; see #65),
+     in README.md, the manifests and every page of docs/en/
   H3 plugin descriptions match the tree (game said "10 topics" over 12 skills, workflow named 5 of
                                          7, and H2 only ever matched `all N`; see #114)
 
@@ -34,12 +35,16 @@ BYTECODE = re.compile(r"(^|/)__pycache__/|\.py[cod]$")
 
 # Files that publish a skill count, and the shape they publish it in.
 COUNT_FILES = ("README.md", ".claude-plugin/marketplace.json", ".claude-plugin/plugin.json")
-COUNT_CLAIM = re.compile(r"\ball (\d+)\b")
+# Every page under DOC_PAGES_DIR is read, not a list of names: two sentences with the total left this
+# check when they moved from README.md to docs/en/SETUP.md (#460).
+DOC_PAGES_DIR = "docs/en"
+# `(?![012]>)`: in `--all 2>/dev/null` the number is a shell redirect, not a total.
+COUNT_CLAIM = re.compile(r"\ball (?![012]>)(\d+)\b", re.IGNORECASE)
 # A parenthetical count that names no members — `(10 topics)`, `(12 skills)`, and the README
 # heading shape `(React Three Fiber — 10 topics)`: a number and its noun right before the closing
 # parenthesis. It says nothing about which set it counts, so it cannot be checked against the tree;
 # the shape itself is the finding. `(all 35 skills)` is exempt here because COUNT_CLAIM owns it.
-UNSCOPED_COUNT_CLAIM = re.compile(r"(?<!all )\b(\d+) (?:topics|skills|agents)\)")
+UNSCOPED_COUNT_CLAIM = re.compile(r"(?<![Aa]ll )\b(\d+) (?:topics|skills|agents)\)")
 
 # The shape generate.sh publishes for every plugin group: "<theme> (<N> skill(s): a, b, c)".
 MEMBERSHIP_CLAIM = re.compile(r"\((\d+) skills?: ([^)]*)\)")
@@ -90,20 +95,27 @@ def check_counts(root: Path) -> None:
     the catalog total nor any group is the right number to compare it with. The verifiable forms
     are `all N` (total, this check) and `(N skills: a, b)` (a group, H3).
 
-    KNOWN LIMIT: both patterns run over exactly the files in COUNT_FILES (README.md, the marketplace
-    and the root plugin manifest) plus, for the bare shape, every plugins/*/.claude-plugin/plugin.json.
-    A count phrased another way — "the 33 skills", "33 skills available", a count in a fourth file —
-    escapes this check and is review-only. That blind spot is real and was earned: the sweep that
-    first hunted these counts used a pattern requiring the word "skills" after the number and missed
-    `all 30.` in README.md, which has no noun after it. In README.md the bare shape is not read
-    inside fenced code blocks: an illustrative directory tree there once carried `(10 topics)` as a
-    comment on `r3f-*`, true at the time and unverifiable by name — a diagram comment is not the
-    same class of claim as a heading or a manifest, and it stays review-only.
+    KNOWN LIMIT: `all N` is read line by line in the files of COUNT_FILES (README.md, the
+    marketplace and the root plugin manifest) and in every *.md under docs/en/; the bare shape is
+    read in those and in every plugins/*/.claude-plugin/plugin.json. A count broken across lines or
+    written with markup between `all` and the number is not read. A count phrased another way —
+    "the 33 skills", "33 skills available" — or published in any other file escapes this check and
+    is review-only. That blind spot is real and was earned: the sweep that first hunted these counts
+    used a pattern requiring the word "skills" after the number and missed `all 30.` in README.md,
+    which has no noun after it. For the same reason every `all N` is read as the skill total,
+    whatever follows it. In Markdown the bare shape is not read inside fenced code blocks: an
+    illustrative directory tree in README.md once carried `(10 topics)` as a comment on `r3f-*`,
+    true at the time and unverifiable by name — a diagram comment is not the same class of claim as
+    a heading or a manifest, and it stays review-only.
     """
     real = skill_count(root)
     group_manifests = sorted(str(p.relative_to(root))
                              for p in (root / "plugins").glob("*/.claude-plugin/plugin.json"))
-    for rel in list(COUNT_FILES) + group_manifests:
+    pages = sorted(str(p.relative_to(root)) for p in (root / DOC_PAGES_DIR).rglob("*.md"))
+    if not pages:
+        add("H2 missing file", f"{DOC_PAGES_DIR} has no page — update DOC_PAGES_DIR")
+    total_files = [*COUNT_FILES, *pages]
+    for rel in total_files + group_manifests:
         p = root / rel
         if not p.exists():
             add("H2 missing file", f"{rel} does not exist — update COUNT_FILES")
@@ -113,7 +125,7 @@ def check_counts(root: Path) -> None:
             if rel.endswith(".md") and line.lstrip().startswith("```"):
                 in_fence = not in_fence
                 continue
-            if rel in COUNT_FILES:
+            if rel in total_files:
                 for m in COUNT_CLAIM.finditer(line):
                     claimed = int(m.group(1))
                     if claimed != real:
@@ -255,7 +267,7 @@ CHECKS = (check_no_bytecode, check_counts, check_plugin_membership)
 
 
 # ── selftest ──────────────────────────────────────────────────────────────
-# A checker that never fails is not a checker. One injected defect per check, asserted detected.
+# A checker that never fails is not a checker. Injected defects detected, legitimate text silent.
 
 def _defect_bytecode(tmp: Path) -> None:
     d = tmp / "claude" / "global" / "hooks" / "__pycache__"
@@ -281,6 +293,37 @@ def _defect_unscoped_count(tmp: Path) -> None:
     p.write_text(text + "\n### Frontend (2 topics)\n", encoding="utf-8")
 
 
+def _append(path: Path, text: str) -> None:
+    path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+
+def _defect_setup_count(tmp: Path) -> None:
+    p = tmp / "docs" / "en" / "SETUP.md"
+    real = skill_count(tmp)
+    p.write_text(p.read_text(encoding="utf-8").replace(f"all {real}", f"all {real - 1}", 1),
+                 encoding="utf-8")
+
+
+def _defect_nested_page_count(tmp: Path) -> None:
+    p = tmp / "docs" / "en" / "sub" / "new.md"
+    p.parent.mkdir()
+    p.write_text(f"All {skill_count(tmp) - 1} skills.\n", encoding="utf-8")
+
+
+def _defect_page_unscoped_count(tmp: Path) -> None:
+    _append(tmp / "docs" / "en" / "REQUIREMENTS.md", "\nThe frontend group (2 topics).\n")
+
+
+def _defect_no_pages(tmp: Path) -> None:
+    shutil.rmtree(tmp / "docs" / "en")
+
+
+def _clean_text(tmp: Path) -> None:
+    # Must stay silent: a correct total and a shell redirect after `--all`.
+    _append(tmp / "docs" / "en" / "SETUP.md",
+            f"\n(All {skill_count(tmp)} skills)\n\n```\nnpx skills add x --all 2>/dev/null\n```\n")
+
+
 def _defect_membership(tmp: Path) -> None:
     # One name swapped in the group manifest: H3 must report both the excess and the missing one.
     p = tmp / "plugins" / "game" / ".claude-plugin" / "plugin.json"
@@ -291,14 +334,19 @@ def _defect_membership(tmp: Path) -> None:
 
 DEFECTS = (("H1 tracked bytecode", _defect_bytecode),
            ("H2 stale count", _defect_count),
+           ("H2 stale count: docs/en/SETUP.md", _defect_setup_count),
+           ("H2 stale count: docs/en/sub/new.md", _defect_nested_page_count),
+           ("H2 missing file: docs/en", _defect_no_pages),
            ("H2 unscoped count", _defect_unscoped_count),
+           ("H2 unscoped count: docs/en/REQUIREMENTS.md", _defect_page_unscoped_count),
            ("H3 plugin description membership", _defect_membership))
 
 
 def selftest() -> int:
     global findings
     caught = 0
-    for label, inject in DEFECTS:
+    cases = DEFECTS + ((None, _clean_text),)  # None: the injected text must raise nothing
+    for label, inject in cases:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td) / "repo"
             shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "node_modules"))
@@ -308,13 +356,19 @@ def selftest() -> int:
             findings = []
             for check in CHECKS:
                 check(tmp)
-            if any(f.startswith(label) for f in findings):
+            if label is None:
+                if findings:
+                    print(f"  FALSE ALARM  {findings}")
+                else:
+                    print("  SILENT  legitimate text")
+                    caught += 1
+            elif any(f.startswith(label) for f in findings):
                 print(f"  CAUGHT  {label}")
                 caught += 1
             else:
                 print(f"  MISSED  {label}   <-- the check cannot fire")
-    print(f"\n{caught}/{len(DEFECTS)} defect classes detected")
-    return 0 if caught == len(DEFECTS) else 1
+    print(f"\n{caught}/{len(cases)} cases passed")
+    return 0 if caught == len(cases) else 1
 
 
 def main() -> int:
