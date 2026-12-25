@@ -1,7 +1,7 @@
 {
   "name": "ai-skills-frontend",
   "displayName": "AI Skills — frontend",
-  "version": "3.29.0",
+  "version": "3.30.0",
   "description": "Interface design for screens people work in, React SPA API-client conventions and physically-grounded SVG/CSS animation (4 skills: react-api-client, sprite-animation, svg-animation, ui-design)",
   "author": { "name": "didevlab", "url": "https://github.com/solvelab" },
   "repository": "https://github.com/solvelab/ai-skills",
