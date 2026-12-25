@@ -55,12 +55,14 @@ from datetime import datetime
 from pathlib import Path
 
 INF = float("inf")
-#: Source: https://platform.claude.com/docs/en/about-claude/pricing.md, read on 2026-12-12.
+#: Source: https://platform.claude.com/docs/en/about-claude/pricing.md, read on 2026-12-25.
 #: USD per million tokens: input, 5m cache write, 1h cache write, cache read, output. Each entry is a
 #: list of (largest prompt the tier covers, prices); prompt = input + cache read + cache creation.
 PRICES = {
     "claude-fable-5-2": [(INF, (8, 10, 16, 0.20, 40))],
+    "claude-opus-5-6": [(INF, (4, 5, 8, 0.20, 20))],
     "claude-opus-5-5": [(INF, (4, 5, 8, 0.20, 20))],
+    "claude-sonnet-5-6": [(INF, (2, 2.50, 4, 0.10, 10))],
     "claude-sonnet-5-5": [(INF, (2, 2.50, 4, 0.10, 10))],
     "claude-haiku-5-5": [(100_000, (0.10, 0.125, 0.20, 0.01, 0.50)), (INF, (0.50, 0.625, 1, 0.05, 2.50))],
 }
@@ -371,6 +373,10 @@ def selftest() -> int:
 
     near = lambda a, b: a is not None and abs(a - b) < 1e-9  # noqa: E731
     T = lambda d, t: f"2026-{d}T{t}Z"  # noqa: E731
+    M1 = (10**6,) * 5  # 1M of each kind: the cost is the sum of the five prices on the source page
+    check("Opus 5.6 and Sonnet 5.6 are priced: 37.20 and 18.60 for 1M tokens of each kind",
+          near(price("claude-opus-5-6", *M1), 4 + 5 + 8 + 0.20 + 20)
+          and near(price("claude-sonnet-5-6", *M1), 2 + 2.50 + 4 + 0.10 + 10))
     base = lambda ts, typ, **kw: dict(type=typ, timestamp=ts, uuid="u-" + M, cwd="/x/" + M,  # noqa: E731
                                       gitBranch="br-" + M, **kw)
     text = [{"type": "text", "text": M + "\u2028"}]
