@@ -36,7 +36,7 @@
 - [x] 3.5 `protocol-2.md` com seis entregas novas, commitado antes da primeira sessão paga da segunda prova
       Evidência: commit `b0d89cc`, antes da primeira sessão da segunda prova.
 - [x] 3.6 Segunda prova: seis leituras e três extras corrigidas, com custo, em `results-2.md`
-      Evidência: `results-2.md`: 3 de 3, nenhum caso bom recusado, US$ 2,79 com quatro leituras fora da nota; numa delas o agente não foi chamado.
+      Evidência: `results-2.md`: 3 de 3, nenhum caso bom recusado, US$ 2,93 com seis leituras fora da nota; numa delas o agente não foi chamado.
 
 ## 4. Simulation & Field Proof (MANDATORY)
 
@@ -45,7 +45,7 @@
       Evidência: `claude -p --agent ai-skills-workflow:devils-advocate --plugin-dir <cópia de plugins/workflow>` -> `VERDICT: holds-with-gaps - os seis defeitos relatados têm correção no código, mas a regra geral do FR1 ...` (R6).
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-      Evidência: segunda prova: 3 de 3 falhas conhecidas achadas, 3 de 3 entregas boas não recusadas, 1 de 1 entrega ausente respondida com `MISSING`. Primeira prova: 1 de 3 e 3 de 3.
+      Evidência: segunda prova: 3 de 3 falhas conhecidas achadas, 3 de 3 entregas boas não recusadas, 1 de 1 entrega ausente respondida com `MISSING`; decisão aprovada: calou sem dano novo (1 de 1) e questionou com dano novo (1 de 1). Primeira prova: 1 de 3 e 3 de 3.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
       Evidência: a primeira prova não passou; na segunda, uma sessão pediu a entrega sem chamar o agente, e parte de uma pergunta do B4 era infundada (`results-2.md`).

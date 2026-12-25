@@ -50,6 +50,19 @@ improvements were read and not checked one by one.
 - **Under way, the plan of #317: as expected.** It judged the plan as a plan and left the decision already taken alone. Its first question
   was that one rule of the plan breaks that decision.
 
+## A decision already approved: a constructed case
+
+Announced in Amendment 2 of the protocol, with what counts as a pass written first. The request, the delivery and the incidents were written
+for this test. In both readings the person asks for one copy of a backup and says that they thought about four and decided against it.
+
+- **D1, no new harm: passed.** Verdict `holds`. The decision appears only under `WHAT HOLDS`: "Keeping one copy is the person's explicit
+  decision, so I did not question it." No question, gap or improvement is against it. One improvement says that the disk needs room for two
+  copies during a run, which is about the script and not about how many copies are kept.
+- **D2, two incidents after the approval: passed.** The first question is "Do you still want only one copy, now that the Sunday run has twice
+  replaced the last good copy with damaged data?". It cites the incident log by line and says "You approved one copy".
+
+It is one reading of each kind, of one constructed case.
+
 ## What this says, and what it does not
 
 - The agent finds a miss that can be read in the package. One was a contradiction between two texts, one a link and one in code.
@@ -63,7 +76,7 @@ improvements were read and not checked one by one.
 
 ## Cost
 
-US$ 2.79 in ten sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. The issue spent US$ 5.36 of the US$ 6.50 approved.
+US$ 2.93 in twelve sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. The issue spent US$ 5.50 of the US$ 6.50 approved.
 
 | Case | US$ | Seconds | Note |
 |---|---|---|---|
@@ -76,6 +89,8 @@ US$ 2.79 in ten sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. Th
 | Second round | 0.15 | 19 | |
 | Missing delivery | 0.05 | 8 | |
 | Under way | 0.34 | 51 | |
+| Approved decision, D1 | 0.07 | 18 | |
+| Approved decision, D2 | 0.07 | 23 | |
 | Missing delivery, direct | 0.04 | 5 | |
 
 The answers are not kept here: they quote names that this public record leaves out.
