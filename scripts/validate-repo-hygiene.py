@@ -39,13 +39,19 @@ COUNT_FILES = ("README.md", ".claude-plugin/marketplace.json", ".claude-plugin/p
 # this check when they moved from README.md to docs/en/SETUP.md (#460): every page is read.
 DOC_PAGES_DIR = "docs/en"
 # Matched against the whole text, not line by line: a hand-wrapped page may break between `all` and
-# the number (inside a blockquote too), and it still renders as `all N`. A blank line does not match.
-COUNT_CLAIM = re.compile(r"\ball(?:[ \t]+|[ \t]*\n[ \t>]*)(\d+)\b", re.IGNORECASE)
+# the number (inside a blockquote too), and it still renders as `all N`; so do a non-breaking space
+# and `_all N_`. Not a total: a blank line in between, a shell redirect (`--all 2>/dev/null`), and
+# an ordered list opening on the next line (`all` / `1. clone`).
+COUNT_CLAIM = re.compile(
+    r"(?<![^\W_])all"
+    r"(?:(?:[^\S\n]|&nbsp;)+|[^\S\n]*\n(?:[^\S\n]|>)*(?!1[.)][ \t]))"
+    r"(?![012]>)(\d+)(?![^\W_])",
+    re.IGNORECASE)
 # A parenthetical count that names no members — `(10 topics)`, `(12 skills)`, and the README
 # heading shape `(React Three Fiber — 10 topics)`: a number and its noun right before the closing
 # parenthesis. It says nothing about which set it counts, so it cannot be checked against the tree;
-# the shape itself is the finding. `(all 35 skills)` is exempt here because COUNT_CLAIM owns it.
-UNSCOPED_COUNT_CLAIM = re.compile(r"(?<!all )\b(\d+) (?:topics|skills|agents)\)")
+# the shape itself is the finding. A number COUNT_CLAIM owns, as in `(all 35 skills)`, is exempt.
+UNSCOPED_COUNT_CLAIM = re.compile(r"\b(\d+) (?:topics|skills|agents)\)")
 
 # The shape generate.sh publishes for every plugin group: "<theme> (<N> skill(s): a, b, c)".
 MEMBERSHIP_CLAIM = re.compile(r"\((\d+) skills?: ([^)]*)\)")
@@ -122,21 +128,26 @@ def check_counts(root: Path) -> None:
             add("H2 missing file", f"{rel} does not exist — update COUNT_FILES")
             continue
         text = p.read_text(encoding="utf-8")
-        if rel in total_files:
-            for m in COUNT_CLAIM.finditer(text):
-                claimed = int(m.group(1))
-                if claimed != real:
-                    line_no = text.count("\n", 0, m.start()) + 1
-                    add("H2 stale count",
-                        f"{rel}:{line_no} claims {claimed}, `ls skills | wc -l` says {real}")
+        claimed_at = set()  # offsets of the numbers that belong to an `all N`
+        for m in COUNT_CLAIM.finditer(text):
+            claimed_at.add(m.start(1))
+            claimed = int(m.group(1))
+            if rel in total_files and claimed != real:
+                line_no = text.count("\n", 0, m.start(1)) + 1
+                add("H2 stale count",
+                    f"{rel}:{line_no} claims {claimed}, `ls skills | wc -l` says {real}")
         in_fence = False
-        for line_no, line in enumerate(text.splitlines(), 1):
+        offset = 0
+        for line_no, raw in enumerate(text.splitlines(keepends=True), 1):
+            line_start, offset, line = offset, offset + len(raw), raw.rstrip("\n")
             if rel.endswith(".md") and line.lstrip().startswith("```"):
                 in_fence = not in_fence
                 continue
             if in_fence:
                 continue
             for m in UNSCOPED_COUNT_CLAIM.finditer(line):
+                if line_start + m.start(1) in claimed_at:
+                    continue
                 add("H2 unscoped count",
                     f"{rel}:{line_no} publishes `{m.group(0)}` with no member list — nothing in the "
                     "tree can confirm it; write `all N` (catalog total) or `(N skills: <names>)` "
@@ -270,7 +281,7 @@ CHECKS = (check_no_bytecode, check_counts, check_plugin_membership)
 
 
 # ── selftest ──────────────────────────────────────────────────────────────
-# A checker that never fails is not a checker. One injected defect per check, asserted detected.
+# A checker that never fails is not a checker. Injected defects, asserted detected; legitimate text, asserted silent.
 
 def _defect_bytecode(tmp: Path) -> None:
     d = tmp / "claude" / "global" / "hooks" / "__pycache__"
@@ -300,14 +311,32 @@ def _append(path: Path, text: str) -> None:
     path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
 
 
+def _defect_setup_count(tmp: Path) -> None:
+    # The sentence that left the check in #460, on its own line number.
+    p = tmp / "docs" / "en" / "SETUP.md"
+    real = skill_count(tmp)
+    p.write_text(f"wants all {real - 1}.\n" + p.read_text(encoding="utf-8"), encoding="utf-8")
+
+
 def _defect_page_count(tmp: Path) -> None:
-    # A page that publishes no total today: every page is read, not a list of names (#460).
-    _append(tmp / "docs" / "en" / "SKILLS.md", f"\nInstall all {skill_count(tmp) - 1} skills.\n")
+    # A page that publishes no total today, nested, fenced and capitalised: every page is read,
+    # not a list of names.
+    p = tmp / "docs" / "en" / "sub" / "new.md"
+    p.parent.mkdir()
+    p.write_text(f"```\nAll {skill_count(tmp) - 1} skills\n```\n", encoding="utf-8")
 
 
 def _defect_wrapped_count(tmp: Path) -> None:
     _append(tmp / "docs" / "en" / "ARCHITECTURE.md",
             f"\n> The bundle ships all\n> {skill_count(tmp) - 1} skills.\n")
+
+
+def _defect_spaced_count(tmp: Path) -> None:
+    _append(tmp / "docs" / "en" / "OPERATIONS.md", f"\n_all\u00a0{skill_count(tmp) - 1}_\n")
+
+
+def _defect_page_unscoped(tmp: Path) -> None:
+    _append(tmp / "docs" / "en" / "REQUIREMENTS.md", "\nThe frontend group (2 topics).\n")
 
 
 def _defect_no_pages(tmp: Path) -> None:
@@ -322,19 +351,32 @@ def _defect_membership(tmp: Path) -> None:
     p.write_text(text.replace("r3f-shaders", "r3f-shadows", 1), encoding="utf-8")
 
 
+def _clean_text(tmp: Path) -> None:
+    # What must stay silent: a correct total in other casings, and text that is not a total.
+    real = skill_count(tmp)
+    _append(tmp / "docs" / "en" / "SETUP.md",
+            f"\n(All {real} skills) and (all\n{real} skills).\n\n"
+            "```\nbash install.sh --tool all 2>&1\nnpx skills add x --all 2>/dev/null\n```\n\n"
+            "Run them all\n1. clone\n\nOr not at all\n\n7 steps follow.\n")
+
+
 DEFECTS = (("H1 tracked bytecode", _defect_bytecode),
            ("H2 stale count", _defect_count),
-           ("H2 stale count: docs/en/SKILLS.md", _defect_page_count),
+           ("H2 stale count: docs/en/SETUP.md:1 ", _defect_setup_count),
+           ("H2 stale count: docs/en/sub/new.md", _defect_page_count),
            ("H2 stale count: docs/en/ARCHITECTURE.md", _defect_wrapped_count),
+           ("H2 stale count: docs/en/OPERATIONS.md", _defect_spaced_count),
            ("H2 missing file: docs/en", _defect_no_pages),
            ("H2 unscoped count", _defect_unscoped_count),
+           ("H2 unscoped count: docs/en/REQUIREMENTS.md", _defect_page_unscoped),
            ("H3 plugin description membership", _defect_membership))
 
 
 def selftest() -> int:
     global findings
     caught = 0
-    for label, inject in DEFECTS:
+    cases = DEFECTS + ((None, _clean_text),)  # None: the injected text must raise nothing
+    for label, inject in cases:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td) / "repo"
             shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "node_modules"))
@@ -344,13 +386,19 @@ def selftest() -> int:
             findings = []
             for check in CHECKS:
                 check(tmp)
-            if any(f.startswith(label) for f in findings):
+            if label is None:
+                if findings:
+                    print(f"  FALSE ALARM  {findings}")
+                else:
+                    print("  SILENT  legitimate text")
+                    caught += 1
+            elif any(f.startswith(label) for f in findings):
                 print(f"  CAUGHT  {label}")
                 caught += 1
             else:
                 print(f"  MISSED  {label}   <-- the check cannot fire")
-    print(f"\n{caught}/{len(DEFECTS)} defect classes detected")
-    return 0 if caught == len(DEFECTS) else 1
+    print(f"\n{caught}/{len(cases)} cases passed")
+    return 0 if caught == len(cases) else 1
 
 
 def main() -> int:
