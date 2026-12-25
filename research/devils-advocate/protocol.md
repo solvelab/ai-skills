@@ -90,3 +90,14 @@ it stops there: the text is corrected and other deliveries are used, with a new 
 The maintainer approved US$ 5 in total, a hard ceiling. The cost is the `total_cost_usd` of Claude Code, and every paid session
 counts, failed ones included. A session is refused when the total plus US$ 0.75 would pass US$ 5. The six scored readings run
 first: R1, B1, R2, B2, R3, B3. A session cut by its cap is reported as cut and is not run again.
+
+## Amendment 1, 2026-12-25, after the session of R1 and before any answer was read
+
+The session of R1 cost US$ 0.71 and is marked as cut by its cap. The client compares the cost with the cap after the reply is
+written, and the reply had been written whole: all eight labels are there. Only the labels and the cost had been looked at.
+
+1. A cut session whose answer carries the eight labels, down to `NOT EXAMINED`, is graded. One that does not is reported as cut.
+2. 84% of that cost was writing the prompt cache for one hour. A reading lasts about two minutes, so the next sessions run with
+   `FORCE_PROMPT_CACHING_5M=1`, which is priced lower. What the model receives is the same.
+
+Nothing in the key, the prompt, the pass rule, the cap or the ceiling changed.
