@@ -60,6 +60,7 @@ INF = float("inf")
 #: list of (largest prompt the tier covers, prices); prompt = input + cache read + cache creation.
 PRICES = {
     "claude-fable-5-2": [(INF, (8, 10, 16, 0.20, 40))],
+    "claude-fable-5-1": [(INF, (10, 12.50, 20, 0.25, 50))],
     "claude-opus-5-6": [(INF, (4, 5, 8, 0.20, 20))],
     "claude-opus-5-5": [(INF, (4, 5, 8, 0.20, 20))],
     "claude-sonnet-5-6": [(INF, (2, 2.50, 4, 0.10, 10))],
