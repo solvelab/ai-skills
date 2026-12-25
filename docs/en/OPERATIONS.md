@@ -230,8 +230,9 @@ tool and on file writes. The [`ui-design`](../../skills/ui-design/) skill loads 
 a screen, and not when the request only names a feature ("a date filter on the list"). On the first write of a
 screen file in a session (`.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, CSS), the hook adds one
 reminder to load it. It **informs, never blocks**, and it stays silent after the skill was loaded, for tests,
-stories and generated output, and in a project that does not enable the `ai-skills-frontend` plugin or carry
-the skill. It leaves one empty file per session in the temporary directory. It does not see a screen written
+stories and generated output, and in a project that enables neither the `ai-skills-frontend` plugin nor the full
+`ai-skills` bundle and does not carry the skill. It names the skill as that installation loads it
+(`ai-skills:ui-design` under the full bundle alone). It leaves one empty file per session in the temporary directory. It does not see a screen written
 through Bash, nor a skill loaded by typing its slash command; the rest is in its docstring.
 
 ## The grounding rite (anti-achismo)
