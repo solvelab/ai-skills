@@ -37,12 +37,12 @@ One call per moment, always before the person sees the delivery:
 
 ## What to send
 
-Look for `devils-advocate` among the agents the harness offers, under whatever prefix it lists it. State model and effort in the
+Look for `devils-advocate` among the agents the harness offers, under whatever prefix it lists it. State model **and** effort in the
 call: the `strong` tier of `agent-delegation`, through the binding (*Dispatch by tier* in `references/execution-flow.md`); with no
 binding, or none for `strong`, the session's own model at high effort. What the harness does not accept is left out. It never runs
 in the calling loop. The message has four parts and nothing else:
 
-1. **Request** — in the person's own words: the idea and the answers they gave; or the issue, on the last part of a set the
+1. **Request** — copied whole, never summarised, in the person's own words: the idea and the answers they gave; or the issue, on the last part of a set the
    parent too, and each comment with its author, because only the person's and the requester's change the request. For a result, also the plan as it was shown and the
    person's reply to it, word for word: that is where a cut was approved.
 2. **Delivery** — the text, or the paths to read. For a result: the work tree, the base to compare with, and the files changed.
@@ -52,7 +52,8 @@ in the calling loop. The message has four parts and nothing else:
    result: the boxes, the pull request, the complete run when it is the pipeline's, the archive after the merge.
 
 **Never the author's defence in the first round**: why a choice is right, what was hard, the answer to an objection nobody made yet,
-your own opinion of the delivery. A sentence that starts explaining is defence. A limit the delivery itself declares stays in it.
+your own opinion of the delivery. A sentence that starts explaining is defence. Nor a limit on the answer, such as "be brief" or a number
+of questions: its form is the agent's. A limit the delivery itself declares stays in it.
 
 Wait for the answer before showing the delivery. `MISSING` in the answer → send what it asks for, once.
 
@@ -111,8 +112,8 @@ cannot be recovered is said to be missing, never rebuilt from memory.
 repository cannot open. Such a question stays in the report, and only the count goes there.
 
 **Open questions** are shown with the plan, and those of the result are named in the question about the merge. An approval given with them in view
-accepts them: they stay `open` in the record and are not asked again, and it answers no other gate. When the person's answer or later work settles
-one, it moves to `answered` or `changed`, and the line is corrected wherever it was written.
+accepts them: they stay `open` in the record and are not asked again, and it answers no other gate. "Approved" is not an answer to a question. When the
+person's own words about it, or later work, settle one, it moves to `answered` or `changed`, and the line is corrected wherever it was written.
 
 ## When it cannot be called
 

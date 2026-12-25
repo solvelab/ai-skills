@@ -222,8 +222,8 @@ it can discover there (tests/lint/build/typecheck).
    the strict-validation output line. Where a binding from tier to model exists, also the slice
    table — tier, model, effort and reason on every row — which the user may change
    (`references/execution-flow.md`, *Dispatch by tier*). At level `area` or `full`, **before showing the plan, have it
-   questioned** by `references/devils-advocate.md`, read now, and correct it; at `local`, no call. The plan carries the line of that file
-   either way. **Wait for approval.**
+   questioned**, and correct it; at `local`, no call. **Read `references/devils-advocate.md` before the call, not after it**: it says what
+   the message carries, with model and effort both stated. The plan carries the line of that file either way. **Wait for approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
    `--to in_progress`. Then assign the issue to the session's account, the one `gh` is logged in as:
@@ -260,8 +260,8 @@ it can discover there (tests/lint/build/typecheck).
     pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
     exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
     is running one of its own discovered commands — never invent one where none exists.
-12. **Question the result, then the acceptance sweep** — at level `area` or `full`, have the result questioned first
-    (`references/devils-advocate.md`); what it changes is checked again before going on. Then walk the item's checkboxes one by one, assign each a verdict backed by
+12. **Question the result, then the acceptance sweep** — at level `area` or `full`, have the result questioned first,
+    with the message, the model and the effort that `references/devils-advocate.md` asks for; what it changes is checked again before going on. Then walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
     back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
