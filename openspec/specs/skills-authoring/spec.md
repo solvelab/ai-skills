@@ -633,6 +633,13 @@ of it, because the output goes to the CI log.
 Findings that are operational detail rather than credentials — IPv4 addresses, public or private,
 internal hostnames — SHALL be reported distinctly and SHALL NOT fail the build.
 
+A credential SHALL be reported whether it comes after a real line break or tab or after an escaped one: `\n`,
+`\t` and `\r` written as two characters, and the hexadecimal forms of the same three characters (`\x0a`,
+`\u000a`). One definition SHALL say which escapes count, for every class. What the text shows without that
+definition SHALL still be reported, and a credential SHALL NOT be read through an escaped break.
+Escapes left out, and an assigned secret whose quotes are escaped, SHALL be named in the script's known
+limits.
+
 The scanner SHALL carry a self-test, wired into CI beside the scan, that injects one credential per
 pattern it claims to detect and asserts each class is reported, including a credential preceded by a
 word the placeholder filter recognises and one wrapped in angle brackets, because the filter that
@@ -691,6 +698,23 @@ tokens (`github_pat_`) and `sk-`-prefixed API keys in addition to the classic cl
 - **WHEN** a change to the scanner silently stops one of its patterns from matching its sample
 - **THEN** `--selftest` fails naming the pattern, because a clean tree and a pattern that cannot fire
   are otherwise indistinguishable
+
+#### Scenario: A credential right after an escaped line break
+
+- **WHEN** a one-line `.env` or a JSON string carries a credential right after `\n`, `\t` or `\r` written as two
+  characters
+- **THEN** the scan fails and names the file, the line and the class, and its output does not contain the value
+
+#### Scenario: A placeholder before an escaped line break
+
+- **WHEN** a connection string with a placeholder word is followed, after an escaped line break, by one with a
+  real password
+- **THEN** the second one is reported
+
+#### Scenario: A longer word with the shape of a key inside
+
+- **WHEN** the shape of a key that needs a word boundary comes right after a letter, a digit or an underscore that is not part of an escape
+- **THEN** the scanner reports nothing for it
 
 ### Requirement: A skill's version moves with its content
 
