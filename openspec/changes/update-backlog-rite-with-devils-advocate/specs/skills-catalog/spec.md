@@ -26,6 +26,9 @@ The preview, the plan and the final report SHALL carry one line of fixed form wi
 changed something, were answered and are open, followed by the open ones, each with why it matters. With none open there SHALL be only the line. An open
 question SHALL NOT stop the run.
 
+The line SHALL carry the time of the call, both rounds added, only when the harness reports it, and SHALL leave it out otherwise: it
+SHALL NOT be estimated. `execute-backlog` SHALL write its lines in the pull request body and in the issue comment.
+
 The agent SHALL advise and never gate. When it is not available, fails or returns something outside its contract, or when the
 person asked not to use it in this run, the work SHALL go on, with no substitute, and the line SHALL say that the delivery was not
 questioned and why.
@@ -61,6 +64,11 @@ questioned and why.
 
 - **WHEN** the harness does not offer the agent, or the call fails
 - **THEN** the work goes on and the report says that the delivery was not questioned and why
+
+#### Scenario: The harness reports no time
+
+- **WHEN** the answer of the agent comes back with no duration
+- **THEN** the line carries the counts and no time
 
 #### Scenario: The person turns it off
 

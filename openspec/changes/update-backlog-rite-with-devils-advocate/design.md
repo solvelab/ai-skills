@@ -35,13 +35,14 @@ não provado (#453, *Known gaps*).
 - **D8. Segunda rodada só para o que foi respondido.** O autor não fecha a própria pergunta: se alguma foi respondida em vez de
   corrigida, uma segunda mensagem leva as respostas, e o que voltar `open` fica aberto. As de D5 não vão. Não há terceira.
 - **D9. Aberta não para a execução.** Vai com o plano ou com o relatório, e na pergunta do merge. Aprovar com ela à vista é aceitar.
-- **D10. Linha fixa, em inglês**, como a `Roles:`: `Questioned (plan): 4 questions, 2 changed, 1 answered, 1 open`, ou
-  `Not questioned (plan): <reason>`. Uma linha que não muda de forma é o que o script consegue contar.
+- **D10. Linha fixa, em inglês**, como a `Roles:`: `Questioned (plan): 4 questions, 2 changed, 1 answered, 1 open, 48 s`, ou
+  `Not questioned (plan): <reason>`. Uma linha que não muda de forma é o que se consegue contar depois.
 - **D11. Tier `strong`.** É julgamento sobre uma entrega inteira. O modelo é o da prova; o esforço, `high`, não foi medido.
 - **D12. Falha.** Agente ausente, erro ou resposta sem o contrato: segue o trabalho, sem repetir e sem substituto. A resposta
   `MISSING` é atendida uma vez.
-- **D13. O registro é o transcript.** Cada chamada já fica gravada com horário, e a linha de D10 traz o que mudou.
-  `measure.py` junta os dois e imprime só números. Nada novo é gravado, então nada depende de lembrar.
+- **D13. O registro é a própria linha.** O tempo vem do `duration_ms` que o harness entrega junto com a resposta do agente, somadas
+  as rodadas. Sem esse número, a linha sai sem tempo: nunca estimado. No `execute-backlog` as linhas ficam no PR e no comentário
+  da issue; a do `backlog` fica só na conversa.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 
@@ -57,7 +58,7 @@ não provado (#453, *Known gaps*).
 
 - Cada execução fica mais lenta → uma chamada por momento, nenhuma em `local`, e o tempo é medido.
 - O autor pode mandar defesa disfarçada de fato → a regra diz o que não vai; nada mecânico confere.
-- O script só vê os transcripts da máquina em que roda → a linha também fica no PR e no comentário da issue.
+- A linha do `backlog` não fica gravada no GitHub → os dez usos são contados pelas linhas do `execute-backlog`.
 
 ## Open Questions
 

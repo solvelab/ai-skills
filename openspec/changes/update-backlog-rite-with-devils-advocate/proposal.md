@@ -14,11 +14,13 @@ perguntas que ela recebeu e o que foi feito com cada uma.
 - `execute-backlog`: uma chamada sobre o plano, antes da aprovação, e uma sobre o resultado, depois das validações.
   Só nos níveis `area` e `full`.
 - `claude/global/personal-rules.md`: uma regra para a análise ou recomendação que a pessoa pediu profunda.
-- `research/devils-advocate/measure.py`: lê os transcripts locais e conta usos, perguntas que mudaram algo e minutos.
+- `docs/en/SETUP.md`: a chamada na descrição dos dois comandos.
 - `skills-catalog`: ADDED **The backlog rite has each delivery of some size questioned**.
 
 ## Deliberately not done
 
+- Um script que conta os usos: cortado na aprovação do plano. A linha fixa traz as contagens e o tempo, e no
+  `execute-backlog` fica no PR e no comentário da issue. Esse é o registro dos dez usos.
 - Mudar o texto do agente: ele foi medido como está. Os dois pontos fracos que afetam o rito são tratados por quem chama.
 - Hook ou checagem que bloqueie: o julgamento pode errar, então ele aconselha.
 - Uma chave de configuração para desligar de vez: a issue pede desligar por execução.
@@ -27,4 +29,4 @@ perguntas que ela recebeu e o que foi feito com cada uma.
 
 - Affected specs: `skills-catalog` (ADDED).
 - Affected skills: `backlog` e `execute-backlog`, com versão nova. O catálogo continua com 41 skills.
-- Affected code: `research/devils-advocate/measure.py`, um passo no `ci.yml` e as cópias em `plugins/workflow/`.
+- Affected code: só as cópias geradas em `plugins/workflow/`.

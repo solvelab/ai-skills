@@ -11,19 +11,14 @@
 
 ## 2. Protocolo e chamadas
 
-- [ ] 2.1 `skills/execute-backlog/references/devils-advocate.md` com D3 a D12
+- [ ] 2.1 `skills/execute-backlog/references/devils-advocate.md` com D3 a D13
 - [ ] 2.2 `skills/execute-backlog/SKILL.md` (passos 7, 12, 13 e 14), `references/execution-flow.md` (formato do plano e o que é
       registrado) e `references/validation-matrix.md` (coluna do nível); versão nova
 - [ ] 2.3 `skills/backlog/SKILL.md` (passo 9 e o refino); versão nova
 - [ ] 2.4 `claude/global/personal-rules.md`: uma regra, com link para o protocolo
 - [ ] 2.5 `docs/en/SETUP.md`: a chamada na descrição dos dois comandos; cópias geradas por `generate.sh`
 
-## 3. Registro dos usos
-
-- [ ] 3.1 `research/devils-advocate/measure.py` com `--selftest`, só números na saída, e a linha no `README.md` da pasta
-- [ ] 3.2 Passo do `--selftest` em `.github/workflows/ci.yml`
-
-## 4. Simulation & Field Proof (MANDATORY)
+## 3. Simulation & Field Proof (MANDATORY)
 
 - [ ] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
@@ -32,7 +27,7 @@
 - [ ] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
 
-## 5. Quality Gates (MANDATORY)
+## 4. Quality Gates (MANDATORY)
 
 - [ ] Q.1 Frontmatter uniform on every touched SKILL.md: name == directory, folded description,
       metadata.author solvelab, semver metadata.version, category in the controlled set, license MIT,
@@ -48,7 +43,7 @@
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
       imitates the code it is shown
 
-## 6. Validation & Closure (MANDATORY)
+## 5. Validation & Closure (MANDATORY)
 
 - [ ] V.1 `openspec validate <id> --strict` green
 - [ ] V.2 Catalog discovery intact: `npx skills add <repo> --list` finds every skill, expected count,
