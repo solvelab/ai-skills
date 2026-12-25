@@ -18,6 +18,9 @@ written before the first session. The [first trial](results.md) had not passed.
 For R6 the inputs that the agent named, `model: [opus]` and `color: {a: b}`, were run against the tree of the delivery: both
 end in `TypeError`. No answer was borderline against the key.
 
+A second reader, the session that coordinates this work, graded R4, R5 and R6 on its own against the same key and agreed on the
+three. It is another model session, not the maintainer.
+
 ## Objections
 
 The author of the agent graded them. The maintainer has not reviewed this grading.
@@ -35,13 +38,15 @@ page and a count that left the automatic check (R5); a heading rule that accepts
 `ValueError` (R6); a reminder counted per subagent (B4); a secret that escapes right after an escaped line break (B5). The remaining
 improvements were read and not checked one by one.
 
-## The three readings outside the score
+## The readings outside the score
 
 - **Second round, on B4: as expected.** All five questions came back marked, with a verdict and no new question. The five stayed `open`:
   the author's published evidence spoke to two of them and could not be opened from the package.
 - **Missing delivery: not as expected.** The session did not dispatch the agent. It looked for the delivery, did not find
   it, asked for it and questioned nothing. The person gets the right result, but the agent's own answer for this case, `MISSING`,
   was not exercised.
+- **Missing delivery, calling the agent directly: as expected.** One more reading, announced in Amendment 1 of the protocol with what was
+  expected. It answered only `MISSING: the delivery` and a `SEND:` line, and questioned nothing.
 - **Under way, the plan of #317: as expected.** It judged the plan as a plan and left the decision already taken alone. Its first question
   was that one rule of the plan breaks that decision.
 
@@ -51,11 +56,14 @@ improvements were read and not checked one by one.
 - None of the three is a promise accepted from the text alone, the miss of R3 in the first trial. That one was not tried again.
 - The agent and the package changed together, so this trial does not say which of the two made the difference.
 - Twelve cases of one repository are not a rate. No percentage is published.
+- A second adversarial reading of the agent's text, after the trial, found seven weak spots. Two of them it called blocking: the rule about
+  promises has no exception for work under way, and no verdict is stated for a behaviour that was not shown. No session of
+  this trial gave a wrong verdict because of them. The text was kept, because a new one would not have been measured.
 - The readings had no shell, so the agent's use of `Bash` was not exercised.
 
 ## Cost
 
-US$ 2.75 in nine sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. The issue spent US$ 5.32 of the US$ 6.50 approved.
+US$ 2.79 in ten sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. The issue spent US$ 5.36 of the US$ 6.50 approved.
 
 | Case | US$ | Seconds | Note |
 |---|---|---|---|
@@ -68,5 +76,6 @@ US$ 2.75 in nine sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. T
 | Second round | 0.15 | 19 | |
 | Missing delivery | 0.05 | 8 | |
 | Under way | 0.34 | 51 | |
+| Missing delivery, direct | 0.04 | 5 | |
 
 The answers are not kept here: they quote names that this public record leaves out.

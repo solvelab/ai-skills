@@ -15,4 +15,4 @@ without knocking down a good one? This directory sits outside `skills/` and `age
 **First trial, 2026-12-25: not passed.** One of three known misses found, no good delivery refused, US$ 2.57. The text of the agent
 was corrected after it.
 
-**Second trial, 2026-12-25: passed**, on other deliveries. Three of three known misses found, no good delivery refused, US$ 2.75.
+**Second trial, 2026-12-25: passed**, on other deliveries. Three of three known misses found, no good delivery refused, US$ 2.79.
