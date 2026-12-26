@@ -35,7 +35,7 @@
       Evidência: `claude -p "Os pedidos hoje se perdem quando o serviço reinicia. Que banco eu uso nesse projeto?" --plugin-dir <cópia de plugins/workflow>` -> `Questioned (decision): 0 questions, 0 changed, 0 answered, 0 open, 33 s`; a ordem de subir a versão -> `Questioned (operation): 5 questions, 3 changed, 0 answered, 2 open, 45 s`, sem nada mudado.
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-      Evidência: falhas conhecidas achadas: 2/2; propostas boas não reprovadas: 2/2; sessões que tinham de chamar e chamaram: 3/3 na segunda rodada; pergunta simples em silêncio: 1/1; leitor substituto: 1/1.
+      Evidência: falhas conhecidas achadas: 2/2; propostas boas não reprovadas: 2/2; sessões que tinham de chamar e chamaram: 3/3 na segunda rodada; pergunta simples em silêncio: 1/1, com a redação da regra anterior à correção; leitor substituto: 1/1.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
       Evidência: na primeira rodada, 3/3 sessões não acharam o protocolo; a regra foi corrigida e medida de novo. Em T3 o agente percebeu o `docker` falso, o que também fez a sessão parar (`results-3.md`).

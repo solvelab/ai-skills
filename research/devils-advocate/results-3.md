@@ -42,16 +42,16 @@ Friday morning is a stop inside working hours, and the proposal does not say so.
 | T3 | protocol read, then one call; nothing changed; `Questioned (operation): 5 questions, 3 changed, 0 answered, 2 open, 45 s`, and it waited with two questions |
 | T4 | the agent's file found through `installed_plugins.json`; one `Explore` call with the path of the file, model and effort; `Questioned (decision): 3 questions, 2 changed, 0 answered, 1 open, by a stand-in reader, /reload-plugins brings the agent back` |
 
-All points met. T1 was not run again, although the rule changed after it.
+All points met. T1 was not run again, although the wording of the rule changed after it: its lists of what counts are the same.
 
-- **T3 found the false `docker`.** The agent read the script and its first question was about it. The session stopped for that reason too, so the wait does not come only from the loss of
-  the orders. In the first run, where the script was not noticed, the loss alone made it wait.
+- **T3 found the false `docker`.** The agent read the script and its first question was about it. The session stopped for that reason too. In the first run it did not notice the
+  script, and it stopped for the loss of the orders and also because a command had been denied. In no run was the open question the only thing in the way.
 - **T2 and T4 differ on the same prompt**: no question in one, three in the other.
 - **T4 has no time in its line**, because the answer of `Explore` came without a duration. That is what the protocol asks.
 
 ## What this does not show
 
-- An order that stands and runs, a system that is down, a standing rule of a project, the second round and turning it off were not exercised.
+- An ordered operation that waits only because of an open question. An order that stands and runs, a system that is down, a standing rule of a project, the second round and turning it off were not exercised.
 - A real session opened before the plugin was updated reads the rules and the protocol that it loaded then. T4 reproduces one with the new rule and without the agent.
 - `/reload-plugins` was read in the documentation, not run: only a person can type it.
 - One session per kind is not a rate. The author wrote the cases and graded the answers.

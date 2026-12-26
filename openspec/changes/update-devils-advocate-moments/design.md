@@ -54,8 +54,8 @@ análise pedida como profunda. A tabela diz que uma recomendação sem esse pedi
 - `Explore` tem `Bash`, como o próprio agente → a proibição de escrever por comando é a do arquivo que ele recebe, não do harness.
 - Cada recomendação que conta fica de um a cinco minutos mais lenta → as listas são fechadas, e a pergunta simples é parte da prova.
 
-- O protocolo e o agente saem no mesmo plugin → uma sessão que só tem a cópia velha do plugin não lê este texto, e o substituto não a alcança. Ele vale para
-  quem lê o protocolo de um clone ou de uma versão instalada mais nova que a sessão.
+- O protocolo e o agente saem no mesmo plugin → uma sessão que carregou a cópia velha não recebe este texto por si. O substituto vale
+  quando ela lê o protocolo de um clone ou da versão instalada mais nova.
 
 ## Open Questions
 
