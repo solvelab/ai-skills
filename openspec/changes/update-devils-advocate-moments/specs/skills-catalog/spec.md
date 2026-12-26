@@ -8,15 +8,19 @@ link to the protocol instead of repeating it.
 
 A `decision` SHALL count when undoing it later is expensive: architecture, dependency, stored data, recurring cost, public contract or
 what gets published. An `operation` SHALL count when it changes a system that someone is using: its version, its number of instances, a
-rollback, its live configuration, or the deletion of images, volumes or data. Questions, lookups, status and choices that are easy to undo
+rollback, its live configuration, or the migration or deletion of its images, volumes or data. Questions of fact, lookups, status and choices that are easy to undo
 SHALL NOT cause a call.
 
-Each SHALL be one call, on the proposal, before the person decides or the operation runs. The proposal of an operation SHALL state the
+Each proposal SHALL be one call, before the person decides or the operation runs; a second operation, or one whose steps changed after it was
+questioned, SHALL be another proposal. What was inside a draft or a plan that was questioned SHALL NOT be questioned again, an operation only when its
+four points were there. The merge that `execute-backlog` asks about SHALL NOT count, except when it deploys to a system in use and the result
+was not questioned. The proposal of an operation SHALL state the
 steps, who depends on the system, the way back and how to tell that it worked; a missing part SHALL be completed before the call. The proposal
 of a decision SHALL state the recommendation, the options compared, the known limits and what undoing it costs. Both SHALL be sent as `under-way`. An
 operation that the person ordered directly SHALL be questioned before it runs, and the open questions SHALL be shown; an order that already
 accepts them SHALL NOT be asked again. With a question open that the order did not accept, or with steps other than the ordered ones, the operation
-SHALL wait for the person's word; with neither, the order stands and the operation runs. With the system down, service SHALL be restored first and the questioning SHALL come after. The
+SHALL wait for the person's word; so SHALL one with a point that could not be completed, and one that cannot be undone and was not questioned for a reason
+other than the person's. Otherwise the order stands and the operation runs. After it runs, the check that the proposal names SHALL be done and reported. With the system down, service SHALL be restored first and the questioning SHALL come after. The
 questioning SHALL NOT replace the person's authorization.
 
 #### Scenario: A recommendation shapes the project
@@ -99,7 +103,7 @@ not questioned and why.
 
 #### Scenario: A small change is not questioned
 
-- **WHEN** the check level is `local`, or every item of the preview has the smallest size
+- **WHEN** the check level is `local`, or every item of the preview has the smallest size, and no standing rule asks for the call
 - **THEN** the agent is not called, and the line says why
 
 #### Scenario: The level goes up during the run

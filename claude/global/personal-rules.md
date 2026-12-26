@@ -37,8 +37,10 @@ written into a command, and a feature you decided to build on your own are all c
   that: it is done in the same run (`execute-backlog`, *Findings during the run*).
 - Three things are questioned once by the `devils-advocate` agent before I see them: an analysis I asked to be deep; a recommendation
   that is expensive to undo (architecture, dependency, stored data, recurring cost, public contract, what gets published); and an operation
-  that changes a system in use, before it runs, even when I ordered it. Read `references/devils-advocate.md` of the `execute-backlog` skill
-  before the call: it says what counts, what to send and which line to end with. Any other question gets no call and no line.
+  that changes a system in use, before it runs, even when I ordered it (with the system down, restore it first). Before the call, read the whole
+  `../../skills/execute-backlog/references/devils-advocate.md`, a path relative to this file (in my clone, `~/ai-skills/skills/…`): it says what
+  counts, what to send, which line to end with, and what to do when the session does not offer the agent. Anything else gets no call and no line,
+  unless the backlog rite or a rule of the project asks for one.
 - Full doctrine, templates and the anti-pattern catalog: the `verify-before-claiming` skill.
 
 ## Code Locale (prose is Portuguese, issues and the machine layer are English)
