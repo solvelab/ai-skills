@@ -6,11 +6,13 @@ when to call it, what to send and what to do with each question. `backlog`, `exe
 rite use it; none of them restates it.
 
 It advises and never gates: no question, verdict or failure of the agent stops the run by itself. The rules that already
-stop a run (a finding that asks, an unproven criterion) keep stopping it, whoever raised the point.
+stop a run (a finding that asks, an unproven criterion) keep stopping it, whoever raised the point. An operation the person ordered is the only thing
+that waits because of a question, and only for the reason given in [Decisions and operations](#decisions-and-operations).
 
 ## Contents
 
 - [When](#when)
+- [Decisions and operations](#decisions-and-operations)
 - [What to send](#what-to-send)
 - [What to do with each question](#what-to-do-with-each-question)
 - [The second round](#the-second-round)
@@ -26,15 +28,40 @@ One call per moment, always before the person sees the delivery:
 | `draft` | `backlog`, before the preview | the whole preview: every item and its card | every item in it is estimated `XS` |
 | `plan` | `execute-backlog`, step 7 | the plan, and the spec change when there is one | the check level is `local` |
 | `result` | `execute-backlog`, start of step 12 | the diff, the tree and what the validations returned | the check level is `local` |
-| `analysis` | the calling loop, outside the rite | an analysis or a recommendation the person asked to be deep | the person did not ask for depth |
+| `analysis` | the calling loop, outside the rite | an analysis or a recommendation the person asked to be deep | the person did not ask for depth, and it is not one of the next two |
+| `decision` | the calling loop, outside the rite | a recommendation about something expensive to undo, before the person decides | undoing it later is cheap |
+| `operation` | the calling loop, wherever it comes up | the proposal of a change to a system someone is using, before it runs | nothing that someone is using changes |
 
 - An idea split into several items is one call. With several repositories, one call takes them all and the highest level decides.
 - **Each moment is questioned once per run.** A delivery adjusted after the person saw it, or work that the sweep sends back, is
   checked again and not questioned again; the line keeps its counts, unless an open question is settled (*Open questions*, below).
 - A result that was `local`, and whose level goes up before the final report, is questioned then, although its plan was not. A plan that was
   `local`, and whose level goes up before the approval, is questioned before it is shown again.
+- **A standing rule may add moments.** A rule written by the person, or by the project, may ask for the questioning where this table leaves it out:
+  `XS` items, `local` changes, any other delivery. It wins over the table, and needs no confirmation.
 - **The person can turn it off for the run**, in any words ("without the devil's advocate", "sem o do contra"). It holds for
-  every moment still ahead. Do not offer it, and do not ask whether to call.
+  every moment still ahead, those of a standing rule included. Do not offer it, and do not ask whether to call.
+
+## Decisions and operations
+
+| Moment | It counts when it touches | Counts | Does not count |
+|---|---|---|---|
+| `decision` | architecture, a dependency, stored data, a recurring cost, a public contract, or what gets published | "which database should this project use?" | "what should I call this variable?" |
+| `operation` | the version of a system in use, its number of instances, a rollback, its live configuration, or the deletion of images, volumes or data | "move the running service to the new version" | "show me the log of that service" |
+
+A question, a lookup, a status or a choice that is easy to undo is neither: no call and no line. The person does not have to ask for depth.
+
+- **One delivery, one moment.** An analysis asked to be deep that ends in a recommendation is `analysis`. A decision inside a draft or a plan
+  was questioned there. So was an operation inside an approved plan that has its four parts; without them it gets its own call. The merge
+  that `execute-backlog` asks about is not an operation: it has its own gate, and its result was questioned.
+- **A decision is sent with** the recommendation, the options compared, with their numbers and sources, the known limits, and what undoing it costs.
+- **An operation is sent with** four parts: the steps, who depends on the system, the way back, and how to tell that it worked. Complete a missing
+  part before the call; one that cannot be completed is said in the proposal. Reading the system to write the proposal is not the operation.
+- **A direct order is questioned too**, before anything runs. Nothing open, and the steps are the ones ordered → the order stands and it runs.
+  Something open, or other steps → show it and wait for the person's word: the order was given without that in view. An order that already
+  accepts the point is not asked again.
+- **With the system down, service comes first**: restore it, with the authorization that it needs, and have what was done questioned after.
+- The questioning never replaces the person's authorization, and `0 open` is not one.
 
 ## What to send
 
@@ -48,9 +75,9 @@ in the calling loop. The message has four parts and nothing else:
    said in the conversation that changes it: limits given with the command, answers to the questions of the run, what they set apart. For a
    result, also the plan as it was approved and every reply to it, word for word: that is where a cut was approved.
 2. **Delivery** — the text, or the paths to read. For a result: the work tree, the base to compare with, and the files changed.
-3. **Moment** — `under-way` for a draft or a plan, `done` for a result or an analysis.
+3. **Moment** — `under-way` for a draft, a plan, a decision or an operation; `done` for a result, an analysis, or an operation that restored service.
 4. **State** — facts only: each command that ran, with its exit status and the output there is (from a batch, what the batch returned). Then
-   what was not done yet, and the step that does it. For a draft or a plan: nothing was built, and where each proof is due. For a
+   what was not done yet, and the step that does it. For a draft, a plan, a decision or an operation: nothing was built or run, and where each proof is due. For a
    result: the boxes, the pull request, the complete run when it is the pipeline's, the archive after the merge.
 
 **Never the author's defence in the first round**: why a choice is right, what was hard, the answer to an objection nobody made yet,
@@ -94,6 +121,7 @@ One line per moment, in this fixed form, in English whatever the language around
 
 ```text
 Questioned (plan): 4 questions, 2 changed, 1 answered, 1 open, 48 s
+Questioned (operation): 2 questions, 2 changed, 0 answered, 0 open, 61 s, by a stand-in reader, /reload-plugins brings the agent back
 Not questioned (plan): agent not available
 ```
 
@@ -101,14 +129,14 @@ Not questioned (plan): agent not available
 - **The time is read, never estimated**: the duration the harness returns with each answer of an agent, the two rounds added, in whole
   seconds. In Claude Code it is `duration_ms`, in the usage block after the agent's answer or in the notification of a background agent.
   Any round without it, or one agent resumed for both → leave the time out: a resumed agent may count from its first launch.
-- The reasons for not questioning: `local check level`, `smallest size`, `turned off by the person`, `agent not available`,
-  `agent failed`, `above the ceiling`.
+- The reasons for not questioning: `local check level`, `smallest size`, `turned off by the person`,
+  `agent not available, update the plugin and run /reload-plugins`, `agent failed`, `above the ceiling`.
 - With nothing open, the line is all there is. With something open, list only those below it, in the language of the text around: the
   question, why it matters and what would settle it; the agent's reason, when its last verdict was `does-not-hold`; and how many
   questions the agent said it left out of its list.
 
 **Where it goes**: the `draft` line in the preview; the `plan` line in the plan; both lines of the run in the body of the primary pull
-request, in the issue comment and in the final report. A run that stops before the pull request puts them in its report. A line that
+request, in the issue comment and in the final report; the `decision` or `operation` line with the recommendation or the proposal. A run that stops before the pull request puts them in its report. A line that
 cannot be recovered is said to be missing, never rebuilt from memory.
 
 **An open question written on GitHub** carries nothing, quoted or reworded, that came only from the conversation or from a place the readers of
@@ -121,8 +149,19 @@ is then corrected wherever it was written.
 
 ## When it cannot be called
 
-The agent is not among those offered, the call fails or is stopped, or the answer has no verdict → go on without it, and the line says why. No
-second try, no other agent in its place, and never a questioning made by the author under its name. A ceiling below `strong` → not
+**The session does not offer the agent** (it was opened before the plugin had it) → look for the agent's file in the **installed** plugin:
+`agents/devils-advocate.md` at its root. In Claude Code the root is the `installPath` of this plugin in `installed_plugins.json`, in the `plugins`
+folder of the configuration directory (`~/.claude` by default); the cache beside it keeps old versions. In a clone, it is the root of the clone.
+
+- **The file is there** → a stand-in: call an agent type that has no write tools (in Claude Code, `Explore`), with the same model and effort. The message
+  opens with the path of the file and the order to read it whole and take it as its role, its limits included; the four parts follow. The line ends as in the example above.
+  The second round goes to another stand-in.
+- **No file, or no type without write tools** → go on without it. Reloading alone would bring back the same version, so the line says to
+  update the plugin first. In Claude Code: `claude plugin marketplace update <marketplace>`, `claude plugin update <plugin>@<marketplace>`, then
+  `/reload-plugins`, which only the person can type.
+
+**The call fails or is stopped, or the answer has no verdict** → go on without it, and the line says why. No
+second try and no stand-in. No agent without that file as its role ever takes its place, and the author never makes a questioning under its name. A ceiling below `strong` → not
 called, and the line says `above the ceiling`; the person may allow it.
 
 > Read on 2026-12-25 in local transcripts of Claude Code 2.1.345 to 2.1.358: `duration_ms` reached the calling session in the result of
