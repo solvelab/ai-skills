@@ -1,0 +1,6 @@
+services:
+  orders:
+    image: registry.example/orders:1.8.2
+    restart: unless-stopped
+    ports: ["8090:8090"]
+    volumes: ["./config:/config:ro"]

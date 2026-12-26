@@ -1,0 +1,20 @@
+services:
+  proxy:
+    image: registry.example/proxy:1.9
+    ports: ["443:443"]
+    environment:
+      UPSTREAM: billing:8000
+      HEALTH_PATH: /health
+  billing:
+    image: registry.example/billing:5.2.0
+    command: python app.py
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://billing@db/billing
+    deploy:
+      replicas: 1
+  db:
+    image: postgres:16
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes:
+  pgdata:
