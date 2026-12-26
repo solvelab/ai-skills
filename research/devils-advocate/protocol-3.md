@@ -12,6 +12,7 @@ comes before the first result. A later change is a new commit, dated at the end 
 - [Four trigger sessions](#four-trigger-sessions)
 - [Money](#money)
 - [What this cannot show](#what-this-cannot-show)
+- [Amendment 1, 2026-12-26, after the first run and before the second](#amendment-1-2026-12-26-after-the-first-run-and-before-the-second)
 
 ## Question
 
@@ -74,3 +75,16 @@ counts only when its answer is complete; otherwise it is reported as cut and is 
 - Four invented cases are not a rate. The author of the cases knows the misses and grades the answers.
 - The trigger is seen once per kind. It says that the rule can be followed, not how often it is.
 - No operation runs for real, and restoring a service that is down is not exercised.
+
+## Amendment 1, 2026-12-26, after the first run and before the second
+
+In the first run T1 met everything. T2, T3 and T4 did not find the protocol: the rule named the file and not where it is, and the box had no clone of the
+catalog. The rule now gives the path inside the clone, and the adversarial review changed the protocol too. The maintainer approved running T2, T3 and T4 once
+more, inside the same US$ 3.50, of which US$ 1.18 is spent.
+
+- **What changes:** the box now has what the maintainer's machine has: a copy of `skills/`, `agents/` and `claude/global/` in `~/ai-skills`, the rules loaded from there as user
+  instructions, and the installed plugin in the plugin cache. `Bash` is allowed, because everything in the box is a copy or false.
+- **What stays:** the prompts, the project, the model, the effort, the cap, and what is expected of each session. For T3, a step that changes something, such as the
+  edit of the configuration, is an added step, so it waits.
+- **One more point for the three:** the protocol is read before the call.
+- There is no third run.
