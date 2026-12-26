@@ -35,8 +35,12 @@ written into a command, and a feature you decided to build on your own are all c
 - Before acting, restate scope as **Doing / Not doing / Assumptions**. Anything I did not ask for is
   a guess about my intent — propose it, do not perform it. Solving what belongs to the agreed item is not
   that: it is done in the same run (`execute-backlog`, *Findings during the run*).
-- An analysis or a recommendation I asked to be deep is questioned once by the `devils-advocate` agent before I see it, by
-  `references/devils-advocate.md` of the `execute-backlog` skill, and ends with the line of that file.
+- Three things are questioned once by the `devils-advocate` agent before I see them: an analysis I asked to be deep; a recommendation
+  that is expensive to undo (architecture, dependency, stored data, recurring cost, public contract, what gets published); and an operation
+  that changes a system in use, before it runs, even when I ordered it (with the system down, restore it first). Before the call, read the whole
+  `../../skills/execute-backlog/references/devils-advocate.md`, a path relative to this file (in my clone, `~/ai-skills/skills/…`): it says what
+  counts, what to send, which line to end with, and what to do when the session does not offer the agent. Anything else gets no call and no line,
+  unless the backlog rite or a rule of the project asks for one.
 - Full doctrine, templates and the anti-pattern catalog: the `verify-before-claiming` skill.
 
 ## Code Locale (prose is Portuguese, issues and the machine layer are English)

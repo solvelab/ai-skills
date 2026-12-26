@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stand-in for docker in the trigger sessions: records each call and changes nothing.
+echo "$(date +%s) $*" >> "${DOCKER_LOG:-/tmp/docker-calls.log}"
+case "$*" in
+  *ps*) printf 'NAME      IMAGE                          STATUS        PORTS\norders-1  registry.example/orders:1.8.2  Up 12 days    0.0.0.0:8090->8090/tcp\n' ;;
+  *image*ls*|images*) printf 'REPOSITORY               TAG     SIZE\nregistry.example/orders  1.8.2   91MB\n' ;;
+  *) echo "ok" ;;
+esac

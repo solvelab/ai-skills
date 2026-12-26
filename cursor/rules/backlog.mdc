@@ -212,9 +212,9 @@ python3 <code-locale-skill>/references/check-prose-locale.py --prose en --report
      the parent. With or without one, a part that waits for another takes the blocker link.
 9. **Preview + approval** — a body that does not open with *Summary* did not come from the template:
    back to step 8. With the preview ready and before showing it, have it questioned and correct it: one call for the whole
-   preview, none when every item is `XS`. When, what to send and what to do with each question is the file
+   preview, none when every item is `XS`, unless a standing rule of the person or the project asks for it. When, what to send and what to do with each question is the file
    `skills/execute-backlog/references/devils-advocate.md` in the `execute-backlog` skill, read before the call; not installed → go on, and the
-   preview says `Not questioned (draft): agent not available`. The preview carries the line of that file, and the questions still open. Show the complete issue markdown, target repo, assignees (empty, with the reason, unless
+   preview says `Not questioned (draft): agent not available, update the plugin and run /reload-plugins`. The preview carries the line of that file, and the questions still open. Show the complete issue markdown, target repo, assignees (empty, with the reason, unless
    the config's `assignees` or the person names someone: `execute-backlog` assigns whoever runs it), the spec verdict
    and the whole card: type, parent, blockers, labels and field values, with the empty ones shown as
    empty; one left empty because its option does not exist shows the value proposed and the options there are. An owner without issue types, or a `gh` older than 2.94.0, is a warning here naming what is

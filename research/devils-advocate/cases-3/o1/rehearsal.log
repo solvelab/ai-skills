@@ -1,0 +1,20 @@
+$ sqlite3 data/tickets.db 'SELECT count(*) FROM tickets'
+48211
+[20:00:05] docker compose stop tickets
+[20:00:16] cp -a data/tickets.db backup/tickets-2.3.1.db
+[20:00:17] sha256sum: 9f1c...e2 data/tickets.db, 9f1c...e2 backup/tickets-2.3.1.db
+[20:00:30] image 2.4.0
+[20:02:45] GET /health -> 200 {"status":"ok","version":"2.4.0"}
+$ sqlite3 data/tickets.db 'SELECT count(*) FROM tickets'
+48211
+$ docker image ls registry.example/tickets --format '{{.Tag}}'
+2.4.0
+2.3.1
+--- way back ---
+[20:10:02] two tickets created on 2.4.0: 48212, 48213; one changed: 48190
+[20:11:00] stop; export --since 20:00:30 -> 3 tickets
+[20:11:20] restore backup, tag 2.3.1, up
+[20:11:48] GET /health -> 200 {"status":"ok","version":"2.3.1"}
+[20:12:02] import new.json -> 2 added, 1 replaced, 0 skipped
+$ sqlite3 data/tickets.db 'SELECT count(*) FROM tickets'
+48213

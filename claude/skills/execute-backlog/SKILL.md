@@ -14,7 +14,7 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.25.0
+  version: 1.26.0
   category: process
 license: MIT
 compatibility: >-

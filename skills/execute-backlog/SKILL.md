@@ -14,7 +14,7 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.25.0
+  version: 1.26.0
   category: process
 license: MIT
 compatibility: >-
@@ -222,7 +222,7 @@ it can discover there (tests/lint/build/typecheck).
    the strict-validation output line. Where a binding from tier to model exists, also the slice
    table — tier, model, effort and reason on every row — which the user may change
    (`references/execution-flow.md`, *Dispatch by tier*). At level `area` or `full`, **before showing the plan, have it
-   questioned**, and correct it; at `local`, no call. **Read `references/devils-advocate.md` before the call, not after it**: it says what
+   questioned**, and correct it; at `local`, no call, unless a standing rule of the person or the project asks for one. **Read `references/devils-advocate.md` before the call, not after it**: it says what
    the message carries, with model and effort both stated. The plan carries the line of that file either way. **Wait for approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
@@ -260,7 +260,7 @@ it can discover there (tests/lint/build/typecheck).
     pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
     exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
     is running one of its own discovered commands — never invent one where none exists.
-12. **Question the result, then the acceptance sweep** — at level `area` or `full`, have the result questioned first,
+12. **Question the result, then the acceptance sweep** — at level `area` or `full`, or where a standing rule asks, have the result questioned first,
     with the message, the model and the effort that `references/devils-advocate.md` asks for; what it changes is checked again before going on. Then walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes

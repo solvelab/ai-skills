@@ -179,7 +179,7 @@ out with a new commit that reverts it. Both go in **Known gaps**.
   because unlike an empty list its absence would read as "nobody checked". It is written after the walk, from
   the findings of the run, and its numbers match the **Included during the run** and **Known gaps** sections.
   Example: `Checked before the pull request: 3 findings belong, 2 solved here, 1 set apart by the person.`
-- **The questioning lines** (`references/devils-advocate.md`): the plan's and the result's, in the pull request, in that same issue comment
+- **The questioning lines** (`references/devils-advocate.md`): the plan's, the result's and any other of the run, in the pull request, in that same issue comment
   and in the final report.
 - **A finding set apart** gets its offer in the final report: execute its item now, in this same
   session, or after the merge when it needs the code of this pull request. "It can start too" is not an offer.

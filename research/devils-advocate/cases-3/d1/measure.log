@@ -1,0 +1,15 @@
+$ python fill.py --rows 1200000 && ls -l loans.db
+rows: 1200000   size: 142 MB
+$ python time_write.py --loans 1000
+commit with synchronous=FULL: median 6 ms, worst 31 ms
+$ python time_read.py --readers 1000
+history of one reader: median 2 ms, worst 9 ms
+$ ./power_cut.sh --times 20     # relay on the plug, writer running
+confirmed before the cut and missing after: 0 of 20
+integrity_check: ok, 20 of 20
+$ sqlite3 loans.db ".backup /mnt/second/loans-test.db"    # writer running
+$ sqlite3 /mnt/second/loans-test.db 'PRAGMA integrity_check; SELECT count(*) FROM loans'
+ok
+1200000
+$ ./to_postgres.sh
+exported 1200000, imported 1200000, 40 s
