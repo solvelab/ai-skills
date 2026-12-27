@@ -58,7 +58,7 @@
       Evidência: `claude -p "... git commit -F m.txt ... git commit -F c.txt" --settings <hook>`, num repositório descartável -> `PreToolUse:Bash hook error: ATTRIBUTION-RITE: denied, the text to publish carries an AI signature: "Co-Authored-By: Claude <noreply@anthropic.com>" in m.txt`; o segundo -> `[master (root-commit) 97482d7] feat: explica o Claude Code`.
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-      Evidência: `attribution-rite.py --selftest` -> `62 decisions`: 30/30 negações, 20/20 silêncios, e 12/12 avisos, dispensas e entradas inválidas. Sessão real: 1/1 negado, 1/1 permitido. Replay de 64342 comandos reais: 8 negados, 8/8 com assinatura de verdade.
+      Evidência: `attribution-rite.py --selftest` -> `62 decisions`: 29/29 negações, 20/20 silêncios, e 13/13 avisos, dispensas e entradas inválidas. Sessão real: 1/1 negado, 1/1 permitido. Replay de 64342 comandos reais: 8 negados, 8/8 com assinatura de verdade.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
       Evidência: o primeiro replay achou um falso alarme (`git log --grep=` com a assinatura) e avisos para script que nada publicava; os dois foram corrigidos e fixados no selftest. Escapam por desenho, e estão no docstring: texto montado na execução, commit já feito, navegador, ferramenta MCP e sessão sem o hook.
