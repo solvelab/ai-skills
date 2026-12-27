@@ -148,7 +148,7 @@ The human-readable view of the catalog: every skill under `skills/`, grouped, wi
 
 **Triggers**: creating/amending commits, commit messages, /commit, opening/editing PRs
 
-**What it does**: Conventional Commits + gitmoji icon per type; forbids AI attribution in commits & PRs
+**What it does**: Conventional Commits + gitmoji icon per type; forbids AI attribution in everything published
 
 ### backlog
 

@@ -80,10 +80,12 @@ dependency → one line → only then the minimum code that works. The ladder ru
 - Questioning whether a requested piece needs to exist is a line under *Assumptions* in the Doing / Not doing / Assumptions block, never a silent omission; the user decides, and "build the full version" ends the argument.
 - Full doctrine, the review lens and the ledger: the `lean-code` skill.
 
-## Commits & Pull Requests
+## Commits, Pull Requests and everything published
 - NEVER include the `Co-Authored-By` line in commit messages. Do not add any AI attribution or co-author references to commits under any circumstances.
-- The same rule applies to **Pull Requests**: no AI attribution in the PR title, body, or description. Never add `🤖 Generated with Claude Code`, "Generated with", "Created by Claude", "Made with AI", or any line stating the commit/PR was produced by Claude, Anthropic, or any other AI. If a default PR-body template appends such a line (e.g. via `gh pr create`), strip it before submitting.
-- Rationale: this is a human–AI interaction where I am the author and idealizer; the AI is a tool. Git artifacts must not attribute authorship to the AI.
+- The same rule applies to **everything published in my name**, in public and private repositories: pull requests (title, body, description), issues, comments, reviews, tags and releases. Never add `🤖 Generated with Claude Code`, "Generated with", "Created by Claude", "Made with AI", "written by an AI agent", or any line stating the text or the code was produced by Claude, Anthropic, or any other AI. If a default template, a script or an instruction of the tool appends such a line, strip it before submitting.
+- A project whose rules require the use of AI to be declared is the one case that stops: tell me before publishing, never add the line nor hide the use on your own.
+- Rationale: this is a human–AI interaction where I am the author and idealizer; the AI is a tool. What is published must not attribute authorship to the AI.
+- This is enforced, not only remembered: the `attribution-rite.py` hook **denies** the publishing command whose text, file or script carries the signature, and the `attribution` key of the settings stops the tool from asking for it. Full list: the `conventional-commit` skill.
 
 ## Terse Response (all substance stays, only fluff dies)
 Chat replies are terse for the whole session: drop articles, filler, pleasantries, hedging and
