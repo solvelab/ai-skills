@@ -106,7 +106,7 @@ The rules file states that every code change starts as a backlog item ([`backlog
 it — and the failure mode is specific: a request to *diagnose* something drifts into implementing the
 fix, and no new prompt ever arrives to trigger the rite.
 
-Six hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
+Seven hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
 be measured. This is the complete wiring; every block is optional, and each hook is described below.
 
 ```jsonc
@@ -147,6 +147,16 @@ be measured. This is the complete wiring; every block is optional, and each hook
             "type": "command",
             "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/board-rite.py",
             "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/attribution-rite.py",
+            "timeout": 10
           }
         ]
       },
@@ -224,6 +234,15 @@ variable — the command runs and a message says the column was not verified. `B
 exported or prefixed to one command, turns the denial into that message. What it does not see is
 declared in its docstring: a branch with another name, one created by a script, and how long the card
 stayed in Ready.
+
+**The attribution rite.** `claude/global/hooks/attribution-rite.py` is a `PreToolUse` hook on `Bash`. It denies
+a command that publishes (`git commit`, `git tag`, `gh pr`, `gh issue`, `gh release`, `gh api`) when the text
+carries an AI signature, and the denial quotes the line and says where it is. It reads the command, the file the
+text comes from and the shell scripts the command runs. A text that only talks about the tool passes. A file it
+cannot read lets the command run, with a message. `ATTRIBUTION_RITE_MODE=inform`, exported or prefixed to one
+command, is for a project whose rules require the use of AI to be declared, after the person said yes. The rule
+is in [`conventional-commit`](../../skills/conventional-commit/); what the hook does not see is in its docstring.
+Turning the signature off at the source is in [the setup guide](SETUP.md#turn-the-ai-signature-off).
 
 **The UI design reminder.** `claude/global/hooks/ui-design-reminder.py` is a `PreToolUse` hook on the skill
 tool and on file writes. The [`ui-design`](../../skills/ui-design/) skill loads by itself when a request talks about

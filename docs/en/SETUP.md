@@ -211,6 +211,26 @@ EOF
 
 To customize: edit `~/ai-skills/claude/global/personal-rules.md` (or fork the repo).
 
+### Turn the AI signature off
+
+By default Claude Code asks for a signature in commits and pull requests. The `attribution` key turns it off, in
+`~/.claude/settings.json`:
+
+```json
+{
+  "attribution": {"commit": "", "pr": "", "sessionUrl": false}
+}
+```
+
+`sessionUrl` is the session link added by web and Remote Control sessions. The key covers commits and pull requests only. Issues, comments and releases depend on the rule above and on the
+[attribution hook](OPERATIONS.md#enforcing-the-rite-optional-hooks).
+
+### Windows beside WSL
+
+Claude Code on Windows reads `C:\Users\YOU\.claude\`, never the `~/.claude/` of the WSL, so rules, settings and
+hooks wired in the WSL do not reach a session opened on Windows. Repeat there the `attribution` key, and in
+`C:\Users\YOU\.claude\CLAUDE.md` the rules you want to hold in it, or the `@` line pointing to a clone on Windows.
+
 ## Backlog Automation Quickstart (`/backlog` + `/execute-backlog`)
 
 Turn ideas into GitHub Project items and drive them to merged PRs, from any repo or multi-repo

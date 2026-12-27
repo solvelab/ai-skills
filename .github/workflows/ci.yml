@@ -212,6 +212,10 @@ jobs:
       - name: Board rite hook self-test (the shipped hook is itself gated)
         run: python3 claude/global/hooks/board-rite.py --selftest
 
+      - name: Attribution rite hook self-test (the shipped hook is itself gated)
+        # Drives the decisions over files in a temporary directory; no network (#472).
+        run: python3 claude/global/hooks/attribution-rite.py --selftest
+
       - name: Backlog rite hook self-test (the shipped hook is itself gated)
         run: python3 claude/global/hooks/backlog-rite.py --selftest
 
