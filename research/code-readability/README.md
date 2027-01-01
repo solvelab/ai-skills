@@ -11,7 +11,7 @@ code a change left behind, and does it point to the places where they got stuck?
 | [`results.md`](results.md) | What happened in the first trial, and what it cost |
 | [`results-second.md`](results-second.md) | The same for the second |
 | [`draw_pieces.py`](draw_pieces.py) | Draws the pieces and makes what each reader receives. `--selftest` checks the rules; CI does not run it |
-| [`package-texts/`](package-texts/) | The texts the maintainer receives with the pieces, in his language |
+| [`package-texts/`](package-texts/) | The texts that go with the pieces, in Portuguese. They were written for the maintainer, who did not answer; three models read them |
 | [`invented-pairs/`](invented-pairs/) | Two small changes, each with a clear version and one with a planted obstacle, with the right answers fixed beforehand by the author |
 | [`invented-pairs/second/`](invented-pairs/second/) | The four pairs of the second trial, with the right answers |
 | [`request-case/`](request-case/) | The invented piece for the session where the request reaches the agent: the project `before/` and `after/` the change, and its [`request.md`](request-case/request.md) |
@@ -26,6 +26,8 @@ The name of one function in `request-case/after/` hides a second job on purpose.
 |---|---|---|
 | [first](results.md) | in three readings out of three it did not write its predictions before it opened the code; stopped there | 1.49 |
 | [second](results-second.md) | with the reading in two messages the order held; eight of eight invented cases right, and one of four real pieces, where three were needed | 2.84 |
+
+The four real pieces of the second trial had no `no` in the key, so it says nothing about finding obstacles in real code.
 
 What stays in the catalog is the list of obstacles, in [`readability.md`](../../skills/code-quality/references/readability.md), for whoever writes code. No trial says that following it makes code easier to read.
 

@@ -154,9 +154,11 @@ of what gets in the way, with examples: [`references/readability.md`](references
 them there.
 
 - The list takes no points and is not a blocker. A place that also fails one of the eleven checks is reported under that check.
-- **Never report a change as readable** because of its score, or because somebody compared it with the list. Say that nobody checked it.
+- **Never report a change as readable** because of its score, or because a model compared it with the list. When the question comes up and no person read the
+  code, say that no person checked it.
 - An agent that answered yes or no from this list was tried twice and failed both trials, so it is not published. The second time it said "no" to three of four
-  real pieces that other readers found possible to change. Those readers were models too, and no person has measured it:
+  real pieces that most of the other readers found possible to change. Those readers were models too, and no person has measured it. None of the four had a "no"
+  from them, so finding obstacles in real code was not measured:
   [`research/code-readability/`](https://github.com/solvelab/ai-skills/blob/master/research/code-readability/README.md).
 
 ## Second review

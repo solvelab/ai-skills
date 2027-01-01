@@ -1,7 +1,8 @@
 # Results of the second trial
 
 **The second trial failed on 2027-01-01, and the agent is not published.** It got the eight invented cases right and agreed with the key in one of the four real pieces. The rule asked for three. The answers of the invented cases
-were fixed by the author, and those of the real ones came from three models. **No person read the pieces or measured the agent.**
+were fixed by the author, and those of the real ones came from three models. **No person read the pieces or measured the agent.** The four real pieces had no `no` in the key, so this
+trial says nothing about finding obstacles in real code.
 
 The rules are in [amendment 2](protocol.md#amendment-2-2027-01-01-a-second-trial), the answers in [`key-second.md`](key-second.md), and the first trial in [`results.md`](results.md).
 
@@ -41,7 +42,7 @@ Read after the answers were known, by who ran the trial, so this explains nothin
 
 - In the three wrong rows the agent and the readers saw many of the same places. In row 11 both places the agent called blocking had been named by two of the three readers. In row 9 one of the three had been named by all of them. In row 10 two of them had described the problem of
   the only one, at another line of the same file.
-- What differs is the weight. The readers called them something that gets in the way, and still answered that a developer could make a simple change. The agent found a simple change that would go wrong there, and one is enough for `no`.
+- What differs is the weight. The readers called them something that gets in the way, and all but one, in row 11, still answered that a developer could make a simple change. The agent found a simple change that would go wrong there, and one is enough for `no`.
 - So either the agent is too strict, or the readers are too kind. **This trial cannot tell which**, because nobody in it is a person. The rule was written before the answers, and by it the agent is wrong.
 - Finding one planted obstacle in very small code says little about real code: eight right there, and one of four here.
 
@@ -59,7 +60,13 @@ They cost US$ 0.90 that the rule would have saved, and they did not change the r
 
 ## What comes next
 
-The text of the agent was not adjusted to these results, and it left the catalog. What was tested is in the history of the pull request of this work, in the commit above: `agents/code-readability-reviewer.md` and
-`skills/code-quality/references/readability.md`. What stays is the list of obstacles, for whoever writes.
+The agent changed once, between the two trials, to read in two messages. After this one it was not adjusted, and it left the catalog. What was tested is in the commit above, in `agents/code-readability-reviewer.md` and
+`skills/code-quality/references/readability.md`. A clone of `master` does not have that commit. It is in the pull request that carries this record, linked in issue #479:
+
+```bash
+git fetch origin pull/<number>/head && git show 0cf3a4ba:agents/code-readability-reviewer.md
+```
+
+What stays in the catalog is the list of obstacles, for whoever writes. Its text was shortened and corrected after the trial, and no session tested it or the condition in `lean-code`.
 
 Another attempt would need an answer given by a person for real pieces. Without it, a disagreement like the one above cannot be settled, and more sessions would only repeat it.

@@ -31,10 +31,11 @@ models. No person has read the pieces. [Amendment 2](#amendment-2-2027-01-01-a-s
 
 ## Question
 
-Given the code a change leaves behind, does [`code-readability-reviewer`](../../agents/code-readability-reviewer.md) agree with a person about whether
+Given the code a change leaves behind, does `code-readability-reviewer` agree with a person about whether
 that person could change it without help, and does it point to the places where the person got stuck?
 
-The person is the maintainer. The list of obstacles is [`readability.md`](../../skills/code-quality/references/readability.md).
+The person is the maintainer. The list of obstacles is [`readability.md`](../../skills/code-quality/references/readability.md). (Added after the trials: the agent left the catalog, and the list was reworded. The texts that were tested
+are in the history, as [the results](results-second.md#what-comes-next) say.)
 
 ## Order
 

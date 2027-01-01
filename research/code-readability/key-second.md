@@ -24,7 +24,7 @@ Written on 2027-01-01, before the first paid session of this trial, by [amendmen
 The readers of the real pieces were three new dispatches. Their records were checked before the answers were read: they opened only files of the package. What was copied to them, without our sending it, is the same as in the
 [first key](key.md#the-readers): titles of commits, and the rules and the index of notes of the maintainer. None received the list, the text of the agent, the draw or the cases. None of the pieces was replaced.
 
-The draw excluded the sixteen pieces of the first one and left 34 and 72 changes that fit, with 11 and 24 in each group before that exclusion. The secret scanner found only sample and test values in the trees.
+34 and 72 changes fit the rule, with 11 and 24 in each group. The sixteen pieces of the first draw, which are among them, were then excluded. The secret scanner found only sample and test values in the trees.
 
 | Kept outside the repository | SHA-256 |
 |---|---|

@@ -20,8 +20,8 @@ agente, sem o pedido, que respondesse sim ou não. Ele reprovou em duas provas e
 - **D3. O agente sai, e a lista fica.** A prova mediu o agente, e não a lista. A lista não promete nada que a prova tenha negado: não dá veredito, não tira pontos e não diz que foi medida.
 - **D4. `score.py` não muda,** e a skill diz que nota alta não quer dizer código legível.
 - **D5. A condição em `lean-code` fica.** Ela não depende do agente: diz a quem escreve que a versão mais curta que ninguém acompanha não é a mais simples.
-- **D6. O registro das provas fica inteiro,** com os casos inventados, o sorteio, os dois gabaritos e a reprovação. O texto testado do agente está no commit `0cf3a4ba`, no histórico do pull request.
-- **D7. O agente não foi ajustado depois de reprovar.** Ajustar e medir nos mesmos casos só mostraria que ele se ajusta a eles.
+- **D6. O registro das provas fica inteiro,** com os casos inventados, o sorteio, os dois gabaritos e a reprovação. O texto testado do agente está no commit `0cf3a4ba`, no histórico do pull request; `results-second.md` diz como buscá-lo.
+- **D7. O agente mudou uma vez, entre as duas provas,** para ler em duas mensagens, e foi medido de novo em casos novos. Depois da segunda reprovação não foi ajustado. Ajustar e medir nos mesmos casos só mostraria que ele se ajusta a eles.
 - **D8. As respostas vieram de modelos, a pedido do mantenedor.** Nos três trechos reais em que o agente errou, ele e os leitores viram lugares em comum e discordaram do peso. Sem uma pessoa, não dá para
   dizer quem tem razão, e o registro diz isso.
 - **D9. Nada do código privado vai para o repositório:** o registro tem descrição geral e somas SHA-256 dos arquivos locais.

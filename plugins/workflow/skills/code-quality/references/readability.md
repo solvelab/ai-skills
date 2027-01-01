@@ -3,7 +3,7 @@
 A closed list for whoever writes code, and for a person who reviews it. The question behind it: could a developer who knows the language, and not this project, find
 the right place and change it without help?
 
-It gives no verdict. An agent that said yes or no from this list failed its two trials: see [`SKILL.md`](../SKILL.md), *Can a person read it*.
+It gives no verdict. An agent that said yes or no from this list failed its two trials, where no person took part: see [`SKILL.md`](../SKILL.md), *Can a person read it*.
 
 ## Contents
 
@@ -64,7 +64,8 @@ export function process(data: Product[], flag: boolean): Product[] {
 
 - **A reader would get wrong**: asked to show sold-out products too, they find `process(products, true)` in the page and change it
   to `false`. Now the page shows only the sold-out ones.
-- **Do instead**: `filterByStock(products, inStock)`.
+- **Do instead**: two functions, `onlyInStock(products)` and `onlySoldOut(products)`. The call then says what it keeps, and showing everything
+  means deleting the call.
 - **Not one**: `i` in a short loop, `data` where the library itself uses that word, a short name that lives and dies in a few lines.
 
 ### `mixed-jobs`
@@ -101,7 +102,7 @@ export function nextSlot(slot: number): number {
 }
 ```
 
-- **A reader would get wrong**: asked to go from 8 slots to 10, they change 7 to 9, and from then on only slots 0 and 1 are used.
+- **A reader would get wrong**: asked to go from 8 slots to 10, they change 7 to 9. Starting from slot 0, only slots 0 and 1 are ever used.
 - **Do instead**: `(slot + 1) % SLOT_COUNT`. When the trick has to stay, one comment with the reason.
 - **Not one**: what is normal in the language or the framework, such as a comprehension, `?.`, a decorator or a hook, even when it
   is new to somebody. Neither is a trick with its reason beside it, when the reason is true.
@@ -125,7 +126,8 @@ def handle(action, request):
 ```
 
 - **A reader would get wrong**: asked to change the minimum order, they open three files that only pass it on. The last one picks
-  the function by a text, and nothing there says where that function is. They do not find where to make the change.
+  the function by a text, and nothing there says where that function is. A search for `minimum` finds nothing either, because the rule
+  calls it `floor`. They do not find where to make the change.
 - **Do instead**: call the function that decides, and delete what only passes it on.
 - **Not one**: the steps the framework asks for, or a helper one jump away whose name says what it does. Count what the person could not
   predict, not the files.

@@ -59,7 +59,7 @@ every sibling caller still broken. Fix it once, where all callers route through.
 - No unrequested abstractions: no interface with one implementation, no factory for one product, no config for a value that never changes.
 - No boilerplate, no scaffolding "for later", later can scaffold for itself.
 - Deletion over addition. Boring over clever, clever is what someone decodes at 3am.
-- Fewest files possible. Shortest working diff wins — but only once you understand the problem. The smallest change in the wrong place isn't lazy, it's a second bug. A shorter version that a person cannot follow is not the simpler one: between two versions that work, the one whose names and places lead a person to the right line wins over the shorter one. When both lead there, the shorter one wins. "Cannot follow" means one of the obstacles of the closed list in `code-quality` (`skills/code-quality/references/readability.md`), for somebody who knows the language: a plain comprehension is not one. It never asks for more layers, files or comments when a better name or place solves it.
+- Fewest files possible. Shortest working diff wins — but only once you understand the problem. The smallest change in the wrong place isn't lazy, it's a second bug. A shorter version that a person cannot follow is not the simpler one: between two versions that work, the one whose names and places lead a person to the right line wins over the shorter one. When both lead there, the shorter one wins. "Cannot follow" means that an obstacle of the closed list in `code-quality` (`skills/code-quality/references/readability.md`) would make somebody who knows the language change the wrong thing, or not find where to change. One that only slows them does not count, and a plain comprehension is not one. It never asks for more layers, files or comments when a better name or place solves it.
 - Complex request? Do not ship a smaller version on your own authority. The doubt about whether the full request is needed is a line under *Assumptions* in the Doing / Not doing / Assumptions block that `verify-before-claiming` owns (`skills/verify-before-claiming/SKILL.md`, *Off-script guard*); the user answers it, and the requested version is what ships when they confirm. Never stall on an answer you can default — default to what was asked, and name the leaner alternative in that block.
 - Two stdlib options, same size? Take the one that's correct on edge cases. Lazy means writing less code, not picking the flimsier algorithm.
 - Mark deliberate simplifications that cut a real corner with a known ceiling (global lock, O(n²) scan, naive heuristic) with a `lean:` comment naming the ceiling and upgrade trigger, in the form `# lean: <ceiling> -> <upgrade trigger>` (`# lean: global lock -> per-account locks if throughput matters`).
@@ -213,7 +213,7 @@ The condition that a person can follow the shorter version (rung 6, the shortest
 ## See also
 
 - `code-quality` — checks afterwards, on a finished change and with a score, whether the ladder was climbed; this skill guides
-  whoever writes. It also owns the list of what makes code hard to read.
+  whoever writes. `code-quality` also owns the list of what makes code hard to read.
 - `verify-before-claiming` — the "how much" counterpart of this skill's "what remains": it decides
   whether the work is the work that was asked for.
 - `bug-hunter` — the adversarial rite that starts where the one-check floor ends.
