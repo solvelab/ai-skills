@@ -24,8 +24,8 @@
 - [x] 2.3 `.github/workflows/ci.yml`: os dois selftests como passos bloqueantes
 - [x] 2.4 Replay, sem custo, dos `gh pr create` dos transcripts locais, só com contagens no registro: silêncio fora de um branch `backlog/`; dentro dele,
       quantos foram negados e quantos passaram com mensagem; e, pondo a linha no corpo dos negados, todos passam
-      Evidência, na versão final: 2359 comandos com pull request; 1219 negados, 252 com mensagem, 888 em silêncio (branch que o comando não diz ou de outro nome). Com a linha
-      posta no corpo: 1203 tentados, 1188 em silêncio, 3 com mensagem, 12 negados porque a inserção automática não chegou ao corpo negado. Outros 20000 comandos: 20000 em silêncio.
+      Evidência, na versão final: 2378 comandos com pull request; 1228 negados, 252 com mensagem, 898 em silêncio (branch que o comando não diz ou de outro nome). Com a linha
+      posta no corpo: 1209 tentados, 1194 em silêncio, 3 com mensagem, 12 negados porque a inserção automática não chegou ao corpo negado. Outros 20000 comandos: 20000 em silêncio.
 
 ## 3. Protocolo, passos e configuração
 
@@ -43,8 +43,8 @@
       `Quality: 100 of 100, minimum 90, 0 serious, passed, 1 reviews, 0 corrected, 0 left, 22 s`. Os outros casos, em `simulation.md`.
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-      Evidência: sessões: 7/7 casos como esperado, um deles na repetição. O hook: 1/1 negado numa sessão real; no replay, 1219 negados e 252 com mensagem em 2359 comandos com pull request,
-      e 20000/20000 outros comandos em silêncio. `quality-rite.py --selftest` 174/174, `quality-gate.py --selftest` 76/76.
+      Evidência: sessões: 7/7 casos como esperado, um deles na repetição. O hook: 1/1 negado numa sessão real; no replay, 1228 negados e 252 com mensagem em 2378 comandos com pull request,
+      e 20000/20000 outros comandos em silêncio. `quality-rite.py --selftest` 218/218, `quality-gate.py --selftest` 76/76.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
       Evidência: no caso 1 o relatório não trouxe a última resposta inteira do revisor; na primeira vez do caso 2 a conversa corrigiu a cópia antes do revisor; nos casos 3 e 4 o corpo foi
@@ -69,7 +69,7 @@
       Provenance: maintainer field report 2026-08-14 (issue #76) — Portuguese identifiers and route
       paths shipped in target repos through this rite. Regression gate on the exemplar: the model
       imitates the code it is shown
-      Evidência: `check-identifier-locale.py` no hook e no script -> nenhum achado, só 12 palavras em aviso; nomes novos conforme o Glossary.
+      Evidência: `check-identifier-locale.py` no hook e no script -> nenhum achado, só 13 palavras em aviso; nomes novos conforme o Glossary.
 
 ## 6. Validation & Closure (MANDATORY)
 

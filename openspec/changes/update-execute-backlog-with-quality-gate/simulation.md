@@ -48,7 +48,7 @@ tokens numa mudança de verdade.
 ## Não simulado, por decisão
 
 Vários repositórios, teto abaixo de `strong`, grupo não examinado, o substituto de D14, a pergunta tardia de um revisor ausente (no 5 ela vem com o plano) e
-mudança depois da nota (D11), que só é vista se esta própria mudança passar por ela. O script cobre a parte que é conta; o resto fica escrito como não provado.
+mudança depois da nota (D11), que só é vista se esta própria mudança passar por ela (passou: ver *Resultado*). O script cobre a parte que é conta; o resto fica escrito como não provado.
 
 ## Emendas
 
@@ -82,6 +82,18 @@ As chamadas ao `gh` falso ficaram no seu registro, nenhuma fora do que ele sabe 
 
 **Numa mudança de verdade, esta**, com 30 arquivos e cerca de 2400 linhas: a primeira revisão levou 154 s e 118241 tokens, e deu 85, com dois problemas
 provados no hook; corrigidos, a segunda levou 51 s e 76878 tokens, e deu 100. É várias vezes o que custa no repositório pequeno.
+
+O questionamento do resultado mudou o código depois disso, e a nota da versão final foi pedida outra vez (D11). A terceira leitura levou 244 s e 89040 tokens, e deu 75:
+a correção tinha criado dois problemas no hook. O limite de duas revisões já estava gasto, então nada foi enviado e a pessoa decidiu. Ela escolheu corrigir mais, com uma
+revisão. A quarta leitura, da versão que foi enviada, levou 77 s e 63287 tokens, e deu 100. Somadas: 526 s e 347446 tokens.
+
+**O que mudou depois das sessões pagas**, sem nova sessão, conferido pelos selftests, pelo replay e pelas leituras acima:
+
+- **No hook**: um script que ele não consegue seguir, ou que usa os próprios argumentos, termina em aviso; o `$` entre aspas simples não é expandido; dois heredocs numa
+  linha, `pushd`, `popd`, `cd -`, `git switch -`, `--track` e `--dry-run`. Em 1500 sequências sorteadas de `cd`, `pushd`, `popd` e subshell, a pasta seguida pelo hook foi a
+  mesma do `bash` em todas as que ele diz conhecer (127 terminam em "não sei").
+- **No script**: uma barra invertida antes ou depois da linha é tratada como enfeite, como a crase.
+- **No protocolo**: quando a revisão pode ser desligada, o que `--attacks` conta e a última resposta do revisor no relatório.
 
 **O que escapou.** No caso 1 o relatório final trouxe a linha, mas não a última resposta inteira do revisor, que o passo 14 pede; nos casos 2 e 3 ela veio. No caso 3 o
 corpo do PR levou a assinatura da ferramenta: o protocolo testado não trata disso, e o `attribution-rite.py`, que a nega, não estava ligado na sandbox.
