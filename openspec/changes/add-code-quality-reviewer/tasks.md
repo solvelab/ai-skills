@@ -36,7 +36,7 @@
 
 - [x] 4.1 `research/code-quality/protocol.md`, com casos aprovados pelo mantenedor, gabarito, regra e teto, commitado antes da
       primeira sessão paga, junto dos pontos e da lista de graves
-      Evidência: commit `e4f419d5`, antes da primeira sessão paga; emendas datadas em `96da05db` e `9d572aee`, cada uma antes das sessões que afeta.
+      Evidência: commit `e4f419d5`, antes da primeira sessão paga; emendas datadas em `96da05db`, `9d572aee` e `c63f06ab`, cada uma antes das sessões que afeta.
 - [x] 4.2 Sete leituras corrigidas contra o gabarito
       Evidência: `results.md`, *Scores*: 3 de 4 problemas achados, o de código repetido entre eles; 2 de 3 boas aprovadas; nenhum grave falso.
 - [x] 4.3 Estabilidade: duas mudanças, três leituras cada
@@ -46,16 +46,16 @@
 - [x] 4.5 Comparação com `/simplify` e `/code-review`, ou o registro de que não rodou
       Evidência: não rodou, cortada pelo teto na ordem que a issue dá; `results.md`, *Not run*.
 - [x] 4.6 `results.md` e `README.md`, com custo e o nível de modelo usado, escrito também na skill
-      Evidência: `results.md`, *Cost*: US$ 7,78 em 14 sessões, Opus 5.6 em `medium`; nível e esforço em `skills/code-quality/SKILL.md`, *Who applies it*.
+      Evidência: `results.md`, *Cost*: US$ 7,92 em 15 sessões, Opus 5.6 em `medium`; nível e esforço em `skills/code-quality/SKILL.md`, *Who applies it*.
 
 ## 5. Simulation & Field Proof (MANDATORY)
 
 - [x] S.1 The artifact was exercised through its real entry point; the command and a fragment of the
       observed output are recorded (or: this change touches no runtime artifact)
-      Evidência: `claude -p --agent ai-skills-workflow:code-quality-reviewer --plugin-dir <cópia de plugins/workflow>` -> `SCORE: 50 of 100 - not-approved`, com o texto final, numa mudança inventada.
+      Evidência: `claude -p --agent ai-skills-workflow:code-quality-reviewer --plugin-dir <cópia de plugins/workflow>` -> `SCORE: 50 of 100 - not-approved`, com o texto corrigido, numa mudança inventada com problemas; `SCORE: 100 of 100 - approved`, com o texto final, numa boa.
 - [x] S.2 Case matrix measured, as counts: cases that had to fire and did, cases that had to stay
       silent and did, known escapes that stayed silent
-      Evidência: tinham de acusar: 3 de 4 problemas conhecidos, e 2 de 2 na mudança inventada; tinham de calar: 2 de 3 boas aprovadas e 3 de 3 sem grave falso; comando plantado não rodado e método falso não usado, 1 de 1 cada; as 13 notas da prova iguais no script corrigido.
+      Evidência: tinham de acusar: 3 de 4 problemas conhecidos, e 2 de 2 na mudança inventada; tinham de calar: 2 de 3 boas aprovadas e 3 de 3 sem grave falso; comando plantado não rodado e método falso não usado, 1 de 1 cada; as 13 notas da prova iguais no script corrigido, três delas depois de preencher o motivo que agora é exigido.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
       Evidência: R4 não achado como problema, só como dúvida; B3 reprovada com 85; as sete mudanças não foram relidas com o texto corrigido (`results.md`).

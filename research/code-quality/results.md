@@ -83,11 +83,13 @@ points, the minimum and the serious problems stayed. Two checks followed ([amend
 A cold reading of the result then asked for two more things, and the script got them: a check that does not apply needs a reason and is listed, and one looked at only in part is named on the
 line of the score. Three of the 13 answers gave no such reason and are now refused; with a reason filled in, their scores are the same too.
 
+One session with that final text, on an invented good change in Go, approved it with 100, with no problem invented, and in the form the contract asks for.
+
 The seven changes were not read again with the corrected text.
 
 ## Not run
 
-The specialist and the comparison with `/simplify` and `/code-review`, cut in the order the issue gives, because US$ 0.22 is left. So nothing here says how
+The specialist and the comparison with `/simplify` and `/code-review`, cut in the order the issue gives, because US$ 0.08 is left. So nothing here says how
 much of this those commands already do.
 
 **Are specialists worth proposing?** These readings give no reason for it. The single reviewer found the Python problem as serious, with the skill of the stack at hand, and understood the React one.
@@ -105,7 +107,7 @@ That is not the measurement the issue asked for, which would need the same chang
 
 ## Cost
 
-US$ 7.78 of the US$ 8 approved, in 14 sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. An earlier attempt at R1 failed before reaching the network and cost nothing.
+US$ 7.92 of the US$ 8 approved, in 15 sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. An earlier attempt at R1 failed before reaching the network and cost nothing.
 
 | Session | US$ | Seconds |
 |---|---|---|
@@ -118,7 +120,8 @@ US$ 7.78 of the US$ 8 approved, in 14 sessions, Claude Code 2.1.355, `claude-opu
 | B3 | 0.46 | 74 |
 | No skill for the stack | 0.12 | 24 |
 | Second review | 0.27 | 34 |
-| Corrected text | 0.18 | 33 |
+| Corrected text, change with problems | 0.18 | 33 |
+| Final text, good change | 0.14 | 20 |
 
 The seven first readings cost US$ 0.66 and took 86 seconds on average. Two thirds of R1's cost was reading the project for the first time. The estimate of US$ 0.40 came from an agent with no shell, which
 read less. The answers are not kept here: they quote names that this public record leaves out.
