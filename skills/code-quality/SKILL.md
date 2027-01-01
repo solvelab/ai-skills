@@ -151,6 +151,10 @@ as they were. Add no new problem, except one that the correction created.
 The `code-quality-reviewer` agent, published in the same plugin: it reads far more than it returns, and it should not know how the
 change was made. Applied in the conversation that wrote the code, the same checks are weaker, because the author already believes the answers.
 
+**Model and effort**: the model of the `strong` tier (`agent-delegation`) at **medium** effort. That is what the trial used, and a review took about a
+minute and a half. The cases, the result and what it does not prove are in
+[`research/code-quality/`](https://github.com/solvelab/ai-skills/blob/master/research/code-quality/results.md).
+
 ## See also
 
 - `lean-code`: what to reuse and how much to write, decided before writing. This skill checks afterwards.
