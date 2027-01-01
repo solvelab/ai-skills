@@ -23,7 +23,8 @@ NOT READ WHOLE: `>>`, a pipe, a file that cannot be opened, an unresolved variab
 a file named by a program earlier in the command (readers such as `cat`, `grep`, `git` and `gh` apart).
 
 WAIVER: `QUALITY_RITE_MODE=inform`, exported or prefixed to the command, for a mistake of this hook and only after the
-person's yes. The hook then informs instead of denying, in the whole command. Any other value is the default mode, so a typo opens nothing.
+person's yes. The hook then informs instead of denying, in the whole command. Any other value is the default mode, so a
+typo opens nothing.
 
 WHAT THIS HOOK DOES NOT COVER
     - Whether the line is true, or is of the final version of the change. An example line quoted in the text counts.
@@ -136,6 +137,11 @@ def head_of(folder):
         return (git / "HEAD").read_text(encoding="utf-8").strip().partition("ref: refs/heads/")[2]
     except (OSError, ValueError):
         return ""
+
+
+def unread_opens(text, branch):
+    """Whether a text this hook could not follow opens a pull request of the rite."""
+    return OPENS.search(text) and (branch.startswith(PREFIX) or HEAD_FLAG.search(text))
 
 
 class Walk:
@@ -293,8 +299,9 @@ class Walk:
         before = len(self.pulls)
         try:
             self.run(text, depth + 1)
-        except ValueError:                                            # a script this hook cannot read: nothing more
-            pass
+        except ValueError:
+            if unread_opens(text, self.branch(self.folder)):
+                self.pulls.append(("", ["the script"]))
         if missing:                                                   # what runs is not what is on disk now
             self.pulls[before:] = [(body, lost or missing) for body, lost in self.pulls[before:]]
         if name not in ("source", "."):
@@ -405,7 +412,7 @@ def evaluate(payload: dict, mode: "str | None" = None, gate_path: Path = GATE_PA
         walk = Walk(rite, cwd)
         walk.run(command)
     except Exception as error:         # a command this hook cannot follow is never lost to it
-        if OPENS.search(command) and (head_of(cwd).startswith(PREFIX) or HEAD_FLAG.search(command)):
+        if unread_opens(command, head_of(cwd)):
             return note([unchecked(f"could not read whole: the command ({type(error).__name__})")])
         return None
     if not walk.pulls:
@@ -471,6 +478,7 @@ DENIED = [
 SILENT = [
     # a valid line
     f"{PR} --body '{GOOD}'", f"{PR} --body '{FREE}'", f"{PR} -b '- `{GOOD}`'", f"{PR} --body-file good.md",
+    f'{PR} -b "\\`{GOOD}\\`"',
     f"{PR} -F good.md", f"{PR} --body-file=good.md", f'{PR} --body "$(cat good.md)"',
     f"{PR} --body \"$(cat <<'EOF'\nFix\n\n{GOOD}\nEOF\n)\"", f"cat > n.md <<'EOF'\nFix \"it\"\n\n{GOOD}\nEOF\nF=n.md; {PR} -F $F",
     f'F=$(mktemp)\ncat > $F <<\'EOF\'\n{GOOD}\nEOF\n{PR} -F "$F"', f"cat <<EOF > n.md\nFix in $HOME\n{GOOD}\nEOF\n{PR} -F n.md",
@@ -505,12 +513,12 @@ NOT_CHECKED = [
     f"{PR} --body $'Fix\\n\\nMore'", f"{PR} --body $'it\\'s\\n\\n{GOOD}'", f"{PR} -b 'unbalanced",
     f'echo "$({PR} --body "$(cat bare.md)")"', f"BODY=''\nread -r -d '' BODY <<'EOF'\n{GOOD}\nEOF\n{PR} --body \"$BODY\"",
     f'printf -v BODY %s Fix; {PR} --body "$BODY"', f'BODY+=Fix; {PR} --body "$BODY"', "bash release.sh --build",
+    "bash nested.sh", "./nested.sh", f"bash <<'EOF'\nURL=\"$({PR} --body \"$(cat bare.md)\")\"\nEOF",
     f'cd "$(git rev-parse --show-toplevel)" && {PR} --fill', f'cd "$UNSET_Q" && {PR} -b Fix',
 ]
 
 
 def selftest() -> int:
-    import io
     import subprocess
     import tempfile
     failed, count = [], 0
@@ -530,7 +538,8 @@ def selftest() -> int:
         files = {".git/HEAD": "ref: refs/heads/backlog/7-fix\n", ".git/worktrees/linked/HEAD": "ref: refs/heads/backlog/8-x\n",
                  "good.md": f"Fix.\n\n{GOOD}\n", "bare.md": "Fix.\n", "head.md": "Fix.\n", "open.sh": f"{PR} --body Fix\n",
                  "write.sh": f"printf '%s\\n' '{GOOD}' > bare.md\n", "gen.py": "open('bare.md', 'w').write(make())\n",
-                 "loop.sh": "bash loop.sh\n", "release.sh": f'if [ "$1" = "--pr" ]; then {PR} --fill; fi\n',
+                 "nested.sh": f'git push\nURL="$({PR} --body "$(cat bare.md)")"\n', "loop.sh": "bash loop.sh\n",
+                 "release.sh": f'if [ "$1" = "--pr" ]; then {PR} --fill; fi\n',
                  "noted.sh": f"true  # it's fine\n{PR} -b Fix\n"}
         for name, content in files.items():
             (repo / name).write_text(content, encoding="utf-8")
@@ -579,13 +588,17 @@ def selftest() -> int:
         check("the reason carries the problem, the exits and the waiver sentence", all(part in reason for part in (
             'there is no "Quality:" line', "references/quality-gate.md", FREE, f"{MODE_ENV}={MODE_INFORM}",
             "for a mistake of this hook, only after the person's yes", "returns this message to its caller")))
-        entry = subprocess.run([sys.executable, str(HERE)], input=json.dumps(payload(pr)), text=True,
-                               capture_output=True, env={**os.environ, MODE_ENV: ""}, check=False)
+
+        def entry(stdin):
+            return subprocess.run([sys.executable, str(HERE)], input=stdin, text=True, capture_output=True,
+                                  env={**os.environ, MODE_ENV: ""}, check=False)
+
+        done = entry(json.dumps(payload(pr)))
         check("the real entry denies through stdin and stdout",
-              entry.returncode == 0 and '"permissionDecision": "deny"' in entry.stdout)
-    rite = load(HERE.with_name("attribution-rite.py"))
-    for raw in ("[]", '"x"', "", "null", "{bad"):
-        check(f"malformed payload is ignored: {raw!r}", rite.read_payload(io.StringIO(raw)) is None)
+              done.returncode == 0 and '"permissionDecision": "deny"' in done.stdout)
+        for raw in ("[]", '"x"', "", "null", "{bad"):
+            done = entry(raw)
+            check(f"malformed payload is ignored: {raw!r}", (done.returncode, done.stdout, done.stderr) == (0, "", ""))
     check("tool_input that is not an object is ignored", evaluate({"tool_name": "Bash", "tool_input": "x"}) is None)
     print()
     if failed:

@@ -42,7 +42,7 @@ LINE = re.compile(
 REVIEWER = re.compile(
     rf"SCORE: (?:(?P<score>{NUMBER}) of 100 - (?P<word>approved|not-approved){LIMITS}"
     rf"|none - (?P<proven>not-approved, serious problem proven; )?group (?P<groups>{NAMES}) not examined)")
-DECORATION = re.compile(r"^(?:[ \t>*_`]|[-+] |[0-9]{1,3}[.)] )*")
+DECORATION = re.compile(r"^(?:[ \t>*_`\\]|[-+] |[0-9]{1,3}[.)] )*")
 
 
 def flat(text):
@@ -81,7 +81,7 @@ def line_problem(text: str) -> "str | None":
     """None when some line of `text` is a valid line that may be sent; else one short sentence saying why not."""
     first = None
     for raw in text.splitlines():
-        line = DECORATION.sub("", raw).rstrip(" \t*_`")
+        line = DECORATION.sub("", raw).rstrip(" \t*_`\\")
         if not line.startswith("Quality:"):
             continue
         reason = error_in(line)
@@ -334,6 +334,7 @@ def selftest():
                      "Quality: none, no code in the change",
                      "Quality: none, reviewer failed, accepted by the person",
                      "text\n- **Quality: none, no code in the change**\nmore", "> `Quality: none, no code in the change`",
+                     "\\`Quality: none, no code in the change\\`",
                      "Quality: fine\n1. Quality: none, turned off by the person"):
             check(f"valid {line!r}", line_problem(line) is None)
         for name, text, says in (
