@@ -2499,6 +2499,10 @@ over-engineering — one line per finding, a fixed set of tags, a closing net li
 that correctness, security and performance are another review's job and that a single smoke test
 or assert-based self-check is never flagged for deletion.
 
+The skill SHALL state that a shorter version that a person cannot follow is not the simpler one. The rung that asks whether one line does the
+job, the rule about the shortest diff and the tag that proposes fewer lines SHALL carry that condition, and the skill SHALL link to the list of obstacles in
+`code-quality` instead of repeating it. Where the skill publishes its measured effect, it SHALL say that the condition came after that measurement.
+
 The skill SHALL NOT restate the scope guard: questioning whether a requested piece needs to exist is
 a line in the *Assumptions* block that `verify-before-claiming` owns, never a silent omission. The
 skill SHALL carry no number about its own effect that was not measured on this catalog's harness,
@@ -2545,6 +2549,11 @@ and SHALL name the file where that measurement lives.
 - **THEN** every finding is one line carrying a location, one of the fixed tags, what to cut and
   what replaces it, and the output ends with the net number of lines the diff could lose — or with
   the sentence that there is nothing to cut
+
+#### Scenario: The shortest form is hard to read
+
+- **WHEN** a shorter form of the same logic would make a reader change the wrong thing or not find where to change
+- **THEN** the longer form that reads plainly stays, and the review lens does not tag it `shrink:`
 
 ### Requirement: Test order has a canonical home
 
@@ -4682,4 +4691,31 @@ The script SHALL ship with a self-test that runs in the pipeline and covers the 
 
 - **WHEN** a line the change did not touch starts to fail because of what the change does
 - **THEN** it is a problem of the change, and not one that was there before
+
+### Requirement: What makes code hard to read has one closed list
+
+The `code-quality` skill SHALL own, in one reference file, the closed list of obstacles to reading: `misleading-name`, `empty-name`, `mixed-jobs`,
+`hidden-trick`, `scattered-path`, `wrong-place` and `noisy-comment`. Each SHALL have a short example in code. The list SHALL say which obstacle to
+correct first, by a simple change that a person would make wrong, would make in the wrong place or would not find where to make. It SHALL say that what is normal in the
+language or the framework is not an obstacle, and that what to do instead never asks for more layers, files or comments when a better name or place solves it. It SHALL
+carry no limit by number, such as lines per function.
+
+The list SHALL serve whoever writes, and a person who reviews. It SHALL take no points, and the skill SHALL say that a score does not say whether a person can read the code. The
+catalog SHALL NOT publish an agent that answers whether a person can read a change, unless it passes a trial whose cases, answers and pass rule were committed before its
+paid sessions. Every page that gives the result of such a trial SHALL say whether a person took part in it.
+
+#### Scenario: A long function that reads plainly
+
+- **WHEN** a function is long and every simple change to it would be made in the right place
+- **THEN** its length alone is not an obstacle
+
+#### Scenario: A change with a high score
+
+- **WHEN** a change scores 100 and nobody checked whether a person could follow it
+- **THEN** the report does not call it readable
+
+#### Scenario: A reader that fails its trial
+
+- **WHEN** an agent that answers yes or no about readability does not meet the pass rule
+- **THEN** it is not published, its text is not adjusted to the same cases, and the record of the trial stays in the repository
 

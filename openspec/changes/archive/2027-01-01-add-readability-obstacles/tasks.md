@@ -98,6 +98,6 @@
       `npx -y skills add <este branch> --list` -> `Found 42 skills`, o mesmo número do `master`: nenhuma skill entra ou sai
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
       `docs/en/SKILLS.md` diz que a lista é para quem escreve e que nenhum agente a aplica; `docs/en/ARCHITECTURE.md` não muda, porque o agente não entra
-- [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
+- [x] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)
