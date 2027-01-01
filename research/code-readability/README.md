@@ -6,6 +6,7 @@ code a change left behind, and does it point to the places where they got stuck?
 | File | What it is |
 |---|---|
 | [`protocol.md`](protocol.md) | The draw of the pieces, what each reader receives, isolation, key, pass rule and spending limit, written before the draw |
+| [`key.md`](key.md) | The answers the agent is measured against, given by three models, and how they were reached |
 | [`draw_pieces.py`](draw_pieces.py) | Draws the pieces and makes what each reader receives. `--selftest` checks the rules; CI does not run it |
 | [`package-texts/`](package-texts/) | The texts the maintainer receives with the pieces, in his language |
 | [`invented-pairs/`](invented-pairs/) | Two small changes, each with a clear version and one with a planted obstacle, with the right answers fixed beforehand by the author |
@@ -15,7 +16,7 @@ The name of one function in `request-case/after/` hides a second job on purpose.
 
 ## Status
 
-**Waiting for the answer key.** The protocol was written and the pieces were drawn on 2027-01-01. No paid session ran, and there is no result.
+**The key is ready, and the sessions did not run.** The protocol was written and the pieces were drawn on 2027-01-01. No paid session ran, and there is no result.
 
 | | Python | TypeScript |
 |---|---|---|
