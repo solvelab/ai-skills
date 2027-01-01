@@ -2,7 +2,7 @@
   "name": "ai-skills-workflow",
   "displayName": "AI Skills — workflow",
   "version": "3.33.0",
-  "description": "Commit format, OpenSpec spec-driven workflow, the backlog rite, the anti-guessing rite, the code-locale rule, the lean-code doctrine and the artifact-boundary rule for delegation (11 skills: agent-delegation, backlog, code-locale, code-quality, conventional-commit, execute-backlog, lean-code, openspec, openspec-drivezone, terse-response, verify-before-claiming) (3 agents: code-quality-reviewer, devils-advocate, grounding-researcher)",
+  "description": "Commit format, OpenSpec spec-driven workflow, the backlog rite, the anti-guessing rite, the code-locale rule, the lean-code doctrine and the artifact-boundary rule for delegation (11 skills: agent-delegation, backlog, code-locale, code-quality, conventional-commit, execute-backlog, lean-code, openspec, openspec-drivezone, terse-response, verify-before-claiming) (4 agents: code-quality-reviewer, code-readability-reviewer, devils-advocate, grounding-researcher)",
   "author": { "name": "didevlab", "url": "https://github.com/solvelab" },
   "repository": "https://github.com/solvelab/ai-skills",
   "license": "MIT"

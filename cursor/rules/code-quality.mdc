@@ -1,6 +1,6 @@
 ---
 description: >-
-  Reviews the code a change leaves behind and gives it a score from 0 to 100 that a script calculates: eleven checks in five groups (reuse, callers, size, conventions, safety), each answered with proof, and a closed list of serious problems. Use when a code change is ready and its quality is in question, when a diff may repeat what the project already has or break another user of a shared function, or when the user says "review the quality of this change", "score this diff", "is this good code", "did I duplicate something", "code quality", "dá uma nota pra esse código", "revisa a qualidade", "isso repete código?", "está reaproveitando o que já existe?". The code-quality-reviewer agent applies it. Do NOT use to hunt inputs that break the code (that is bug-hunter), to decide how much to write before writing it (that is lean-code), to compare a delivery with its request (the devils-advocate agent), to score a whole project, or to fix what it finds.
+  Reviews the code a change leaves behind and gives it a score from 0 to 100 that a script calculates: eleven checks in five groups (reuse, callers, size, conventions, safety), each answered with proof, and a closed list of serious problems. Use when a code change is ready and its quality is in question, when a diff may repeat what the project already has or break another user of a shared function, or when the user says "review the quality of this change", "score this diff", "is this good code", "is this readable", "did I duplicate something", "code quality", "dá uma nota pra esse código", "revisa a qualidade", "isso repete código?", "está reaproveitando o que já existe?". The code-quality-reviewer agent applies it. Do NOT use to hunt inputs that break the code (that is bug-hunter), to decide how much to write before writing it (that is lean-code), to compare a delivery with its request (the devils-advocate agent), to score a whole project, or to fix what it finds.
 alwaysApply: false
 ---
 
@@ -137,6 +137,20 @@ A key the script does not know is an error, not a detail: correct it and run aga
 - The score covers what was examined. `95` with a check not examined is not the same as `95`, and the first line of the script says so.
 - A proven blocker fails the change even when a group was not examined: there is no score, and it is still not approved.
 
+## Can a person read it
+
+The score does not say whether a person could follow the code and change it. That is another question, with an answer of its own:
+`READABLE: yes`, `no` or `none`. The closed list of obstacles, what makes one blocking, and the method are in
+[`references/readability.md`](https://github.com/solvelab/ai-skills/blob/master/skills/code-quality/references/readability.md).
+
+- **A proven `READABLE: no` fails the change whatever the score**, 100 included. Proven means at least one blocking obstacle, with
+  the proof that file asks for.
+- **A `READABLE: yes` does not raise the score** and does not excuse a blocker.
+- The script does not know this answer, and **approved** stays about the score alone: a change can be approved and still fail here.
+- A change that nobody read for this, or that got `none`, is reported so, with the reason, and never as readable.
+- The same place may be a problem here and there, such as a comment that misleads. Each answer keeps its own effect, and the
+  correction is one.
+
 ## Second review
 
 With the author's answers, judge again only what was disputed or corrected, and calculate the score again with the other answers
@@ -151,6 +165,11 @@ change was made. Applied in the conversation that wrote the code, the same check
 minute and a half. The cases, the result and what it does not prove are in
 [`research/code-quality/`](https://github.com/solvelab/ai-skills/blob/master/research/code-quality/results.md). This text was corrected
 after the scored readings, and those changes were not read again with it.
+
+The `code-readability-reviewer` agent, in the same plugin, answers whether a person can read it. It is a separate agent because
+the reviewer above receives the request, and whoever knows what the code should do cannot tell whether the code says it. Its trial
+uses the same model and effort, and is described in
+[`research/code-readability/`](https://github.com/solvelab/ai-skills/blob/master/research/code-readability/protocol.md).
 
 ## See also
 

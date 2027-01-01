@@ -71,6 +71,7 @@ declare -A AGENT_GROUP=(
   [skill-auditor]="tooling"
   [devils-advocate]="workflow"
   [code-quality-reviewer]="workflow"
+  [code-readability-reviewer]="workflow"
 )
 
 group_of() {
