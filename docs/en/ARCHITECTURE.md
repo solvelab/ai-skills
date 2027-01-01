@@ -39,6 +39,7 @@ ai-skills/
 ├── agents/                                   # ★ Canonical agents (Claude Code only, flat)
 │   ├── grounding-researcher.md               # frontmatter + system prompt + output contract
 │   ├── bug-hunter-analyst.md
+│   ├── code-quality-reviewer.md
 │   ├── devils-advocate.md
 │   └── skill-auditor.md
 ├── .claude-plugin/
@@ -153,6 +154,9 @@ written reason it was admitted.
 - **devils-advocate**
   - What it does: Compares any delivery, under way or done, with the request it answers, and returns a verdict (`holds`, `holds-with-gaps`, `does-not-hold`), at most seven questions with evidence, the gaps, the improvements, what holds and what was not examined. A second round settles the questions. Advisory, never a gate.
   - Why it is an agent, not a skill or a script: It reads a whole delivery and the sources it cites to return one page (weight). It needs the request and the delivery, and the conversation that produced them would bias it (separable). Its answer has a fixed shape, and each question carries evidence the caller can open or is marked as a doubt (contract). Its trial on real deliveries is in [`research/devils-advocate/`](../../research/devils-advocate/README.md).
+- **code-quality-reviewer**
+  - What it does: Reads a code change as a senior developer of its stack, and returns a score from 0 to 100, the serious problems, the other problems, the doubts, what was there before, what is good and what was not examined. A script calculates the score from the answers to the checks of [`code-quality`](../../skills/code-quality/SKILL.md). A second review judges only what was disputed or corrected. Read-only.
+  - Why it is an agent, not a skill or a script: It reads the change, everyone who uses what changed and the project in search of repetition, to return one page (weight). It needs the change and the request, and the conversation that wrote the code would bias it (separable). Every lost point has a file and a line, and the script checks that they exist (contract). The arithmetic is a script, because it needs no judgement. Its trial on real changes is in [`research/code-quality/`](../../research/code-quality/README.md).
 
 Agents are gated the way skills are: `scripts/validate-agents.py` checks frontmatter, limits, the
 `When to invoke` section, an explicit `tools` declaration and the no-orphan law, and

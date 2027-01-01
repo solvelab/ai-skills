@@ -11,7 +11,7 @@ description: >-
   tdd, which runs before the change while this rite runs after it).
 metadata:
   author: solvelab
-  version: 2.8.2
+  version: 2.8.3
   category: testing
 license: MIT
 compatibility: Works in any environment with filesystem access.
@@ -172,6 +172,8 @@ is *Tests & Bug-Hunter*), so match the literal when grepping a change.
 
 ## See also
 
+- `code-quality` — the quality of the code that stays (reuse, its users, size, the project's way), with a score. It does not look
+  for attacks, and this rite does not judge quality.
 - `execute-backlog` — the check level that sets the depth of the hunt.
 - `api-resilience-testing` — full REST negative/fuzz/contract/security methodology and checklist; use
   it when the target is an API surface, not a single change.

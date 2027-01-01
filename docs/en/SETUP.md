@@ -37,13 +37,13 @@ The CLI detects your installed agents (Claude Code, Codex, Cursor, Copilot, and 
 ## Option B — Claude Code plugin marketplace
 
 The marketplace ships **per-domain plugins** so a project enables only coherent sets — plus the
-full `ai-skills` bundle for whoever really wants all 41. What each plugin ships. The published
+full `ai-skills` bundle for whoever really wants all 42. What each plugin ships. The published
 description of each plugin is derived by `generate.sh` from `plugins/<group>/skills/` and checked
 against that tree by `scripts/validate-repo-hygiene.py` (H3); this table is **hand-maintained** and
 mirrors it — no gate compares it with the tree (H3's declared KNOWN LIMIT), so review it when a skill
 changes category:
 
-- `ai-skills-workflow` — `agent-delegation`, `backlog`, `code-locale`, `conventional-commit`, `execute-backlog`, `lean-code`, `openspec`, `openspec-drivezone`, `terse-response`, `verify-before-claiming`
+- `ai-skills-workflow` — `agent-delegation`, `backlog`, `code-locale`, `code-quality`, `conventional-commit`, `execute-backlog`, `lean-code`, `openspec`, `openspec-drivezone`, `terse-response`, `verify-before-claiming`
 - `ai-skills-backend` — `backend-resilience`, `log-event-collector`, `observability`, `python-rest-api`
 - `ai-skills-testing` — `api-resilience-testing`, `bug-hunter`, `tdd`
 - `ai-skills-fivem` — `fivem-fallback`, `fivem-lua`
@@ -97,7 +97,7 @@ one accept, zero manual steps):
 ```
 
 Pick the groups that match the project (a FiveM repo takes `ai-skills-fivem`, an R3F game takes
-`ai-skills-game`, ...) — dumping all 41 skills into every project is noise, not help.
+`ai-skills-game`, ...) — dumping all 42 skills into every project is noise, not help.
 
 **B3 — user-level (whole machine)** — same snippet in `~/.claude/settings.json` enables the plugin
 for every project on the machine.

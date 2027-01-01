@@ -186,6 +186,12 @@ The human-readable view of the catalog: every skill under `skills/`, grouped, wi
 
 **What it does**: The shape of the assistant's chat reply when terse is wanted — what is dropped (articles, filler, pleasantries, hedging, tool-call narration), what never is (negations, numbers, technical terms, code, error strings, the user's language), why invented abbreviations and arrows save nothing, when full prose returns (security, irreversible actions, misreadable sequences, a request to clarify), and the boundary: chat only, never code, commits, PRs, issues, docs or memory. One register, no hook, no flag file; harvested from JuliusBrussee/caveman (MIT) with a pin and a plugin-removal checklist. Carries no effect number — the measurement in `research/i-have-adhd/` returned NO-CLAIM.
 
+### code-quality
+
+**Triggers**: "review the quality of this change", "score this diff", "did I duplicate something", "is this good code", "dá uma nota pra esse código", "revisa a qualidade", "isso repete código?"
+
+**What it does**: Reviews the code a change leaves behind: eleven checks in five groups (reuse, other flows, size, the project's way, safety net), each answered with the file and line that prove it, and a closed list of serious problems. A script calculates the score from 0 to 100, and 90 with no serious problem approves. Applied by the `code-quality-reviewer` agent, which only reads; its trial on real changes is in `research/code-quality/`
+
 ### lean-code
 
 **Triggers**: implementing/refactoring/fixing/reviewing a diff for bloat, adding a dependency or a cache, "simplest solution", "YAGNI", "over-engineered", "what can we delete", "faz o mais simples", "menos código", "o que dá pra apagar"

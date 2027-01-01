@@ -35,14 +35,14 @@ npx skills add solvelab/ai-skills --skill documentation -a claude-code -a cursor
 
 Other ways, in [Setup](docs/en/SETUP.md): the Claude Code plugin marketplace with project auto-install, a one-line terminal install, a manual install per tool, and how to update.
 
-**Claude Code plugins.** The marketplace ships one plugin per domain, plus the full `ai-skills` bundle of all 41 skills. Install only the groups a project needs:
+**Claude Code plugins.** The marketplace ships one plugin per domain, plus the full `ai-skills` bundle of all 42 skills. Install only the groups a project needs:
 
 ```
 /plugin marketplace add solvelab/ai-skills
 /plugin install ai-skills-backend@ai-skills     # or any plugin below
 ```
 
-- `ai-skills-workflow`: `agent-delegation`, `backlog`, `code-locale`, `conventional-commit`, `execute-backlog`, `lean-code`, `openspec`, `openspec-drivezone`, `terse-response`, `verify-before-claiming`
+- `ai-skills-workflow`: `agent-delegation`, `backlog`, `code-locale`, `code-quality`, `conventional-commit`, `execute-backlog`, `lean-code`, `openspec`, `openspec-drivezone`, `terse-response`, `verify-before-claiming`
 - `ai-skills-backend`: `backend-resilience`, `log-event-collector`, `observability`, `python-rest-api`
 - `ai-skills-testing`: `api-resilience-testing`, `bug-hunter`, `tdd`
 - `ai-skills-fivem`: `fivem-fallback`, `fivem-lua`
