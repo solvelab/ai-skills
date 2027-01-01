@@ -14,7 +14,8 @@ instead and, when the project already had it, the path of what exists.
 The score SHALL be calculated by a script from those answers and never chosen by the model. The same answers SHALL give the same
 score. A problem without proof SHALL take no points and SHALL be listed as a doubt. A problem that was there before the change
 SHALL take no points, except an old line that only fails because of the change, which is a problem of the change. Approved SHALL mean a score of 90 or more and no proven serious problem. A check that was not examined SHALL
-be shown beside the score, and a whole group not examined SHALL leave the change without a score.
+be shown beside the score, and a group where nobody looked at any check that applies SHALL leave
+the change without a score. A proven serious problem SHALL still be shown as not approved. Input the script does not know SHALL be refused.
 
 The script SHALL ship with a self-test that runs in the pipeline and covers the minimum at 89, 90 and 91.
 
@@ -30,8 +31,13 @@ The script SHALL ship with a self-test that runs in the pipeline and covers the 
 
 #### Scenario: A whole group was not examined
 
-- **WHEN** every check of a group is `not-examined`
+- **WHEN** every check of a group that applies is `not-examined`
 - **THEN** there is no score, and the answer says which group and why
+
+#### Scenario: A misspelled key
+
+- **WHEN** the answers carry a key the script does not know
+- **THEN** there is no result, and the error names the key
 
 #### Scenario: The same answers twice
 

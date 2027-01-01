@@ -52,21 +52,22 @@ value shared between calls, a resource nobody releases. A preference with no con
 
 ## The four answers
 
-- `met`: you looked and found nothing. Say where you looked.
+- `met`: you looked and found nothing. `reason` may say where you looked.
 - `not-met`: there is at least one problem with proof.
 - `not-applicable`: the change has nothing of that kind, such as no fix for `callers-root`. It takes no points.
-- `not-examined`: you could not look. Say why. It takes no points and is shown beside the score; when a whole group is like
-  this, there is no score.
+- `not-examined`: you could not look. Say why. It takes no points and is shown beside the score; when nobody
+  looked at any check of a group that applies, there is no score.
 
 **Proof** is what somebody else can open: the file and the line, what is wrong there, and what to do instead. For `reuse-project`, also
 the path of what already exists. Try to knock each problem down before keeping it: open the line, follow the path, look for
 the place that already handles it. What you suspect and could not prove goes to the doubts and takes no points.
+When the problem is something the change **deleted**, the proof is the line that still needs it, or the one where it should be.
 
 **What was there before** the change goes in a list of its own and takes no points. The test: would it fail the same way without
 the change? An old line that only fails because of the change is a problem of the change.
 
 **Something the request asked for, or the project tells everybody to do, is not a problem.** Neither is a deliberate limit marked
-with `lean:`.
+with `lean:`. Neither excuse covers a serious problem. A marker or a rule that this change adds is part of what you judge: check that it is true.
 
 ## Serious problems
 
@@ -85,7 +86,7 @@ sentence from code you opened, it is not a blocker. It is an ordinary problem, o
 
 ## The score
 
-Write the answers as JSON and give them to the script, with the work tree, so that it can check that each file and line exists:
+Write the answers as JSON and give them to the script, with the root of the git work tree, so that it can check that each file and line exists:
 
 ```bash
 python3 <this-skill>/references/score.py --tree <work-tree> < answers.json
@@ -126,15 +127,17 @@ python3 <this-skill>/references/score.py --tree <work-tree> < answers.json
 ```
 
 All eleven checks are required; the example shows three. A problem without its proof becomes a doubt, and the check loses no points for it. A blocker without its effect counts as an ordinary problem.
+A key the script does not know is an error, not a detail: correct it and run again.
 **Approved** means 90 or more and no blocker. The script's answer is the score: never adjust it, round it or add a second opinion to it.
 
 - One problem or ten in the same check cost the same. List all of them anyway: the score says pass or not, and the list says what to fix.
-- The score covers what was examined. `95` with a check not examined is not the same as `95`, and is never reported without saying so.
+- The score covers what was examined. `95` with a check not examined is not the same as `95`, and the first line of the script says so.
+- A proven blocker fails the change even when a group was not examined: there is no score, and it is still not approved.
 
 ## Second review
 
 With the author's answers, judge again only what was disputed or corrected, and calculate the score again with the other answers
-as they were. Add no new problem, except one that the correction created.
+as they were. Find the lines of the problems you keep again in the corrected tree, because they may have moved. Add no new problem, except one that the correction created.
 
 ## Who applies it
 

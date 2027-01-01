@@ -4,7 +4,8 @@
     python3 score.py --tree DIR [answers.json]     (answers on stdin when no file is given)
     python3 score.py --selftest
 
-Each finding is checked against the work tree under DIR: one without its proof becomes a doubt and takes no points.
+DIR is the root of the git work tree, the folder the paths of `git diff` start from. Each finding is checked against it: one without
+its proof becomes a doubt and takes no points. A key the script does not know is refused, because it may carry a serious problem.
 
 EXIT STATUS: 0 a result was calculated (approved or not, with or without a score); 2 malformed input or wrong usage,
 with one line per error on stderr and nothing on stdout. With --selftest: 0 all cases passed, 1 otherwise.
@@ -36,6 +37,8 @@ CHECKS = {
 MINIMUM = 90
 BLOCKERS = ("broken-caller", "lost-data", "open-door", "wrong-at-runtime", "diverging-copy")
 ANSWERS = ("met", "not-met", "not-applicable", "not-examined")
+ENTRY_KEYS = ("answer", "findings", "reason")
+FINDING_KEYS = ("path", "line", "problem", "instead", "existing", "blocker", "effect")
 
 
 def approved(score, blockers):
@@ -64,10 +67,26 @@ def no_constant(name):
     raise ValueError(f"{name} is not JSON")
 
 
+def unknown_keys(where, value, known):
+    return [f"{where}: unknown key: {key}" for key in value if key not in known]
+
+
+def finding_errors(name, finding):
+    errors = unknown_keys(name, finding, FINDING_KEYS)
+    blocker, line = finding.get("blocker"), finding.get("line")
+    if blocker is not None and blocker not in BLOCKERS:
+        errors.append(f"{name}: unknown blocker: {blocker}")
+    if blocker is None and filled(finding.get("effect")):
+        errors.append(f"{name}: effect without a blocker")
+    if line is not None and type(line) is not int:
+        errors.append(f"{name}: line must be a whole number")
+    return errors
+
+
 def input_errors(data):
     if not isinstance(data, dict) or not isinstance(data.get("checks"), dict):
         return ['the input must be an object with an object "checks"']
-    checks, errors = data["checks"], []
+    checks, errors = data["checks"], unknown_keys("input", data, ("checks", "doubts"))
     doubts = data.get("doubts", [])
     if not isinstance(doubts, list) or not all(isinstance(d, (str, dict)) for d in doubts):
         errors.append('"doubts" must be a list of strings or objects')
@@ -79,6 +98,7 @@ def input_errors(data):
             errors.append(f"{name}: unknown answer, use one of {', '.join(ANSWERS)}")
         else:
             answer, findings = entry["answer"], entry.get("findings", [])
+            errors += unknown_keys(name, entry, ENTRY_KEYS)
             if not isinstance(findings, list) or not all(isinstance(f, dict) for f in findings):
                 errors.append(f"{name}: findings must be a list of objects")
                 continue
@@ -88,8 +108,7 @@ def input_errors(data):
                 errors.append(f"{name}: findings are accepted only under not-met")
             if answer == "not-examined" and not filled(entry.get("reason")):
                 errors.append(f"{name}: not-examined needs a reason")
-            errors += [f"{name}: unknown blocker: {f['blocker']}" for f in findings
-                       if f.get("blocker") is not None and f["blocker"] not in BLOCKERS]
+            errors += [error for finding in findings for error in finding_errors(name, finding)]
     return errors
 
 
@@ -115,7 +134,7 @@ def why_unproven(root, name, finding):
     if blank:
         return f"no {', '.join(blank)}"
     line = finding.get("line")
-    if type(line) is not int or line < 1:
+    if line is None or line < 1:
         return "line must be a whole number from 1"
     reason = missing_place(root, finding["path"], line)
     if reason or name != "reuse-project":
@@ -123,13 +142,15 @@ def why_unproven(root, name, finding):
     existing = finding.get("existing")
     if not filled(existing):
         return "no existing"
-    match = re.fullmatch(r"(.*):([0-9]+)", existing, re.DOTALL)
+    match = re.fullmatch(r"(.*?):([0-9]+)(?:-[0-9]+)?", existing, re.DOTALL)
     try:
         path, number = (match[1], int(match[2])) if match else (existing, None)
     except ValueError:
         return "existing has a line number that cannot be read"
     if number == 0:
         return "existing has line 0"
+    if (path, number) == (finding["path"], line):
+        return "existing is the finding itself"
     reason = missing_place(root, path, number)
     return f"existing: {reason}" if reason else None
 
@@ -146,7 +167,8 @@ def report(data, root):
             place = f"{path if filled(path) else '?'}:{line if type(line) is int else '?'}"
             reason = why_unproven(root, name, finding)
             if reason:
-                doubts.append(f"{name} {place} ({reason})")
+                claim = f"{finding['blocker']} " if finding.get("blocker") else ""
+                doubts.append(f"{name} {claim}{place} ({reason})")
                 continue
             proven += 1
             if finding.get("blocker") is None:
@@ -159,13 +181,18 @@ def report(data, root):
             score -= points
             lost.append(f"{name} -{points}")
     doubts += [d if isinstance(d, str) else json.dumps(d, sort_keys=True, ensure_ascii=False) for d in data.get("doubts", [])]
-    skipped = {name for name in CHECKS if data["checks"][name]["answer"] == "not-examined"}
-    groups = dict.fromkeys(name.split("-")[0] for name in CHECKS)
-    blind = [g for g in groups if all(name in skipped for name in CHECKS if name.split("-")[0] == g)]
+    skipped = [name for name in CHECKS if data["checks"][name]["answer"] == "not-examined"]
+    groups = {}
+    for name in CHECKS:
+        groups.setdefault(name.split("-")[0], set()).add(data["checks"][name]["answer"])
+    # A group is blind when nobody looked at any check of it that applies.
+    blind = [group for group, given in groups.items() if "not-examined" in given and given <= {"not-examined", "not-applicable"}]
     if blind:
-        lines = [f"SCORE: none - group {', '.join(blind)} not examined"]
+        failed = "not-approved, serious problem proven; " if blockers else ""
+        lines = [f"SCORE: none - {failed}group {', '.join(blind)} not examined"]
     else:
-        lines = [f"SCORE: {score} of 100 - {'approved' if approved(score, blockers) else 'not-approved'}"]
+        partial = f" (not examined: {', '.join(skipped)})" if skipped else ""
+        lines = [f"SCORE: {score} of 100 - {'approved' if approved(score, blockers) else 'not-approved'}{partial}"]
     for label, entries in (("LOST", lost), ("BLOCKERS", blockers), ("DOUBTS", doubts), ("NOTES", notes),
                            ("NOT EXAMINED", unexamined)):
         lines += [f"{label}: {flat(entry)}" for entry in entries or ["none"]]
@@ -198,7 +225,9 @@ def selftest():
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "tree"
-        root.mkdir()
+        (root / ".git").mkdir(parents=True)
+        (root / "sub").mkdir()
+        (root / "empty.py").touch()
         (root / "a.py").write_bytes(b"1\n2\n3\n")
         (root / "open.py").write_bytes(b"1\n2\n3")
         (Path(tmp) / "out.py").write_bytes(b"1\n")
@@ -245,7 +274,14 @@ def selftest():
         blind = {"answer": "not-examined", "reason": "why"}
         says("group not examined", answers(safety_errors=blind, safety_check=blind),
              "SCORE: none - group safety not examined", "NOT EXAMINED: safety-check (why)")
-        says("one not examined", answers(safety_check=blind), verdict(100, "approved"), "NOT EXAMINED: safety-check (why)")
+        says("one not examined", answers(safety_check=blind), verdict(100, "approved (not examined: safety-check)"),
+             "NOT EXAMINED: safety-check (why)")
+        says("blind where it applies", answers(callers_adapted=blind, callers_root={"answer": "not-applicable"}),
+             "SCORE: none - group callers not examined")
+        says("blocker with a blind group", {"checks": {**finding(blocker="lost-data", effect="e")["checks"],
+                                                       "safety-errors": blind, "safety-check": blind}},
+             "SCORE: none - not-approved, serious problem proven; group safety not examined")
+        says("reason under met", answers(size_needed={"answer": "met", "reason": "where"}), verdict(100, "approved"))
         check("threshold", [approved(s, []) for s in (89, 90, 91)] == [False, True, True] and not approved(100, ["x"]))
         says("85", answers("reuse-project"), verdict(85, "not-approved"))
         says("90", answers("reuse-platform"), verdict(90, "approved"))
@@ -255,7 +291,8 @@ def selftest():
 
         for name, data in (("missing file", finding(path="no.py")), ("past the end", finding(line=4)),
                            ("past the end, no newline", finding(path="open.py", line=4)), ("blank", finding(problem="  ")),
-                           ("line 0", finding(line=0)), ("line bool", finding(line=True)), ("line text", finding(line="1")),
+                           ("line 0", finding(line=0)), ("no line", finding(line=...)), ("empty file", finding(path="empty.py")),
+                           ("existing is itself", finding("reuse-project", existing="a.py:1")),
                            ("no existing", finding("reuse-project", existing=...)),
                            ("existing missing", finding("reuse-project", existing="no.py")),
                            ("existing past", finding("reuse-project", existing="a.py:4")),
@@ -266,6 +303,9 @@ def selftest():
                            ("unproven blocker", finding(line=4, blocker="lost-data", effect="e"))):
             says(name, data, verdict(100, "approved"), "LOST: none", "BLOCKERS: none")
             check(f"{name} is a doubt", "DOUBTS: none" not in ask(data)[1])
+        says("unproven blocker is named", finding(path="no.py", blocker="open-door", effect="e"),
+             "DOUBTS: reuse-within open-door no.py:1 (no.py is not a file in the tree)")
+        says("existing range", finding("reuse-project", existing="a.py:2-3"), verdict(85, "not-approved"))
         says("doubt text", finding(line=4), "DOUBTS: reuse-within a.py:4 (line 4 is past the end of the file)")
         for name, data in (("last line", finding(line=3)), ("last line, no newline", finding(path="open.py", line=3))):
             says(name, data, verdict(95, "approved"))
@@ -286,6 +326,9 @@ def selftest():
                            ("not-met bare", answers(callers_root={"answer": "not-met"})),
                            ("findings under met", answers(callers_root={"answer": "met", "findings": [good]})),
                            ("no reason", answers(callers_root={"answer": "not-examined", "reason": " "})),
+                           ("unknown key in a finding", finding(Blocker="lost-data")), ("unknown key at the top", {**answers(), "doubt": []}),
+                           ("unknown key in an entry", answers(callers_root={"answer": "met", "finding": [good]})),
+                           ("effect alone", finding(effect="e")), ("line bool", finding(line=True)), ("line text", finding(line="1")),
                            ("unknown blocker", finding(blocker="other")), ("blocker type", finding(blocker=[1])),
                            ("doubts text", {**answers(), "doubts": "x"}), ("doubts number", {**answers(), "doubts": [1]})):
             refuses(name, data)
@@ -310,7 +353,7 @@ def selftest():
         (Path(tmp) / "answers.json").write_bytes(whole)
         for name, args, code in (("stdin", ["--tree", str(root)], 0), ("no tree", [], 2),
                                  ("file", ["--tree", str(root), str(Path(tmp) / "answers.json")], 0),
-                                 ("tree is a file", ["--tree", str(root / "a.py")], 2),
+                                 ("tree is a file", ["--tree", str(root / "a.py")], 2), ("part of the tree", ["--tree", str(root / "sub")], 2),
                                  ("no such file", ["--tree", str(root), str(Path(tmp) / "none")], 2)):
             done = command(*args)
             check(f"command {name}", done.returncode == code and bool(done.stdout) == (code == 0))
@@ -322,13 +365,14 @@ def selftest():
 def main():
     parser = argparse.ArgumentParser(description="Score the answers of a code review.")
     parser.add_argument("answers", nargs="?", help="JSON file; stdin when not given")
-    parser.add_argument("--tree", help="work tree the findings point into")
+    parser.add_argument("--tree", help="root of the git work tree the findings point into")
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return selftest()
-    if not args.tree or not os.path.isdir(args.tree):
-        parser.error("--tree is required and must be a directory")
+    # In a part of the tree no path would be found, and every problem would turn into a doubt. `.git` is a file in a linked work tree.
+    if not args.tree or not os.path.exists(os.path.join(args.tree, ".git")):
+        parser.error("--tree is required and must be the root of a git work tree")
     try:
         raw = Path(args.answers).read_bytes() if args.answers else sys.stdin.buffer.read()
     except OSError as error:
