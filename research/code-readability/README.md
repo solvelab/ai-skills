@@ -7,6 +7,7 @@ code a change left behind, and does it point to the places where they got stuck?
 |---|---|
 | [`protocol.md`](protocol.md) | The draw of the pieces, what each reader receives, isolation, key, pass rule and spending limit, written before the draw |
 | [`key.md`](key.md) | The answers the agent is measured against, given by three models, and how they were reached |
+| [`key-second.md`](key-second.md) | The answers of the second trial, and how they were reached |
 | [`results.md`](results.md) | What happened in the trial, and what it cost |
 | [`draw_pieces.py`](draw_pieces.py) | Draws the pieces and makes what each reader receives. `--selftest` checks the rules; CI does not run it |
 | [`package-texts/`](package-texts/) | The texts the maintainer receives with the pieces, in his language |
