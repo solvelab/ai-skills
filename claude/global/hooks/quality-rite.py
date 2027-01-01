@@ -78,7 +78,7 @@ WRAPPERS = {"rtk", "proxy", "env", "command", "time", "timeout", "sudo", "nice",
             "!", "{", "if", "then", "do", "else", "elif", "while", "until"}
 WITH_OPTIONS = {"env", "time", "timeout", "command", "sudo", "nice"}     # wrappers that take options of their own
 READERS = {"cat", "wc", "head", "tail", "grep", "ls", "test", "[", "diff", "git", "gh", "echo", "printf"}
-ARGUMENT = re.compile(r"\$\{?[1-9@*]|\bcase\b")                     # a script that depends on its arguments
+ARGUMENT = re.compile(r"\$\{?[1-9@*#]|\bcase\b")                     # a script that depends on its arguments
 SHELLS = {"bash", "sh", "zsh", "dash"}
 CAT = re.compile(r"\$\(\s*(?:cat\s+|<\s*)([^\s()]+)\s*\)")          # `$(cat file)`, `$(<file)`, `$(cat <<EOF)`
 UNKNOWN = re.compile(r"\$(?:[\w({]|$)")
@@ -127,7 +127,9 @@ def simple_commands(text):
 def without_comment(found):
     """A match of COMMENT: what is quoted stays, with its literal `$` marked; the comment goes."""
     kept = found[1] or ""
-    return kept.replace("$", LITERAL) if kept.startswith("'") else kept.replace("\\$", LITERAL)
+    if kept.startswith("'"):
+        return kept.replace("$", LITERAL)
+    return re.sub(r"\\([\s\S])", lambda pair: LITERAL if pair[1] == "$" else pair[0], kept)
 
 
 def tree_of(folder):
@@ -160,9 +162,17 @@ class Walk:
 
     def __init__(self, rite, cwd):
         self.reader, self.max_depth = rite.Reader(cwd), rite.MAX_DEPTH
-        self.start, self.back, self.folder, self.names, self.switched = cwd, cwd, cwd, {}, {}
+        self.start, self.folder, self.names, self.switched = cwd, cwd, {}, {}
+        self.back, self.pushed = cwd, ()                              # the folder of `cd -`, and those `pushd` left
         self.files, self.named, self.docs, self.pulls = {}, [], {}, []
         self.waived = False
+
+    def state(self):
+        """What a subshell or a script does not give back."""
+        return self.folder, self.back, self.pushed, dict(self.names), dict(self.switched)
+
+    def restore(self, state):
+        self.folder, self.back, self.pushed, self.names, self.switched = state
 
     def run(self, command, depth=0):
         def keep(found):
@@ -183,9 +193,9 @@ class Walk:
             piped = end.strip() == "|"
             for char in end:                                          # a subshell gives nothing back
                 if char == "(":
-                    stack.append((self.folder, dict(self.names), dict(self.switched)))
+                    stack.append(self.state())
                 elif char == ")" and stack:
-                    self.folder, self.names, self.switched = stack.pop()
+                    self.restore(stack.pop())
 
     def path(self, name):
         return name if name.startswith("$") else os.path.normpath(os.path.join(self.folder, name))
@@ -270,8 +280,7 @@ class Walk:
             for word in plain:
                 self.names.pop(word, None)
         elif name in ("cd", "pushd", "popd"):
-            there = self.path(self.expand(plain[0] if plain else "~"))
-            self.back, self.folder = self.folder, self.back if name == "popd" or "-" in args else there
+            self.change_folder(name, args, plain)
         elif name == "git":
             self.git(args)
         elif name == "gh":
@@ -293,11 +302,28 @@ class Walk:
                     (printed, True) if literal else (self.content(target)[0] + "\n" + printed, False))
         return printed
 
+    def change_folder(self, name, args, plain):
+        here = self.folder
+        if name != "cd" and any(re.match(r"[-+]\w", arg) for arg in args):
+            here = self.folder = "$pushed"                            # `popd +1`, `pushd -n`: not followed from here on
+            self.pushed = (here,)
+        elif name == "popd" or name == "pushd" and not args:
+            if not self.pushed:                                       # the shell refuses it and stays
+                return
+            self.folder, self.pushed = self.pushed[-1], self.pushed[:-1]
+            if name == "pushd":                                       # with no folder it swaps the last two
+                self.pushed += (here,)
+        else:
+            self.folder = self.back if "-" in args else self.path(self.expand(plain[0] if plain else "~"))
+            if name == "pushd":
+                self.pushed += (here,)
+        self.back = here
+
     def script(self, words, docs, depth):
         name, args = os.path.basename(words[0]), words[1:]
         if depth >= self.max_depth or name in SHELLS and args and re.fullmatch(r"-[a-z]*n[a-z]*", args[0]):
             return                                                    # `bash -n` only reads the script
-        kept = (self.folder, dict(self.names), dict(self.switched))
+        kept = self.state()
         plain = [word for word in args if not word.startswith("-") and word not in self.docs]
         text, missing = "", []
         if name in SHELLS and any(re.fullmatch(r"-[a-z]*c", a) for a in args):
@@ -308,6 +334,7 @@ class Walk:
             text, missing = self.content(self.expand(plain[0])) if plain else ("", [])
         else:
             text, missing = self.content(self.expand(words[0]))
+        text = text.replace(LITERAL, "$")                             # the script expands what its caller did not
         if ARGUMENT.search(text):
             missing = missing or ["what the script does with its arguments"]
         before = len(self.pulls)
@@ -319,7 +346,7 @@ class Walk:
         if missing:                                                   # what runs is not what is on disk now
             self.pulls[before:] = [(body, lost or missing) for body, lost in self.pulls[before:]]
         if name not in ("source", "."):
-            self.folder, self.names, self.switched = kept
+            self.restore(kept)
 
     def git(self, args):
         folder = self.folder
@@ -517,6 +544,7 @@ SILENT = [
     f"git commit -m 'docs: {PR}'", "bash loop.sh", "ls",
     f"git commit -m 'docs: explain URL=$({PR} --fill)'", f"grep -rn '$({PR} --fill)' docs", f"{PR} --dry-run --fill",
     f'gh issue comment 7 --body "use \\$({PR} --fill)"', f"cat > a.md <<'A' && cat > n.md <<'B'\nFix\nA\n{GOOD}\nB\n{PR} -F n.md",
+    f"bash -c '{PR} --title \"$1\" --body \"{GOOD}\"' _ x", f'L=\'{GOOD}\'; {PR} -b "\\\\$L"',
     "bash -n open.sh", f"{PR} -h", f"BODY=Fix; BODY+='\n\n{GOOD}'; {PR} --body \"$BODY\"",
     f"cat > n.md <<'PR-BODY'\n{GOOD}\nPR-BODY\n{PR} -F n.md", f"cat > n.md <<'EOF'\nx\n  EOF\n{GOOD}\nEOF\n{PR} -F n.md",
 ]
@@ -538,6 +566,11 @@ NOT_CHECKED = [
     f'echo "$({PR} --body "$(cat bare.md)")"', f"BODY=''\nread -r -d '' BODY <<'EOF'\n{GOOD}\nEOF\n{PR} --body \"$BODY\"",
     f'printf -v BODY %s Fix; {PR} --body "$BODY"', f'BODY+=Fix; {PR} --body "$BODY"', "bash release.sh --build",
     f"(cat good.md)>bare.md; {PR} -F bare.md", f"git switch - && {PR} -b Fix",
+    # a script that uses its arguments
+    f"bash -c '{PR} \"$@\"' _ --body '{GOOD}'", f"bash -c '{PR} \"$@\"' _ --body Fix", f"sh -c '{PR} --body \"$*\"' _ Fix",
+    f"bash -c '{PR} --body \"$1\"' _ '{GOOD}'", f"sh -c '{PR} --body \"$1\"' _ Fix",
+    f"bash -c 'if [ \"$1\" = --pr ]; then {PR} --fill; fi' _ --build", f"sh -c 'if [ $# = 2 ]; then {PR} --fill; fi' _ --build",
+    f"echo 'if [ \"$1\" = --pr ]; then {PR} --fill; fi' > s.sh; bash s.sh --build",
     "bash nested.sh", "./nested.sh", f"bash <<'EOF'\nURL=\"$({PR} --body \"$(cat bare.md)\")\"\nEOF",
     f'cd "$(git rev-parse --show-toplevel)" && {PR} --fill', f'cd "$UNSET_Q" && {PR} -b Fix',
 ]
@@ -598,6 +631,21 @@ def selftest() -> int:
                 ("note", f"{PR} --head backlog/9-y --body $'it\\'s'", other),
                 (None, f"git switch -c feature/x && cd \"$UNSET_Q\" && {pr}", repo),
                 (None, f"git worktree add -b backlog/9-y ../wt && cd ../wt && {pr}", other),
+                # the folders of pushd, and `cd -` among them
+                ("deny", f"pushd {other} && popd && {pr}", repo),
+                ("deny", f"pushd {other} && pushd {plain} && popd && popd && {pr}", repo),
+                ("deny", f"pushd {other}; pushd {plain}; pushd {linked}; popd; popd; popd; {pr}", repo),
+                (None, f"pushd {other}; pushd {plain}; pushd {linked}; popd; popd; {pr}", repo),
+                ("deny", f"pushd {other} >/dev/null; cd {plain}; git pull; popd >/dev/null; {pr}", repo),
+                ("deny", f"popd; {pr}", repo), (None, f"popd; {pr}", other), ("deny", f"pushd {other}; popd; popd; {pr}", repo),
+                ("deny", f"pushd {other}; cd -; {pr}", repo), (None, f"pushd {other}; popd; cd -; {pr}", repo),
+                (None, f"cd {other}; pushd {plain}; cd -; {pr}", repo),
+                ("deny", f"cd {other}; pushd {plain}; cd -; popd; cd {repo}; {pr}", repo),
+                ("deny", f"pushd {other}; pushd; {pr}", repo), (None, f"pushd {other}; pushd; pushd; {pr}", repo),
+                ("deny", f"(pushd {other}); popd; {pr}", repo), ("deny", f"pushd {other}; (pushd {plain}); popd; {pr}", repo),
+                ("note", f"pushd {other}; pushd {plain}; popd +1; {pr}", repo),
+                ("note", f"pushd {other}; popd +1; popd; {pr}", repo),
+                ("note", f"pushd {other}; pushd +1; {pr}", repo),
         ]:
             expect(kind, command, cwd)
 
