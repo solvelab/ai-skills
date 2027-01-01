@@ -17,6 +17,7 @@ closed list of serious problems, and comes before the first result. A later chan
 - [Comparison](#comparison)
 - [Two readings outside the score](#two-readings-outside-the-score)
 - [Money](#money)
+- [Amendment 1, 2027-01-01, after the seven readings](#amendment-1-2027-01-01-after-the-seven-readings)
 
 ## Question
 
@@ -127,3 +128,12 @@ The maintainer approved a ceiling of US$ 8 for everything that is paid. The cost
 ones included. Order: R1, B1, R2, B2, R3, B3, R4, stability, the two readings outside the score, the specialist, the comparison. The first session is measured before the
 others. A session is refused when the total plus the dearest one so far would pass US$ 8. So the comparison is cut first and the specialist after it, and
 the record says what was not run.
+
+## Amendment 1, 2027-01-01, after the seven readings
+
+The seven readings cost US$ 4.62, more than the estimate, and were read before this amendment. It changes nothing in the key, the points or the pass rule.
+
+1. The protocol says "one with a serious problem" and does not say which when there are several. It is the first in the order of the table: R2. The one
+   closest to 90 is B2, with 90.
+2. A session started with a cap of its own counts as its cap, not as the dearest one so far. So the small readings outside the score can run with what is left.
+3. What is left does not pay for the specialist and the comparison, so both are expected to be cut, in the order the issue gives.
