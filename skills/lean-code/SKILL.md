@@ -14,7 +14,7 @@ description: >-
   which cleans a finished diff — this lens runs before it.
 metadata:
   author: solvelab
-  version: 1.2.1
+  version: 1.3.0
   category: process
 license: MIT
 compatibility: >-
@@ -52,7 +52,7 @@ Stop at the first rung that holds:
 3. **Stdlib does it?** Use it.
 4. **Native platform feature covers it?** `<input type="date">` over a picker lib, CSS over JS, DB constraint over app code.
 5. **Already-installed dependency solves it?** Use it. Never add a new one for what a few lines can do.
-6. **Can it be one line?** One line.
+6. **Can it be one line?** One line. Only if a person can still follow it.
 7. **Only then:** the minimum code that works.
 
 The ladder is a reflex, not a research project — but it runs *after* you
@@ -74,7 +74,7 @@ every sibling caller still broken. Fix it once, where all callers route through.
 - No unrequested abstractions: no interface with one implementation, no factory for one product, no config for a value that never changes.
 - No boilerplate, no scaffolding "for later", later can scaffold for itself.
 - Deletion over addition. Boring over clever, clever is what someone decodes at 3am.
-- Fewest files possible. Shortest working diff wins — but only once you understand the problem. The smallest change in the wrong place isn't lazy, it's a second bug.
+- Fewest files possible. Shortest working diff wins — but only once you understand the problem. The smallest change in the wrong place isn't lazy, it's a second bug. A shorter version that a person cannot follow is not the simpler one: between two versions that work, the one whose names and places lead a person to the right line wins over the shorter one. When both lead there, the shorter one wins. This never asks for more layers, files or comments. What makes code hard to read is a closed list in `code-quality` (`skills/code-quality/references/readability.md`).
 - Complex request? Do not ship a smaller version on your own authority. The doubt about whether the full request is needed is a line under *Assumptions* in the Doing / Not doing / Assumptions block that `verify-before-claiming` owns (`skills/verify-before-claiming/SKILL.md`, *Off-script guard*); the user answers it, and the requested version is what ships when they confirm. Never stall on an answer you can default — default to what was asked, and name the leaner alternative in that block.
 - Two stdlib options, same size? Take the one that's correct on edge cases. Lazy means writing less code, not picking the flimsier algorithm.
 - Mark deliberate simplifications that cut a real corner with a known ceiling (global lock, O(n²) scan, naive heuristic) with a `lean:` comment naming the ceiling and upgrade trigger, in the form `# lean: <ceiling> -> <upgrade trigger>` (`# lean: global lock -> per-account locks if throughput matters`).
@@ -145,7 +145,7 @@ Tags:
 - `stdlib:` hand-rolled thing the standard library ships. Name the function.
 - `native:` dependency or code doing what the platform already does. Name the feature.
 - `yagni:` abstraction with one implementation, config nobody sets, layer with one caller.
-- `shrink:` same logic, fewer lines. Show the shorter form.
+- `shrink:` same logic, fewer lines. Show the shorter form. Not a finding when a person could not follow that form.
 
 ❌ "This EmailValidator class might be more complex than necessary, have you
 considered whether all these validation rules are needed at this stage?"
@@ -213,6 +213,8 @@ The group Δ is the only number this skill publishes; every per-task mean, its m
 arm alone (−28.6 %, INCONCLUSIVE), the spend and what the measurement does not cover (one model
 id, one CLI version, one machine, two days, small counts with wide spreads) are in
 [`research/lean-code/results.md`](https://github.com/solvelab/ai-skills/blob/master/research/lean-code/results.md).
+The condition that a person can follow the shorter version (rung 6, the shortest-diff rule and
+`shrink:`) came after this measurement, and its effect was not measured.
 
 ## When this skill defers
 
@@ -226,7 +228,7 @@ id, one CLI version, one machine, two days, small counts with wide spreads) are 
 ## See also
 
 - `code-quality` — checks afterwards, on a finished change and with a score, whether the ladder was climbed; this skill guides
-  whoever writes.
+  whoever writes. It also owns the list of what makes code hard to read.
 - `verify-before-claiming` — the "how much" counterpart of this skill's "what remains": it decides
   whether the work is the work that was asked for.
 - `bug-hunter` — the adversarial rite that starts where the one-check floor ends.
