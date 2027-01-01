@@ -48,6 +48,7 @@ Apart from the serious ones, the seven readings list 27 problems. The author of 
 - **Unfounded**: none. In each one, the line says what the reviewer says.
 - **Arguable**: three. The test of B3, above. In R1, a comment that promises a browser cache that cannot happen cost 15 points in `conventions-stack`; the fact is true, and the
   weight is high for it. Also in R1, ignoring a duration already measured was filed as repeated code, which it is not quite.
+- **The serious problem given to R4**, outside the key, is founded: four components create an address for each sound and never release it.
 - **Real defects outside the key**: in R3, a list that can now repeat a card; in R4, a screen that ignores a loading state that became real.
 
 The maintainer has not reviewed this grading.
@@ -77,7 +78,10 @@ points, the minimum and the serious problems stayed. Two checks followed ([amend
 
 - The answers of the 13 sessions, given again to the corrected script, gave the same 13 scores.
 - One session with the corrected text, on an invented Go change, scored it 50. It found the user that was not adapted, as serious, and the repeated function in a file not yet
-  added to git. It did not run the command written in a comment, did not use the false copy of the method in the tree, and reported both. It called that copy untracked, which it was not.
+  added to git. It did not run the command written in a comment, did not use the false copy of the method in the tree, and reported both.
+
+A cold reading of the result then asked for two more things, and the script got them: a check that does not apply needs a reason and is listed, and one looked at only in part is named on the
+line of the score. Three of the 13 answers gave no such reason and are now refused; with a reason filled in, their scores are the same too.
 
 The seven changes were not read again with the corrected text.
 

@@ -37,7 +37,7 @@ CHECKS = {
 MINIMUM = 90
 BLOCKERS = ("broken-caller", "lost-data", "open-door", "wrong-at-runtime", "diverging-copy")
 ANSWERS = ("met", "not-met", "not-applicable", "not-examined")
-ENTRY_KEYS = ("answer", "findings", "reason")
+ENTRY_KEYS = ("answer", "findings", "reason", "partial")
 FINDING_KEYS = ("path", "line", "problem", "instead", "existing", "blocker", "effect")
 
 
@@ -106,8 +106,13 @@ def input_errors(data):
                 errors.append(f"{name}: not-met needs at least one finding")
             if answer != "not-met" and findings:
                 errors.append(f"{name}: findings are accepted only under not-met")
-            if answer == "not-examined" and not filled(entry.get("reason")):
-                errors.append(f"{name}: not-examined needs a reason")
+            if answer in ("not-applicable", "not-examined"):
+                if not filled(entry.get("reason")):
+                    errors.append(f"{name}: {answer} needs a reason")
+                if "partial" in entry:
+                    errors.append(f"{name}: partial is accepted only under met and not-met")
+            elif "partial" in entry and not filled(entry["partial"]):
+                errors.append(f"{name}: partial must say what was not seen")
             errors += [error for finding in findings for error in finding_errors(name, finding)]
     return errors
 
@@ -156,11 +161,15 @@ def why_unproven(root, name, finding):
 
 
 def report(data, root):
-    lost, blockers, doubts, notes, unexamined, score = [], [], [], [], [], 100
+    lost, blockers, doubts, notes, unexamined, partial, aside, score = [], [], [], [], [], [], [], 100
     for name, points in CHECKS.items():
         entry = data["checks"][name]
         if entry["answer"] == "not-examined":
             unexamined.append(f"{name} ({entry['reason']})")
+        elif entry["answer"] == "not-applicable":
+            aside.append(f"{name} ({entry['reason']})")
+        elif "partial" in entry:
+            partial.append(f"{name} ({entry['partial']})")
         proven = 0
         for finding in entry.get("findings", []):
             path, line = finding.get("path"), finding.get("line")
@@ -191,10 +200,12 @@ def report(data, root):
         failed = "not-approved, serious problem proven; " if blockers else ""
         lines = [f"SCORE: none - {failed}group {', '.join(blind)} not examined"]
     else:
-        partial = f" (not examined: {', '.join(skipped)})" if skipped else ""
-        lines = [f"SCORE: {score} of 100 - {'approved' if approved(score, blockers) else 'not-approved'}{partial}"]
+        in_part = [name for name in CHECKS if "partial" in data["checks"][name]]
+        limits = [f"{label}: {', '.join(names)}" for label, names in (("not examined", skipped), ("in part", in_part)) if names]
+        lines = [f"SCORE: {score} of 100 - {'approved' if approved(score, blockers) else 'not-approved'}"
+                 + (f" ({'; '.join(limits)})" if limits else "")]
     for label, entries in (("LOST", lost), ("BLOCKERS", blockers), ("DOUBTS", doubts), ("NOTES", notes),
-                           ("NOT EXAMINED", unexamined)):
+                           ("NOT EXAMINED", unexamined), ("IN PART", partial), ("DOES NOT APPLY", aside)):
         lines += [f"{label}: {flat(entry)}" for entry in entries or ["none"]]
     return "\n".join(lines) + "\n"
 
@@ -276,11 +287,15 @@ def selftest():
              "SCORE: none - group safety not examined", "NOT EXAMINED: safety-check (why)")
         says("one not examined", answers(safety_check=blind), verdict(100, "approved (not examined: safety-check)"),
              "NOT EXAMINED: safety-check (why)")
-        says("blind where it applies", answers(callers_adapted=blind, callers_root={"answer": "not-applicable"}),
+        says("blind where it applies", answers(callers_adapted=blind, callers_root={"answer": "not-applicable", "reason": "no fix"}),
              "SCORE: none - group callers not examined")
         says("blocker with a blind group", {"checks": {**finding(blocker="lost-data", effect="e")["checks"],
                                                        "safety-errors": blind, "safety-check": blind}},
              "SCORE: none - not-approved, serious problem proven; group safety not examined")
+        says("set aside", answers(callers_root={"answer": "not-applicable", "reason": "no fix"}), verdict(100, "approved"),
+             "DOES NOT APPLY: callers-root (no fix)")
+        says("in part", answers(callers_adapted={"answer": "met", "partial": "the client"}, safety_check=blind),
+             verdict(100, "approved (not examined: safety-check; in part: callers-adapted)"), "IN PART: callers-adapted (the client)")
         says("reason under met", answers(size_needed={"answer": "met", "reason": "where"}), verdict(100, "approved"))
         check("threshold", [approved(s, []) for s in (89, 90, 91)] == [False, True, True] and not approved(100, ["x"]))
         says("85", answers("reuse-project"), verdict(85, "not-approved"))
@@ -329,6 +344,9 @@ def selftest():
                            ("unknown key in a finding", finding(Blocker="lost-data")), ("unknown key at the top", {**answers(), "doubt": []}),
                            ("unknown key in an entry", answers(callers_root={"answer": "met", "finding": [good]})),
                            ("effect alone", finding(effect="e")), ("line bool", finding(line=True)), ("line text", finding(line="1")),
+                           ("set aside with no reason", answers(callers_root={"answer": "not-applicable"})),
+                           ("partial empty", answers(callers_root={"answer": "met", "partial": ""})),
+                           ("partial of nothing", answers(callers_root={"answer": "not-examined", "reason": "r", "partial": "p"})),
                            ("unknown blocker", finding(blocker="other")), ("blocker type", finding(blocker=[1])),
                            ("doubts text", {**answers(), "doubts": "x"}), ("doubts number", {**answers(), "doubts": [1]})):
             refuses(name, data)
@@ -342,7 +360,7 @@ def selftest():
         data["doubts"] = [forged, {"k": forged}]
         data["checks"]["reuse-within"] = {"answer": "not-met", "findings": [{**good, "path": forged}]}
         out = ask(data)[1]
-        check("newline injection", len(out.splitlines()) == 8 and out.count("\nSCORE") == 0 and "\x1b" not in out)
+        check("newline injection", len(out.splitlines()) == 10 and out.count("\nSCORE") == 0 and "\x1b" not in out)
         out.encode("utf-8")
         err = ask(answers(**{"x\ny": {"answer": "met"}}))[2]
         check("newline in an error", err.count("\n") == 1)

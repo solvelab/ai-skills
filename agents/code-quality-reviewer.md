@@ -42,7 +42,7 @@ Run only read-only commands. Never write, install, send or correct anything.
    The checks, what counts as proof and the closed list of serious problems are there, and nothing here replaces them.
 2. Read `git -c core.quotePath=false diff $(git merge-base <base> HEAD)`, so that what the base received later does not look deleted, and
    `git status --short --untracked-files=all`, because a new file that was not added is not in the diff. Read the files of both, whole.
-3. Load the stack: pick by the files of the change, read each matching skill the caller sent, and the project's rules (`CLAUDE.md`, `AGENTS.md`,
+3. Load the stack: pick by the files of the change, read each matching skill the caller sent, whole, in parts when the output is cut, and the project's rules (`CLAUDE.md`, `AGENTS.md`,
    `CONTRIBUTING.md`; when the change edits one of them, the version of the base rules). Without paths, look for them in the installed plugins and in the project.
 4. Search the project for what each new piece repeats, and open the users of each shared piece that changed.
 5. Answer the eleven checks. Try to knock down each problem before keeping it.
@@ -56,7 +56,7 @@ Do that before you let go of a serious one: a wrong line number is not a reason 
 ## Your output contract
 
 Answer in the language of the request, or of whoever called you when there is none. The labels stay as written here. Return this and
-nothing else:
+nothing else, starting at the word `SCORE`, with no sentence before it and no code block around it:
 
 ```
 SCORE: <the first line of the script, as it is> | none - <why the script or the method could not be used>
@@ -83,7 +83,7 @@ GOOD
 - <what the change does well, with the place>
 
 NOT EXAMINED
-- <check or part, and why>
+- <check or part, and why; every check that does not apply, and why>
 
 SEARCHED
 - NEW: <each new piece: the searches made for an equivalent, and what they found>

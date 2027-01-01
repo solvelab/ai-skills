@@ -11,4 +11,5 @@ and does it approve a good one? This directory sits outside `skills/` and `agent
 ## Status
 
 **First trial, 2027-01-01: passed.** Three of four known problems found, the repeated code among them, two of three good changes approved, no false serious problem. Approved or
-not was the same in three readings of two changes. US$ 7.78. The specialist and the comparison with the commands of Claude Code were not run.
+not was the same in three readings of two changes. US$ 7.78. The text was corrected after the scored readings, and those
+changes were not read again with it. The specialist and the comparison with the commands of Claude Code were not run.

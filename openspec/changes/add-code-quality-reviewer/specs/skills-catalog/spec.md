@@ -16,6 +16,7 @@ score. A problem without proof SHALL take no points and SHALL be listed as a dou
 SHALL take no points, except an old line that only fails because of the change, which is a problem of the change. Approved SHALL mean a score of 90 or more and no proven serious problem. A check that was not examined SHALL
 be shown beside the score, and a group where nobody looked at any check that applies SHALL leave
 the change without a score. A proven serious problem SHALL still be shown as not approved. Input the script does not know SHALL be refused.
+A check looked at only in part SHALL be shown beside the score, and a check that does not apply SHALL be listed with its reason.
 
 The script SHALL ship with a self-test that runs in the pipeline and covers the minimum at 89, 90 and 91.
 
@@ -33,6 +34,11 @@ The script SHALL ship with a self-test that runs in the pipeline and covers the 
 
 - **WHEN** every check of a group that applies is `not-examined`
 - **THEN** there is no score, and the answer says which group and why
+
+#### Scenario: A check looked at only in part
+
+- **WHEN** some users of what changed live where the reviewer cannot look
+- **THEN** the line of the score names that check, and the answer says what was not seen
 
 #### Scenario: A misspelled key
 

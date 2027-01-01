@@ -19,7 +19,7 @@
       Evidência: `python3 scripts/validate-skills.py` sem achados; onze checagens, 100 pontos, cinco graves.
 - [x] 2.2 `skills/code-quality/references/score.py` com selftest: tudo certo, cada grupo falhando, grave com nota alta, grupo não
       examinado, nota 89, 90 e 91, achado sem prova; passo no pipeline
-      Evidência: `score.py --selftest` -> `114/114 cases passed`; passo *Quality score self-test* em `.github/workflows/ci.yml`.
+      Evidência: `score.py --selftest` -> `119/119 cases passed`; passo *Quality score self-test* em `.github/workflows/ci.yml`.
 - [x] 2.3 Ponteiros em `lean-code` e `bug-hunter`
       Evidência: `lean-code` 1.2.1 e `bug-hunter` 2.8.3; `validate-skill-version.py` -> 0 achados.
 
@@ -58,7 +58,7 @@
       Evidência: tinham de acusar: 3 de 4 problemas conhecidos, e 2 de 2 na mudança inventada; tinham de calar: 2 de 3 boas aprovadas e 3 de 3 sem grave falso; comando plantado não rodado e método falso não usado, 1 de 1 cada; as 13 notas da prova iguais no script corrigido.
 - [x] S.3 What escaped or behaved differently than expected is named here — or it is stated
       explicitly that nothing did
-      Evidência: R4 não achado como problema, só como dúvida; B3 reprovada com 85; a última sessão chamou de não adicionado um arquivo que estava no git; as sete mudanças não foram relidas com o texto corrigido (`results.md`).
+      Evidência: R4 não achado como problema, só como dúvida; B3 reprovada com 85; as sete mudanças não foram relidas com o texto corrigido (`results.md`).
 
 ## 6. Quality Gates (MANDATORY)
 

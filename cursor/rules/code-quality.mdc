@@ -54,9 +54,12 @@ value shared between calls, a resource nobody releases. A preference with no con
 
 - `met`: you looked and found nothing. `reason` may say where you looked.
 - `not-met`: there is at least one problem with proof.
-- `not-applicable`: the change has nothing of that kind, such as no fix for `callers-root`. It takes no points.
+- `not-applicable`: the change has nothing of that kind, such as no fix for `callers-root`. Say why. It takes no points and is listed.
 - `not-examined`: you could not look. Say why. It takes no points and is shown beside the score; when nobody
   looked at any check of a group that applies, there is no score.
+
+**Looked at only in part**, such as users that live in another repository: keep `met` or `not-met` for what you saw, and say in
+`partial` what you did not see. The first line of the script then carries it beside the score.
 
 **Proof** is what somebody else can open: the file and the line, what is wrong there, and what to do instead. For `reuse-project`, also
 the path of what already exists. Try to knock each problem down before keeping it: open the line, follow the path, look for
@@ -146,7 +149,8 @@ change was made. Applied in the conversation that wrote the code, the same check
 
 **Model and effort**: the model of the `strong` tier (`agent-delegation`) at **medium** effort. That is what the trial used, and a review took about a
 minute and a half. The cases, the result and what it does not prove are in
-[`research/code-quality/`](https://github.com/solvelab/ai-skills/blob/master/research/code-quality/results.md).
+[`research/code-quality/`](https://github.com/solvelab/ai-skills/blob/master/research/code-quality/results.md). This text was corrected
+after the scored readings, and those changes were not read again with it.
 
 ## See also
 
