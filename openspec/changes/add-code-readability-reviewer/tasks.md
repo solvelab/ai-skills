@@ -20,7 +20,7 @@
 - [x] 2.5 `claude/global/personal-rules.md`: uma linha no bloco *Lean Code*
 - [x] 2.6 `generate.sh`, `docs/en/ARCHITECTURE.md` com a razão da admissão, `docs/en/SKILLS.md` e as cópias geradas
 
-## 3. Prova contra o julgamento do mantenedor
+## 3. Provas de leitura
 
 - [x] 3.1 `research/code-readability/protocol.md`: sorteio, o que cada um recebe, isolamento, regra de acerto do lugar, regra de aprovação, ordem e
       teto; commitado com a lista e o agente, antes do sorteio
@@ -37,10 +37,13 @@
 - [x] 3.4 Respostas e soma do pacote commitadas antes da primeira sessão paga
       Evidência: `key.md`, commit `680bc1bd`. As respostas são de três modelos, a pedido do mantenedor, e não dele. Nenhuma pessoa leu os trechos
 - [ ] 3.5 Oito leituras, corrigidas pela regra. **Reprovou** em 2027-01-01: três leituras, nenhuma com as previsões escritas antes de abrir o código (`results.md`)
-- [ ] 3.6 Sessão em que o pedido chega ao agente, pelo despacho real. Cortada pelo teto: fica aberta, e o registro diz
-- [ ] 3.7 Estabilidade: um "sim" e um "não", três leituras cada. Cortada pelo teto: fica aberta, e o registro diz
-- [ ] 3.8 Segunda leitura, com um obstáculo corrigido e um contestado. Cortada pelo teto: fica aberta, e o registro diz
-- [ ] 3.9 `results.md` e `README.md`, com custo, limites e a ordem de previsão conferida no registro de cada sessão
+- [ ] 3.6 Segunda prova: leitura em duas mensagens, conferida sem custo pelos dois caminhos; quatro pares inventados e quatro trechos reais novos; emenda 2 commitada antes de qualquer sessão
+- [ ] 3.7 Gabarito dos quatro trechos reais commitado antes do piloto
+- [ ] 3.8 Piloto e as doze leituras, corrigidas pela regra da emenda 2
+- [ ] 3.9 Sessão em que o pedido chega ao agente, pelo despacho real
+- [ ] 3.10 Estabilidade: um "sim" e um "não", três leituras cada
+- [ ] 3.11 Segunda leitura, com um obstáculo corrigido e um contestado
+- [ ] 3.12 `results.md` e `README.md`, com custo, limites e a ordem conferida no registro de cada sessão
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

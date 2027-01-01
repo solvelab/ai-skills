@@ -11,6 +11,7 @@ code a change left behind, and does it point to the places where they got stuck?
 | [`draw_pieces.py`](draw_pieces.py) | Draws the pieces and makes what each reader receives. `--selftest` checks the rules; CI does not run it |
 | [`package-texts/`](package-texts/) | The texts the maintainer receives with the pieces, in his language |
 | [`invented-pairs/`](invented-pairs/) | Two small changes, each with a clear version and one with a planted obstacle, with the right answers fixed beforehand by the author |
+| [`invented-pairs/second/`](invented-pairs/second/) | The four pairs of the second trial, with the right answers |
 | [`request-case/`](request-case/) | The invented piece for the session where the request reaches the agent: the project `before/` and `after/` the change, and its [`request.md`](request-case/request.md) |
 
 The name of one function in `request-case/after/` hides a second job on purpose. It is not an example to copy.

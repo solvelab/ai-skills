@@ -196,11 +196,12 @@ place may be misleading.
 
 1. **Names only.** Look at the folders, the file names and the lines that define functions, parameters and types. No body, no
    comment, no old version. Write a numbered prediction for each file and each definition the change created or touched: what it
-   should do. Then write one or two simple changes, and where you would make each. All of this is written before any code is
-   opened.
+   should do. Then write one or two simple changes, and where you would make each. The first message ends here, and the code stays
+   closed until the caller releases it.
 2. **The code.** Open it and compare. Make each simple change in your head, and follow what it makes you open, keeping the list of
-   files in order. Write the explanation.
-3. **The old version**, only now, and only to tell what the change caused from what was there.
+   files in order.
+3. **The old version**, last, and only to tell what the change caused from what was there. The explanation is about the code as it is
+   now.
 
 - A prediction is **wrong** when the code does something else that matters to whoever uses or changes it. One that is only
   incomplete is not.
@@ -233,8 +234,27 @@ none is lost in a later reading. When the correction changed what the code does,
 
 ## What the caller sends
 
-The work tree, the changed files with their lines, and the base. Nothing else: no request, no explanation, no score. From the root
-of the work tree:
+Two messages to the same agent, so that it stops before the code. Asking for both in one message did not work: the agent opened the code
+first in three trial readings out of three. Nothing blocks its tools in the first message, so its word that no code is open is only
+its word. The record of its commands is the proof.
+
+1. **The first**: the work tree, the changed files with their lines, and the base. Nothing else: no request, no explanation, no score.
+   It answers with `PREDICTIONS` and stops.
+2. **The second**, only after the predictions arrived: `The code is released.` Nothing else. It answers with `READABLE`. A release
+   sent before the predictions does not count: send it again.
+
+| Caller | First message | Second message |
+|---|---|---|
+| a session that dispatches the agent | `Agent`, and keep the id it gives back | `SendMessage` to that id |
+| a command line | `claude -p --agent ai-skills-workflow:code-readability-reviewer --output-format json "<first>"`, and keep `session_id` | the same command with `--resume <session_id> "The code is released."` |
+
+- `READABLE: yes` or `no` in the answer to the first message is not a reading, because it has no predictions. `READABLE: none` there means that the method or the base
+  did not open, and `MISSING` that something was not sent: correct that and send the first message again, without the release.
+- A new agent does not replace the second message, because it has no predictions. If the caller cannot continue the same one, nobody
+  read the change, and it says so.
+- The second reading takes one message, with what [it asks for](#the-second-reading).
+
+What goes in the first message, from the root of the work tree:
 
 ```bash
 base=$(git merge-base origin/main HEAD)   # the branch the change goes to

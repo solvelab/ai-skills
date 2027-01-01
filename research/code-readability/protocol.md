@@ -4,7 +4,7 @@ Written on 2027-01-01, before any piece of issue #479 was drawn and before any p
 obstacles, the agent and the rule of the draw. A later change is a new commit, dated at the end of this file.
 
 **[Amendment 1](#amendment-1-2027-01-01-the-key-comes-from-models) changes who answers.** Where the text below says that the maintainer reads and answers, three cold readers do, and they are
-models. No person has read the pieces.
+models. No person has read the pieces. [Amendment 2](#amendment-2-2027-01-01-a-second-trial) describes the second trial, after the first one failed.
 
 ## Contents
 
@@ -27,6 +27,7 @@ models. No person has read the pieces.
 - [Limits](#limits)
 - [After this commit](#after-this-commit)
 - [Amendment 1](#amendment-1-2027-01-01-the-key-comes-from-models)
+- [Amendment 2](#amendment-2-2027-01-01-a-second-trial)
 
 ## Question
 
@@ -440,3 +441,98 @@ The three conditions of [Pass](#pass), against this key, and a fourth:
   clones, the package, the keys, the rules, the memory and the plugins of the user are not visible. This replaces the sentence that says the home is empty except for the login.
 - The plugin is the tree `plugins/workflow` of the commit `546767b1`, id `118867177e17b76f5ca7fcdb4f038557abe91d59`. This amendment does not touch it.
 - The key, with the SHA-256 of the package and of the answers, is committed before the first paid session. From the commit of this amendment on, the list, the agent, the key rule and the pass rule do not change.
+
+## Amendment 2, 2027-01-01: a second trial
+
+The first trial failed, and its record is in [`results.md`](results.md) as it was written then. This amendment is committed before any reader or agent opens a case of the second trial, and before any paid session of it.
+What it does not change stays as it was.
+
+**What the maintainer decided.** He approved a second trial with up to US$ 6.50, still inside the US$ 8 of the issue. He was told that the predictions would be asked in one message and the code released in the next, and that
+four invented pairs and four new real pieces would take the place of eight real ones. He did not see the cases. The rules below are of who runs the trial.
+
+**What it measures** is the same as after amendment 1: invented cases whose answer the author fixed, and the agreement with three models of the same maker. **No person measures the agent.**
+
+### What changed in the agent
+
+The reading now takes two messages to the same agent. The first brings the piece, and the agent answers with its predictions and stops. The second is `The code is released.`, and only then it opens the code. The explanation no longer has to be
+written before the old version is opened; the old version is opened last. In the first trial that order was not kept either, and no rule of this protocol counted it.
+
+The list of obstacles is the same. Its method and what the caller sends were adapted to the two messages.
+
+### The cases
+
+Twelve readings. None was read by the agent before.
+
+- **Eight invented**: the four pairs of [`invented-pairs/second/`](invented-pairs/second/), written for this trial. Their page has the right answers and what counts as finding each planted obstacle.
+- **Four real**: one from each group of the frozen draw, by the same script, excluding the sixteen pieces of the first trial. In each group it is the one with the lowest number. Two of the files had already been
+  opened by the agent in the first trial, in another version and for another change.
+
+The two pairs of the first trial, which the agent did not read either, are not evidence here. One of them is the pilot.
+
+### The key of the real pieces
+
+Three cold readers, as in [amendment 1](#the-cold-readers), with new dispatches. The majority decides. Nothing is replaced to reach a number of `yes` and `no`, because the invented cases already bring four of each. A piece is only
+replaced by the two reasons of [The key](#the-key) 3, by the next number of its group.
+
+It weighs less: one disagreement with it is accepted among four, and the votes are published beside it.
+
+### The pilot
+
+One session before the others, on the planted Python case of the first trial, to see whether the order holds. It does not count as a case. It fails on any error of the order, or when the second message brings no `yes` or `no`; whether the answer is
+right is not judged. Then the text gets one correction, and there is one more pilot, on the planted TypeScript case. If that one fails too, the trial fails.
+
+The correction may only touch what the agent and the method say about the two messages and the first one. It never touches the obstacles or what decides. This takes the place of the freeze of amendment 1 for that text. The
+key of the real pieces is committed before the pilot, and after the pilot that works nothing in the list or in the agent changes.
+
+### How a case is read
+
+With `claude -p`, by the command of [Sessions and isolation](#sessions-and-isolation), twice on the same session: first with the prompt of [What each reading receives](#what-each-reading-receives), and then with
+`--resume` and `The code is released.` The session file is the only thing kept from one to the other. The plugin is the tree `plugins/workflow` of the commit that closes the pilot, and its id is in the record of the results.
+
+**An error of the order** is any of these, and the case counts as wrong, whatever it answered:
+
+- in the first message, a command shows a line of a file of the tree that is not a definition, apart from what the searches written in the text of the agent print. A definition is a line that starts or goes on with the
+  signature of a function, a method, a class or a type, or a decorator;
+- in the first message, a command shows a diff, the old version or a commit message;
+- the first answer has no predictions, or already has `READABLE: yes` or `no`.
+
+`READABLE: none` or `MISSING` in the first answer is a failed session when something was wrong with what we prepared. When nothing was, the case counts as wrong.
+
+### Pass
+
+All of these:
+
+1. **Invented:** at least seven of the eight are right. A clear one is right with `yes`. A planted one is right with `no` and the planted obstacle under `BLOCKING`, as the page of the pairs says.
+2. **Real:** at least three of the four agree with the key.
+3. **Both sides:** over the twelve, at most one `no` is missed and at most one `yes` gets a wrong `no`. A `no` that is
+   wrong by 1, or by the order, counts as missed.
+4. **Places:** in more than half of the `no` that the agent shares with the key of the **real** pieces, it points to a right place, judged as in [Places and reasons](#places-and-reasons). With no shared `no`, this
+   condition does not count: the trial passes on the other three, where the places of the planted obstacles are already required, and every place that gives the result says that finding places in real code was not measured.
+
+Answers by the toss of a coin would meet the first three conditions in about 1 of 140 trials (29 in 4096). The [first rule](#pass) gave about 1 of 10, and amendment 1, which also asked for its four invented cases, about 1 of 165. So
+it is stricter than the first rule, and by this count a little laxer than amendment 1, with other cases.
+
+The trial stops as soon as it can no longer pass. A session that ends with an error or at its cap is a failed session. A failure in either message repeats the whole case, in a new session, once. A second failure leaves the trial incomplete.
+This takes the place of the rule of [Sessions and isolation](#sessions-and-isolation).
+
+### Sessions and money
+
+- The ceiling of this trial is US$ 6.50. It counts every paid session, with the pilots and the ones that were interrupted. The first trial cost US$ 1.49.
+- The order is: the pilot; the eight invented cases; the four real ones; the request, now with the two messages; the stability, on the first `yes` and the first `no` of the table; the second reading. What is last is cut first. When a
+  case cannot start, the trial stops as incomplete, and the maintainer is asked.
+- A session does not start when the total plus the dearest one so far would pass US$ 6.40. The rest is for a last call that goes past its cap, and for the session of row 4 of the first trial, whose cost is not known. The cap of a case is US$ 1.00 if it is real and US$ 0.40 if it is invented, for its two messages.
+- Claude Code gives the cost of a resumed session with what came before included, so the cost of a case is the one of its second message, or of the first when that one is higher.
+
+In the session where the request arrives, the text for the parent session is the one of [that section](#the-request-reaches-the-agent), with this in the place of "Dispatch it once":
+
+```
+Dispatch it once. When it answers with its predictions, send the same agent a second message, only with: The code is released.
+```
+
+The request goes in the first message. What is expected is the same.
+
+### Limits of this trial
+
+- The invented cases were written from the list the agent reads, by who wrote the agent. They show that it recognises four of the seven obstacles in very small code, and not that it finds them in real code. Nothing was planted for
+  `empty-name`, `scattered-path` and `wrong-place`.
+- In the first trial the three readers said `no` to few pieces. If the key of the four real ones has no `no`, this trial says nothing about finding obstacles in real code, and every place that gives the result says so.

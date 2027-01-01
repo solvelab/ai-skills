@@ -8,15 +8,15 @@ No dia em que não houver assistente, o mantenedor abre o código e mexe sozinho
 
 ## What Changes
 
-- `agents/code-readability-reviewer.md`: agente só de leitura que abre o código da mudança sem conhecer o pedido, escreve o que espera dos
-  nomes e dos lugares antes de ler, explica o que o código faz e responde `READABLE: yes`, `no` ou `none`.
+- `agents/code-readability-reviewer.md`: agente só de leitura que não conhece o pedido. Numa primeira mensagem escreve o que espera dos
+  nomes e dos lugares; liberado o código, na segunda, lê, explica o que o código faz e responde `READABLE: yes`, `no` ou `none`.
 - `skills/code-quality/references/readability.md`: a lista fechada de sete obstáculos, com exemplos, o que torna um obstáculo impeditivo e
   quem compara a explicação com o pedido.
 - `skills/code-quality/SKILL.md`: um `no` provado reprova a mudança com qualquer nota, e um `yes` não aumenta a nota.
 - `skills/lean-code/SKILL.md` e o bloco *Lean Code* de `claude/global/personal-rules.md`: a versão mais curta que uma pessoa não acompanha não
   é a mais simples. `lean-code` aponta para a lista em vez de repeti-la.
 - `generate.sh`, `docs/en/ARCHITECTURE.md`, `docs/en/SKILLS.md` e as cópias geradas: as entradas novas.
-- `research/code-readability/`: protocolo e resultado da prova contra o julgamento do mantenedor.
+- `research/code-readability/`: protocolo e resultado das duas provas, contra casos inventados e contra três modelos. Nenhuma pessoa mediu o agente.
 
 ## Deliberately not done
 

@@ -150,6 +150,8 @@ The score does not say whether a person could follow the code and change it. Tha
   It passes with an approved score **and** a `yes`.
 - `none` means that what matters could not be read. It is not a pass. Neither is a change that nobody read for this: say so, and never
   report it as readable. A change that leaves no code to read does not need this answer.
+- The reading takes two messages to the same agent, predictions first and code after
+  ([how](https://github.com/solvelab/ai-skills/blob/master/skills/code-quality/references/readability.md#what-the-caller-sends)).
 - The answer carries an explanation of the code. Whoever has the request compares the two, and **a difference holds the change**,
   even with a `yes`, until it is settled.
 - The same place may be a problem here and there, such as a comment that misleads. Each answer keeps its own effect, and the

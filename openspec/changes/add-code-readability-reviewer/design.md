@@ -1,13 +1,14 @@
 ## Context
 
 `code-quality-reviewer` recebe o pedido com a mudança e por isso é o leitor errado para esta pergunta. Um modelo entende código que uma pessoa
-não entende, então o texto do agente não basta: a medida é o mantenedor, em oito trechos (fontes na issue #479).
+não entende, então o texto do agente não basta: é preciso uma prova (fontes na issue #479). Pelo plano a medida seria o mantenedor. Ela passou a ser de
+modelos e de casos inventados (D21 a D24), e nenhuma pessoa mediu o agente.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Uma resposta, sim ou não, com o lugar exato de cada obstáculo e o que fazer.
-- Uma prova em que o gabarito é escrito pelo mantenedor e não pode influenciar o texto do agente.
+- Uma prova em que o gabarito é fixado antes e não pode influenciar o texto do agente.
 
 **Non-Goals:**
 - Ser portão do fluxo (#476), julgar a arquitetura do projeto, reescrever código.
@@ -19,9 +20,9 @@ não entende, então o texto do agente não basta: a medida é o mantenedor, em 
 - **D2. O que decide é a mudança que daria errado, não o obstáculo.** `no` exige ao menos um obstáculo impeditivo: uma mudança simples, com
   nome, que a pessoa faria no lugar errado, faria errado ou não acharia onde fazer. O resto só atrasa e não muda a resposta.
 - **D3. Previsão antes da leitura.** O agente lista pastas, arquivos e as linhas de definição por busca, escreve o que espera de cada nome e
-  onde faria uma ou duas mudanças simples, e só então abre o código. A surpresa é a prova.
+  onde faria uma ou duas mudanças simples, e só então abre o código. A surpresa é a prova. Como isso é garantido: D22.
 - **D4. Ele lê código, não documentos.** Pedido, histórico, especificações, registro de mudanças e os documentos da mudança ficam de fora. O
-  que o chamador mandar por engano não é usado e é dito. O comando `git show <base>:<arquivo>` é o único uso da versão antiga, depois da explicação escrita.
+  que o chamador mandar por engano não é usado e é dito. O comando `git show <base>:<arquivo>` é o único uso da versão antiga, por último.
 - **D5. Quem compara a explicação com o pedido não é ele:** é a pessoa, ou quem questiona o resultado no fluxo. Diferença entre as duas
   segura a mudança até ser resolvida.
 - **D6. `score.py` não muda.** "Aprovada" continua sendo o que a nota diz; a mudança passa com a nota aprovada **e** `READABLE: yes`. Sem a
@@ -52,6 +53,12 @@ não entende, então o texto do agente não basta: a medida é o mantenedor, em 
 - **D20. Depois que a pessoa recebe o pacote, a lista, o agente e a chave não mudam.** Se mudarem, as respostas dela não servem, e são outros trechos.
 - **D21. As respostas vieram de três modelos, a pedido do mantenedor,** e por isso a prova não mede acordo com uma pessoa. Entraram pares inventados, com a
   resposta fixada antes. A prova reprovou, e o agente não é publicado sem outra, com outros trechos.
+- **D22. A leitura são duas mensagens para o mesmo agente.** Na primeira prova, com tudo numa mensagem só, as três leituras abriram o código antes de escrever as previsões. Agora ele
+  prevê e para, e o código só é liberado na mensagem seguinte. Quem chama continua o mesmo agente, por `SendMessage` ou por `claude -p --resume`; os dois caminhos foram
+  exercitados sem custo. Nada impede as ferramentas de abrir um arquivo antes: a prova da ordem é o registro dos comandos.
+- **D23. A segunda prova tem oito leituras inventadas e quatro trechos reais.** A resposta das inventadas não depende de leitor nenhum, e por isso elas pesam mais. A regra é a da emenda 2
+  do protocolo: pelo acaso, passa em cerca de 1 de 140 provas, contra 1 de 10 na primeira regra.
+- **D24. O teto da segunda prova é US$ 6,50,** aprovado pelo mantenedor, dentro dos US$ 8 da issue.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 
@@ -66,15 +73,13 @@ não entende, então o texto do agente não basta: a medida é o mantenedor, em 
 
 ## Risks / Trade-offs
 
-- Modelo entende o que a pessoa não entende → previsão antes da leitura, e prova contra a pessoa.
-- Oito trechos é pouco: quem respondesse ao acaso passaria nas duas primeiras condições em cerca de 1 em cada 10 provas → o registro
-  diz isso e não publica porcentagem.
+- Modelo entende o que a pessoa não entende → previsão antes da leitura. A prova contra uma pessoa não foi feita, e todo lugar que dá o resultado diz isso.
+- Doze leituras é pouco, e os casos inventados cobrem quatro dos sete obstáculos → o registro diz isso e não publica porcentagem.
 - O degrau 6 da escada, a regra do menor diff e a marca `shrink:` são cópia literal do texto de origem, que foi medido → a condição entra como frase à parte,
   registrada em `references/upstream.md`, e a skill diz que o número medido é de antes dela.
 - O pedido copiado pelo Claude Code pode influenciar sem que o agente perceba → uma sessão mostra um caso, não prova todos; o registro diz isso.
-- US$ 8 podem não pagar as 14 sessões → a ordem da issue decide o que é cortado, e as oito leituras nunca são.
+- O dinheiro pode não pagar todas as sessões → a ordem do protocolo decide o que é cortado, e as leituras dos casos nunca são.
 
 ## Open Questions
 
-- Quanto custa uma leitura deste agente: ninguém mediu. A primeira sessão responde.
-- Se o sorteio dá três "sim" e três "não" em oito: só a leitura do mantenedor responde. Há reservas.
+- Se uma pessoa concorda com o agente: ninguém mediu.
