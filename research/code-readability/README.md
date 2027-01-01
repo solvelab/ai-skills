@@ -14,4 +14,12 @@ The name of one function in `request-case/after/` hides a second job on purpose.
 
 ## Status
 
-**Written on 2027-01-01. The trial did not run yet**: no piece was drawn, nobody read one, and there is no result.
+**Waiting for the maintainer's reading.** The protocol was written and the pieces were drawn on 2027-01-01. No paid session ran, and there is no result.
+
+| | Python | TypeScript |
+|---|---|---|
+| changes that fit the rule | 34 | 72 |
+| in each group, deep and shallow | 11 | 24 |
+
+No piece was excluded by hand, and none of the eight shares a file with another. Five of the sixteen do when the reserve is counted. SHA-256 of the file of the draw, kept outside the
+repository: `7f196d55b8a56f04ad342799c49c8514580349ecb6b765ba91c0dc0c1ea74182`.

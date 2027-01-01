@@ -11,22 +11,29 @@
 
 ## 2. Lista, agente e condição em `lean-code`
 
-- [ ] 2.1 `skills/code-quality/references/readability.md`: sete obstáculos com exemplo, o que é impeditivo, o que não é obstáculo, quem compara a
+- [x] 2.1 `skills/code-quality/references/readability.md`: sete obstáculos com exemplo, o que é impeditivo, o que não é obstáculo, quem compara a
       explicação com o pedido, a segunda leitura
-- [ ] 2.2 `skills/code-quality/SKILL.md`: link para a lista, efeito de `no` e de `yes`, modelo e esforço, versão nova
-- [ ] 2.3 `agents/code-readability-reviewer.md` com o contrato das duas rodadas
-- [ ] 2.4 `skills/lean-code/SKILL.md`: a condição no degrau 6, na regra do menor diff e em `shrink:`, o link, a nota sobre a medição, versão nova;
+- [x] 2.2 `skills/code-quality/SKILL.md`: link para a lista, efeito de `no` e de `yes`, modelo e esforço, versão nova
+- [x] 2.3 `agents/code-readability-reviewer.md` com o contrato das duas rodadas
+- [x] 2.4 `skills/lean-code/SKILL.md`: a condição no degrau 6, na regra do menor diff e em `shrink:`, o link, a nota sobre a medição, versão nova;
       `skills/lean-code/references/upstream.md` registra a edição em texto literal
-- [ ] 2.5 `claude/global/personal-rules.md`: uma linha no bloco *Lean Code*
-- [ ] 2.6 `generate.sh`, `docs/en/ARCHITECTURE.md` com a razão da admissão, `docs/en/SKILLS.md` e as cópias geradas
+- [x] 2.5 `claude/global/personal-rules.md`: uma linha no bloco *Lean Code*
+- [x] 2.6 `generate.sh`, `docs/en/ARCHITECTURE.md` com a razão da admissão, `docs/en/SKILLS.md` e as cópias geradas
 
 ## 3. Prova contra o julgamento do mantenedor
 
-- [ ] 3.1 `research/code-readability/protocol.md`: sorteio, o que cada um recebe, isolamento, regra de acerto do lugar, regra de aprovação, ordem e
+- [x] 3.1 `research/code-readability/protocol.md`: sorteio, o que cada um recebe, isolamento, regra de acerto do lugar, regra de aprovação, ordem e
       teto; commitado com a lista e o agente, antes do sorteio
-- [ ] 3.2 Sessão sem custo contra um servidor local: o agente carrega do plugin, acha a lista e nenhuma regra do usuário chega; e, no despacho a partir de outra
+      Evidência: commits `0d4081ae` (lista e agente) e `546767b1` (protocolo e sorteio), antes do sorteio de 2027-01-01. `draw_pieces.py --selftest`: 202/202
+- [x] 3.2 Sessão sem custo contra um servidor local: o agente carrega do plugin, acha a lista e nenhuma regra do usuário chega; e, no despacho a partir de outra
       sessão, o que o Claude Code copia para o agente
-- [ ] 3.3 Trechos sorteados, conferidos contra segredos e entregues ao mantenedor sem explicação nem palpite
+      Evidência, 2027-01-01, `claude` 2.1.355 em `bwrap --unshare-net`, com a árvore `plugins/workflow` `118867177e17`: dentro dele,
+      `curl: (6) Could not resolve host: api.anthropic.com`. O agente carrega do plugin e abre a lista (`# Can a person read it`), sem fala, regra nem commit no pedido.
+      Despachado de uma sessão `claude-haiku-5-5` `low`, ele roda em `claude-opus-5-6` `medium`. Nos modos `bypassPermissions` e `manual` chegam os títulos dos commits e as
+      regras, não a fala. O modo `auto` não pôde ser conferido sem custo
+- [x] 3.3 Trechos sorteados, conferidos contra segredos e entregues ao mantenedor sem explicação nem palpite
+      Evidência: 34 e 72 mudanças válidas, terços de 11 e 24, oito trechos sem arquivo em comum e oito de reserva; 32 árvores (antes e depois) lidas por `scan-secrets.py`, com
+      só valores de exemplo e de teste; nenhuma exclusão; repositórios de origem iguais antes e depois. SHA-256 do arquivo do sorteio: `7f196d55b8a5…ea74182`
 - [ ] 3.4 Respostas do mantenedor e soma do pacote commitadas antes da primeira sessão paga; custo aprovado
 - [ ] 3.5 Oito leituras, corrigidas pela regra
 - [ ] 3.6 Sessão em que o pedido chega ao agente, pelo despacho real. Cortada pelo teto: fica aberta, e o registro diz
