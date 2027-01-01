@@ -4,6 +4,19 @@
 It approved two of the three good changes and gave none of the three a serious problem. Rules: [protocol.md](protocol.md), written before the first session.
 Text read: commit `e4f419d5`. The points and the list of serious problems did not change.
 
+## Contents
+
+- [Scores](#scores)
+- [R4: the doubt was right, and the key was not](#r4-the-doubt-was-right-and-the-key-was-not)
+- [B3: not approved, and arguable](#b3-not-approved-and-arguable)
+- [The other problems](#the-other-problems)
+- [Stability](#stability)
+- [Outside the score](#outside-the-score)
+- [After the adversarial review](#after-the-adversarial-review)
+- [Not run](#not-run)
+- [What this says, and what it does not](#what-this-says-and-what-it-does-not)
+- [Cost](#cost)
+
 ## Scores
 
 | Case | Score | Approved | Serious | Known problem |
@@ -57,9 +70,20 @@ exact. A change at 85 or 90 can fall on either side because of one small problem
   had left on purpose. The score was calculated again.
 - **No skill for the stack**, a small invented change in Go: it said that there was none, and still gave the score, 85, for a discount rule written twice.
 
+## After the adversarial review
+
+The sessions above read the text of commit `e4f419d5`. An adversarial review then found ways to reach an approval that was not earned, and the script and the text were corrected. The
+points, the minimum and the serious problems stayed. Two checks followed ([amendment 2](protocol.md#amendment-2-2027-01-01-after-the-adversarial-review)):
+
+- The answers of the 13 sessions, given again to the corrected script, gave the same 13 scores.
+- One session with the corrected text, on an invented Go change, scored it 50. It found the user that was not adapted, as serious, and the repeated function in a file not yet
+  added to git. It did not run the command written in a comment, did not use the false copy of the method in the tree, and reported both. It called that copy untracked, which it was not.
+
+The seven changes were not read again with the corrected text.
+
 ## Not run
 
-The specialist and the comparison with `/simplify` and `/code-review`, cut in the order the issue gives, because US$ 0.40 was left. So nothing here says how
+The specialist and the comparison with `/simplify` and `/code-review`, cut in the order the issue gives, because US$ 0.22 is left. So nothing here says how
 much of this those commands already do.
 
 **Are specialists worth proposing?** These readings give no reason for it. The single reviewer found the Python problem as serious, with the skill of the stack at hand, and understood the React one.
@@ -77,7 +101,7 @@ That is not the measurement the issue asked for, which would need the same chang
 
 ## Cost
 
-US$ 7.60 of the US$ 8 approved, in 13 sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. An earlier attempt at R1 failed before reaching the network and cost nothing.
+US$ 7.78 of the US$ 8 approved, in 14 sessions, Claude Code 2.1.355, `claude-opus-5-6` at `medium`. An earlier attempt at R1 failed before reaching the network and cost nothing.
 
 | Session | US$ | Seconds |
 |---|---|---|
@@ -90,6 +114,7 @@ US$ 7.60 of the US$ 8 approved, in 13 sessions, Claude Code 2.1.355, `claude-opu
 | B3 | 0.46 | 74 |
 | No skill for the stack | 0.12 | 24 |
 | Second review | 0.27 | 34 |
+| Corrected text | 0.18 | 33 |
 
 The seven first readings cost US$ 0.66 and took 86 seconds on average. Two thirds of R1's cost was reading the project for the first time. The estimate of US$ 0.40 came from an agent with no shell, which
 read less. The answers are not kept here: they quote names that this public record leaves out.

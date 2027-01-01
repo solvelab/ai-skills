@@ -71,5 +71,5 @@ checagens e um script faz a conta.
 
 ## Open Questions
 
-- Se `${CLAUDE_PLUGIN_ROOT}` é trocado também quando o agente roda por `--agent`. Conferir antes da primeira sessão da prova.
-- Quanto custam `/simplify` e `/code-review` em sessão isolada: nunca medido.
+- Respondida em 2027-01-01: `${CLAUDE_PLUGIN_ROOT}` é trocado também quando o agente roda por `--agent` (sessão contra um servidor local, sem custo).
+- Quanto custam `/simplify` e `/code-review` em sessão isolada: nunca medido, porque a comparação foi cortada pelo teto.
