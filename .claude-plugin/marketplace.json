@@ -12,13 +12,13 @@
     {
       "name": "ai-skills",
       "source": "./",
-      "description": "FULL bundle (all 41 skills). Prefer the per-domain plugins — enable only what fits the project.",
+      "description": "FULL bundle (all 42 skills). Prefer the per-domain plugins — enable only what fits the project.",
       "category": "productivity"
     },
     {
       "name": "ai-skills-workflow",
       "source": "./plugins/workflow",
-      "description": "Commit format, OpenSpec spec-driven workflow, the backlog rite, the anti-guessing rite, the code-locale rule, the lean-code doctrine and the artifact-boundary rule for delegation (10 skills: agent-delegation, backlog, code-locale, conventional-commit, execute-backlog, lean-code, openspec, openspec-drivezone, terse-response, verify-before-claiming) (2 agents: devils-advocate, grounding-researcher)",
+      "description": "Commit format, OpenSpec spec-driven workflow, the backlog rite, the anti-guessing rite, the code-locale rule, the lean-code doctrine and the artifact-boundary rule for delegation (11 skills: agent-delegation, backlog, code-locale, code-quality, conventional-commit, execute-backlog, lean-code, openspec, openspec-drivezone, terse-response, verify-before-claiming) (3 agents: code-quality-reviewer, devils-advocate, grounding-researcher)",
       "category": "productivity"
     },
     {

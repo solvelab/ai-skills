@@ -70,6 +70,7 @@ declare -A AGENT_GROUP=(
   [bug-hunter-analyst]="testing"
   [skill-auditor]="tooling"
   [devils-advocate]="workflow"
+  [code-quality-reviewer]="workflow"
 )
 
 group_of() {

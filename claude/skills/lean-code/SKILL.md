@@ -14,7 +14,7 @@ description: >-
   which cleans a finished diff — this lens runs before it.
 metadata:
   author: solvelab
-  version: 1.2.0
+  version: 1.2.1
   category: process
 license: MIT
 compatibility: >-

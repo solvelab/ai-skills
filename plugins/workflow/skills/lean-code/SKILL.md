@@ -14,7 +14,7 @@ description: >-
   which cleans a finished diff — this lens runs before it.
 metadata:
   author: solvelab
-  version: 1.2.0
+  version: 1.2.1
   category: process
 license: MIT
 compatibility: >-
@@ -225,6 +225,8 @@ id, one CLI version, one machine, two days, small counts with wide spreads) are 
 
 ## See also
 
+- `code-quality` — checks afterwards, on a finished change and with a score, whether the ladder was climbed; this skill guides
+  whoever writes.
 - `verify-before-claiming` — the "how much" counterpart of this skill's "what remains": it decides
   whether the work is the work that was asked for.
 - `bug-hunter` — the adversarial rite that starts where the one-check floor ends.
