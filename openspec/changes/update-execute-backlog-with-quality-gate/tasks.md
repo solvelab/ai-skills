@@ -24,8 +24,8 @@
 - [x] 3.1 `skills/execute-backlog/references/quality-gate.md` (D3 a D15, D18)
 - [x] 3.2 `skills/execute-backlog/SKILL.md`, passos 7, 11, 12, 13, 14 e 15; versão nova
 - [x] 3.3 `validation-matrix.md`, `execution-flow.md` e `spec-rite.md` do `execute-backlog`
-- [ ] 3.4 `skills/backlog/references/backlog-config.md`: a chave; versão nova de `backlog`
-- [ ] 3.5 `docs/en/SETUP.md`, `docs/en/OPERATIONS.md` e `docs/en/SKILLS.md`; cópias geradas por `generate.sh`
+- [x] 3.4 `skills/backlog/references/backlog-config.md`: a chave; versão nova de `backlog`
+- [x] 3.5 `docs/en/SETUP.md`, `docs/en/OPERATIONS.md` e `docs/en/SKILLS.md`; cópias geradas por `generate.sh`
 
 ## 4. Simulation & Field Proof (MANDATORY)
 
