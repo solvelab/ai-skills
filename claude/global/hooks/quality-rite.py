@@ -23,7 +23,7 @@ NOT READ WHOLE: `>>`, a pipe, a file that cannot be opened, an unresolved variab
 a file named by a program earlier in the command (readers such as `cat`, `grep`, `git` and `gh` apart).
 
 WAIVER: `QUALITY_RITE_MODE=inform`, exported or prefixed to the command, for a mistake of this hook and only after the
-person's yes. The hook then informs instead of denying. Any other value is the default mode, so a typo opens nothing.
+person's yes. The hook then informs instead of denying, in the whole command. Any other value is the default mode, so a typo opens nothing.
 
 WHAT THIS HOOK DOES NOT COVER
     - Whether the line is true, or is of the final version of the change. An example line quoted in the text counts.
@@ -31,10 +31,11 @@ WHAT THIS HOOK DOES NOT COVER
       did not wire it.
     - The shell is read only in part. No pull request is seen behind `eval`, an alias, a function, `xargs`, backticks
       or a program that calls `gh`. A branch made by `git worktree add` is not seen. `$(...)` without quotes, `$'...'`,
-      `${X:-...}` and process substitution end as "not checked" or silent. A script gets no arguments.
+      `${X:-...}` and process substitution end as "not checked" or silent. So does a script that uses its arguments.
     - A program that writes the file of the text without naming it (`make`, a compiled tool) is not noticed, and the
       older file on disk is judged.
-    - `cd` or `git switch` that fails while the command runs is taken as done.
+    - `cd` or `git switch` that fails while the command runs is taken as done. `pushd` and `git switch -` are not followed.
+    - Denied by mistake: `$(gh pr create ...)` quoted as an example in single quotes, and two heredocs opened on one line.
 
 It reads local files, calls no network and persists nothing.
 
@@ -63,16 +64,19 @@ GATE_PATH = HERE.parents[3] / "skills/execute-backlog/references/quality-gate.py
 PREFIX = "backlog/"
 
 MAY_OPEN = re.compile(r"\bgh\b[\s\S]*\bpr\b")
+HEAD_FLAG = re.compile(r"(?:--head|-H)[ =]\S*backlog/")
 OPENS = re.compile(r"\bgh\s[^\n;&|]*\bpr\s+(?:create|new)\b")
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(['\"\\]?)(\w+)['\"]?(.*)\n([\s\S]*?)^[ \t]*\2[ \t]*$", re.MULTILINE)
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-)?[ \t]*(['\"\\]?)([\w.-]+)['\"]?(.*)\n([\s\S]*?)^(?(1)\t*)\3$", re.MULTILINE)
 # a comment, found outside quotes: what group 1 matches is kept
 COMMENT = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.|\$#)|(?<![^\s;&|()])#[^\n]*""")
 OPERATORS = ";&|()<>\n"
 REDIRECTS = {">", ">>", ">|", "&>", "<", "<<<", ">&", "<&"}
-ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=([\s\S]*)")
-WRAPPERS = {"rtk", "proxy", "env", "command", "time", "timeout", "nohup", "exec", "export", "local",
+ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)(\+?)=([\s\S]*)")
+WRAPPERS = {"rtk", "proxy", "env", "command", "time", "timeout", "sudo", "nice", "nohup", "exec", "export", "local",
             "!", "{", "if", "then", "do", "else", "elif", "while", "until"}
+WITH_OPTIONS = {"env", "time", "timeout", "command", "sudo", "nice"}     # wrappers that take options of their own
 READERS = {"cat", "wc", "head", "tail", "grep", "ls", "test", "[", "diff", "git", "gh", "echo", "printf"}
+ARGUMENT = re.compile(r"\$\{?[1-9@*]|\bcase\b")                     # a script that depends on its arguments
 SHELLS = {"bash", "sh", "zsh", "dash"}
 CAT = re.compile(r"\$\(\s*(?:cat\s+|<\s*)([^\s()]+)\s*\)")          # `$(cat file)`, `$(<file)`, `$(cat <<EOF)`
 UNKNOWN = re.compile(r"\$(?:[\w({]|$)")
@@ -139,15 +143,15 @@ class Walk:
 
     def __init__(self, rite, cwd):
         self.reader, self.max_depth = rite.Reader(cwd), rite.MAX_DEPTH
-        self.folder, self.names, self.switched = cwd, {}, {}
+        self.start, self.folder, self.names, self.switched = cwd, cwd, {}, {}
         self.files, self.named, self.docs, self.pulls = {}, [], {}, []
         self.waived = False
 
     def run(self, command, depth=0):
         def keep(found):
             mark = f"__doc{len(self.docs)}__"
-            self.docs[mark] = (found[4], bool(found[1]))
-            return f" {mark} {found[3]}\n"
+            self.docs[mark] = (found[5], bool(found[2]))
+            return f" {mark} {found[4]}\n"
 
         text = HEREDOC.sub(keep, command).replace("\\\n", " ")
         text = COMMENT.sub(lambda found: found[1] or "", text)
@@ -201,26 +205,31 @@ class Walk:
 
     def command(self, words, redirects, piped, depth):
         """One simple command; returns what it prints, as far as that is literal text."""
+        for word in words:                                            # "$(gh pr create ...)"
+            inner = word.partition("$(")[2]
+            if MAY_OPEN.search(inner) and depth < self.max_depth:
+                if OPENS.match(inner.lstrip()) and word.count("(") > word.count(")"):
+                    raise ValueError("quotes inside a quoted $(...)")
+                self.run(inner.rpartition(")")[0], depth + 1)
         wrapper = False
         while words:
             found = ASSIGNMENT.fullmatch(words[0])
             if found:
                 self.waived = self.waived or words[0] == f"{MODE_ENV}={MODE_INFORM}"
-                text, missing = self.value(found[2])
-                self.names.pop(found[1], None)
-                if not missing:
-                    self.names[found[1]] = text
+                text, missing = self.value(found[3])
+                before = self.names.pop(found[1], None)
+                if not missing and (before is not None or not found[2]):     # `X+=` adds to what X had
+                    self.names[found[1]] = before + text if found[2] else text
+            elif wrapper and words[0] in ("-u", "-s", "-C") and len(words) > 1:     # an option with its value
+                words = words[1:]
             elif words[0] not in WRAPPERS and not (wrapper and re.match(r"-|\d", words[0])):
                 break
-            wrapper = wrapper or words[0] in ("env", "time", "timeout", "command")
+            wrapper = wrapper or words[0] in WITH_OPTIONS
             words = words[1:]
         name = os.path.basename(self.expand(words[0])) if words else ""
         args = words[1:]
         docs = [word for word in args if word in self.docs]
         plain = [word for word in args if not word.startswith("-") and word not in self.docs]
-        for word in words:                                            # "$(gh pr create ...)"
-            if "$(" in word and MAY_OPEN.search(word) and depth < self.max_depth:
-                self.run(word.partition("$(")[2].rpartition(")")[0], depth + 1)
 
         printed, missing = "", []
         if name == "cat":
@@ -236,6 +245,11 @@ class Walk:
             for text in texts[1:]:
                 fills = name == "printf" and "%s" in printed
                 printed = printed.replace("%s", text, 1) if fills else printed + ("\n" if name == "printf" else " ") + text
+            if args[0] == "-v" and args[1:]:
+                self.names.pop(args[1], None)
+        elif name == "read":
+            for word in plain:
+                self.names.pop(word, None)
         elif name == "cd":
             self.folder = self.path(self.expand(plain[0] if plain else "~"))
         elif name == "git":
@@ -261,8 +275,8 @@ class Walk:
 
     def script(self, words, docs, depth):
         name, args = os.path.basename(words[0]), words[1:]
-        if depth >= self.max_depth:
-            return
+        if depth >= self.max_depth or name in SHELLS and args and re.fullmatch(r"-[a-z]*n[a-z]*", args[0]):
+            return                                                    # `bash -n` only reads the script
         kept = (self.folder, dict(self.names), dict(self.switched))
         plain = [word for word in args if not word.startswith("-") and word not in self.docs]
         text, missing = "", []
@@ -274,6 +288,8 @@ class Walk:
             text, missing = self.content(self.expand(plain[0])) if plain else ("", [])
         else:
             text, missing = self.content(self.expand(words[0]))
+        if ARGUMENT.search(text):
+            missing = missing or ["what the script does with its arguments"]
         before = len(self.pulls)
         try:
             self.run(text, depth + 1)
@@ -303,6 +319,9 @@ class Walk:
             new = self.expand(new)
             self.switched[tree_of(folder)] = "" if new.startswith("$") else new
 
+    def branch(self, folder):
+        return self.switched.get(tree_of(folder)) or head_of(folder)
+
     def gh(self, args, redirects, piped):
         flags, plain, words = {}, [], iter(args)
         for word in words:
@@ -322,7 +341,7 @@ class Walk:
                         flags["text"] = key
                 else:
                     flags[flag] = True
-        if plain[:2] not in (["pr", "create"], ["pr", "new"]) or "--help" in flags:
+        if plain[:2] not in (["pr", "create"], ["pr", "new"]) or "--help" in flags or "-h" in flags:
             return
         body, missing = "", []
         if flags.get("text") == "body":
@@ -341,7 +360,9 @@ class Walk:
             body, missing = self.content(self.expand(flags["file"]))
         head = self.expand(flags.get("head", "")).rpartition(":")[2]
         if not head or head.startswith("$"):
-            head = self.switched.get(tree_of(self.folder)) or head_of(self.folder)
+            head = self.branch(self.folder)
+            if not os.path.isdir(self.folder):                        # the branch of the session is the best guess
+                head, missing = head or self.branch(self.start), missing + ["the folder of the command"]
         if head.startswith(PREFIX):
             self.pulls.append((body, missing))
 
@@ -384,7 +405,7 @@ def evaluate(payload: dict, mode: "str | None" = None, gate_path: Path = GATE_PA
         walk = Walk(rite, cwd)
         walk.run(command)
     except Exception as error:         # a command this hook cannot follow is never lost to it
-        if OPENS.search(command) and head_of(cwd).startswith(PREFIX):
+        if OPENS.search(command) and (head_of(cwd).startswith(PREFIX) or HEAD_FLAG.search(command)):
             return note([unchecked(f"could not read whole: the command ({type(error).__name__})")])
         return None
     if not walk.pulls:
@@ -444,6 +465,8 @@ DENIED = [
     f"git fetch  # it's the base\n{PR} -b Fix # don't", "bash noted.sh",
     "bash open.sh", "./open.sh", "source open.sh", f"bash -c '{PR} -b Fix'", f"bash <<'EOF'\n{PR} -b Fix\nEOF",
     "git fetch && bash open.sh",
+    f'URL="$({PR} --fill)"', f'export URL="$({PR} -b Fix)"', f"env -u X {PR} --fill", f"timeout -s KILL 60 {PR} --fill",
+    f"sudo -u me {PR} --fill", f"cat > n.md <<'PR-BODY'\nFix\nPR-BODY\n{PR} -F n.md",
 ]
 SILENT = [
     # a valid line
@@ -456,12 +479,14 @@ SILENT = [
     f"L='{GOOD}'; {PR} --body \"Fix\n\n$L\"", f"bash write.sh && {PR} -F bare.md", f"{PR} -b '{GOOD}' && {PR} -b '{FREE}'",
     # another branch
     f"{PR} --head master -b Fix", f"{PR} -H feature/x -b Fix", f"{PR} --head=a:main -b Fix",
-    f"git switch -c feature/x && {PR} -b Fix", f"git checkout master && {PR} -b Fix", 'cd "$UNSET_Q" && gh pr create -b Fix',
+    f"git switch -c feature/x && {PR} -b Fix", f"git checkout master && {PR} -b Fix",
     # no pull request is opened
     "gh pr edit 3 --body Fix", "gh pr view 3", "git push -u origin backlog/7-fix", "gh issue create -b Fix", f"{PR} --help",
     f"echo '{PR} -b Fix'", f"echo {PR}", "grep -rn 'gh pr create' .", f"# {PR} -b Fix",
     f"cat > doc.md <<'EOF'\n{PR} --body Fix\nEOF",
     f"git commit -m 'docs: {PR}'", "bash loop.sh", "ls",
+    "bash -n open.sh", f"{PR} -h", f"BODY=Fix; BODY+='\n\n{GOOD}'; {PR} --body \"$BODY\"",
+    f"cat > n.md <<'PR-BODY'\n{GOOD}\nPR-BODY\n{PR} -F n.md", f"cat > n.md <<'EOF'\nx\n  EOF\n{GOOD}\nEOF\n{PR} -F n.md",
 ]
 NOT_CHECKED = [
     # a program writes or completes the file
@@ -478,6 +503,9 @@ NOT_CHECKED = [
     # shell this hook does not read
     f"{PR} --body $(cat good.md)", f"{PR} --title $(git log -1) --body '{GOOD}'", f"B=$(make body); {PR} --body \"$B\"",
     f"{PR} --body $'Fix\\n\\nMore'", f"{PR} --body $'it\\'s\\n\\n{GOOD}'", f"{PR} -b 'unbalanced",
+    f'echo "$({PR} --body "$(cat bare.md)")"', f"BODY=''\nread -r -d '' BODY <<'EOF'\n{GOOD}\nEOF\n{PR} --body \"$BODY\"",
+    f'printf -v BODY %s Fix; {PR} --body "$BODY"', f'BODY+=Fix; {PR} --body "$BODY"', "bash release.sh --build",
+    f'cd "$(git rev-parse --show-toplevel)" && {PR} --fill', f'cd "$UNSET_Q" && {PR} -b Fix',
 ]
 
 
@@ -502,7 +530,7 @@ def selftest() -> int:
         files = {".git/HEAD": "ref: refs/heads/backlog/7-fix\n", ".git/worktrees/linked/HEAD": "ref: refs/heads/backlog/8-x\n",
                  "good.md": f"Fix.\n\n{GOOD}\n", "bare.md": "Fix.\n", "head.md": "Fix.\n", "open.sh": f"{PR} --body Fix\n",
                  "write.sh": f"printf '%s\\n' '{GOOD}' > bare.md\n", "gen.py": "open('bare.md', 'w').write(make())\n",
-                 "loop.sh": "bash loop.sh\n",
+                 "loop.sh": "bash loop.sh\n", "release.sh": f'if [ "$1" = "--pr" ]; then {PR} --fill; fi\n',
                  "noted.sh": f"true  # it's fine\n{PR} -b Fix\n"}
         for name, content in files.items():
             (repo / name).write_text(content, encoding="utf-8")
@@ -531,6 +559,8 @@ def selftest() -> int:
                 ("deny", f"git switch -c backlog/9-y && {pr}", other), ("deny", f"git switch backlog/9-y; {pr}", other),
                 ("deny", f"git checkout -q -b backlog/9-y origin/master && {pr}", other),
                 ("deny", f'git switch -c "backlog/$n" && {pr}', other), ("deny", f"{PR} --head backlog/9-y -b Fix", plain),
+                ("note", f"{PR} --head backlog/9-y --body $'it\\'s'", other),
+                (None, f"git switch -c feature/x && cd \"$UNSET_Q\" && {pr}", repo),
                 (None, f"git worktree add -b backlog/9-y ../wt && cd ../wt && {pr}", other),
         ]:
             expect(kind, command, cwd)

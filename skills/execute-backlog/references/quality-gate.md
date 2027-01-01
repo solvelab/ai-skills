@@ -7,7 +7,7 @@ A new agent reads the code of the change and gives it a score, and a script deci
 
 1. **Is there code in the change?** No → no review. The line is `Quality: none, no code in the change`. Go on with the run.
 2. **Call** `code-quality-reviewer` with the message under [What to send](#what-to-send), on the `strong` model, with effort `medium`.
-3. **Read the whole answer.** Check each doubt that names a serious problem. Confirmed, it counts as serious.
+3. **Read the whole answer.** Check each doubt that names a serious problem. Confirmed, it counts as serious, in `--attacks`.
 4. **Run `quality-gate.py`** ([The script](#the-script)). It decides and writes the line. You never do either.
 5. **Exit 0** → the change passed. Correct nothing more, keep the line and what is left, and go on.
 6. **Exit 1** → correct each problem, or answer it with proof, and check what you touched. A **new** agent reviews it again. Run the script again.
@@ -54,6 +54,9 @@ THIS IS A LATER REVIEW. Answer with the contract of your second review, for the 
 EARLIER ANSWERS: <every answer of the reviewer, in order, each one copied whole>
 ANSWERS OF THE AUTHOR: <n. corrected - path:line | n. disputed - the proof | n. not touched, one per line>
 CHANGED SINCE THE LAST ANSWER: <path - what changed, one per line | nothing>
+
+Besides the numbers above, answer the checks for everything under CHANGED SINCE THE LAST ANSWER, and every check
+that an earlier answer left not examined. A problem found there is new.
 ```
 
 - **No defence**: not why you wrote it so, nor what you think of the code. In a later review, a proof is something the reviewer can
@@ -138,8 +141,9 @@ c. Stop: nothing is sent, and the branch stays here.
 
 ## The final version
 
-The score is of the code that is sent. Code changed after it, by the questioning of step 12, by the sweep or by a review of the open pull request,
-goes to a new agent with the message of a later review, before the push. The score it gives is of the **whole** change, with the earlier problems
+The score is of the code that is sent. Code changed after it, for any reason (the questioning of step 12, the sweep, a review of the open pull
+request, a red pipeline, a conflict with the base), goes to a new agent with the message of a later review, before the push. With no earlier
+answer, because there was no code or no score, it is the message of the first review. The score it gives is of the **whole** change, with the earlier problems
 still counted. This review does not use the limit of two, and `--reviews` counts it. It does not pass → correct it with what is left of the limit;
 nothing left → ask. Then correct the line in every place it was written.
 

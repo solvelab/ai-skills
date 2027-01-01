@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Decide whether a change may be sent with its quality score, and write the line that says so (#476).
 
-    python3 quality-gate.py --score "<first line of the reviewer>" --serious N [--attacks N]
+    python3 quality-gate.py --score "<first line of the reviewer>" --serious N --attacks N
                             --reviews N --corrected N --left N [--seconds N] [--accepted]
     python3 quality-gate.py --none "<reason>" [--accepted]
     python3 quality-gate.py --selftest
@@ -91,6 +91,15 @@ def line_problem(text: str) -> "str | None":
     return first or 'there is no "Quality:" line'
 
 
+def clone_of(root):
+    """The clone of a linked work tree, beside which the workspace config is; any other repository gives itself."""
+    if (root / ".git").is_file() and not (root / ".github/backlog.yml").is_file():
+        git = root / (root / ".git").read_text(encoding="utf-8").partition("gitdir:")[2].strip()
+        if git.parent.name == "worktrees":
+            return git.parents[2]
+    return root
+
+
 def minimum_of(start):
     """(minimum, note or None) from the backlog config that applies to `start`."""
     try:
@@ -101,7 +110,8 @@ def minimum_of(start):
     except Exception as error:
         return MINIMUM, f"move-card.py could not be loaded ({type(error).__name__}), so {MINIMUM} is used"
     try:
-        config = mover.load_config(start)
+        root = mover.repo_root(start)
+        config = mover.load_config(clone_of(root) if root else start)
     except (mover.BoardError, OSError, ValueError, RuntimeError) as error:
         return MINIMUM, f"{flat(str(error))}, so {MINIMUM} is used"
     if "quality" not in config:
@@ -155,7 +165,7 @@ def without_score(args):
 
 def with_score(args, start):
     """(line, note or None)."""
-    missing = [name for name in ("score", "serious", "reviews", "corrected", "left") if getattr(args, name) is None]
+    missing = [name for name in ("score", "serious", "attacks", "reviews", "corrected", "left") if getattr(args, name) is None]
     if missing:
         raise ValueError(f"missing --{', --'.join(missing)} (or use --none)")
     first = args.score.strip()
@@ -166,13 +176,14 @@ def with_score(args, start):
         raise ValueError("--score is not the first line of the reviewer, as score.py prints it")
     score = None if found["score"] is None else int(found["score"])
     if found["word"] == "approved" and args.serious:
-        raise ValueError("the reviewer says approved, which does not agree with --serious above 0")
+        raise ValueError("the reviewer says approved, which does not agree with --serious above 0: "
+                         "a confirmed doubt or an open attack goes in --attacks")
     if found["word"] == "not-approved" and score >= MINIMUM and not args.serious:
         raise ValueError(f"not-approved with {MINIMUM} or more means a serious problem, and --serious is 0")
     if found["proven"] and not args.serious:
         raise ValueError("the reviewer says a serious problem is proven, and --serious is 0")
     minimum, note = minimum_of(start)
-    serious = args.serious + (args.attacks or 0)
+    serious = args.serious + args.attacks
     passed = score is not None and score >= minimum and not serious
     state = "passed" if passed else ACCEPTED if args.accepted else NOT_PASSED
     head = f"none, group {found['groups']} not examined" if score is None else f"{score} of 100"
@@ -217,9 +228,9 @@ def selftest():
         def configure(extra):
             config.write_text(base + extra, encoding="utf-8")
 
-        def ask(score, *more, serious=0, left=1, reviews=1, corrected=0):
-            return run(["--score", score, "--serious", str(serious), "--reviews", str(reviews), "--corrected", str(corrected),
-                        "--left", str(left), *more], repo)
+        def ask(score, *more, serious=0, attacks=0, left=1, reviews=1, corrected=0):
+            return run(["--score", score, "--serious", str(serious), "--attacks", str(attacks), "--reviews", str(reviews),
+                        "--corrected", str(corrected), "--left", str(left), *more], repo)
 
         def gives(name, got, code, line, note=None):
             status, out, err = got
@@ -242,7 +253,7 @@ def selftest():
         gives("91", ask("SCORE: 91 of 100 - approved"), 0, scored(91))
         gives("serious with a high score", ask("SCORE: 95 of 100 - not-approved", serious=1), 1,
               scored(95, serious=1, state="not passed"))
-        gives("open attack with a high score", ask(ok95, "--attacks", "1"), 1, scored(95, serious=1, state="not passed"))
+        gives("open attack with a high score", ask(ok95, attacks=1), 1, scored(95, serious=1, state="not passed"))
         gives("accepted", ask("SCORE: 80 of 100 - not-approved", "--accepted"), 0, scored(80, state="accepted by the person"))
         gives("accepted on a change that passes", ask(ok95, "--accepted"), 0, scored(95))
         gives("time and parenthesis",
@@ -274,6 +285,13 @@ def selftest():
             gives(f"minimum {name}", ask(ok95), 0, scored(95), note=says)
         config.unlink()
         gives("no config", ask(ok95), 0, scored(95), note="no backlog config")
+        linked = Path(tmp).resolve() / "elsewhere/linked"
+        linked.mkdir(parents=True)
+        (linked / ".git").write_text(f"gitdir: {repo}/.git/worktrees/linked\n", encoding="utf-8")
+        workspace = repo.parent / "backlog.yml"
+        workspace.write_text(base + "quality:\n  minimum_score: 97\n", encoding="utf-8")
+        check("the workspace minimum from a linked work tree", minimum_of(linked) == (97, None) == minimum_of(repo))
+        workspace.unlink()
         mover, MOVER_PATH = MOVER_PATH, repo / "no-such.py"
         gives("no move-card.py", ask(ok95), 0, scored(95), note="move-card.py")
         MOVER_PATH = mover
@@ -294,10 +312,12 @@ def selftest():
         refuses("none with a count", run(["--none", "reviewer failed", "--left", "1"], repo), "--left")
         refuses("score without counts", run(["--score", ok95], repo), "--serious")
         refuses("nothing", run([], repo))
-        refuses("approved and serious", ask(ok95, serious=1))
+        refuses("approved and serious", ask(ok95, serious=1), "goes in --attacks")
+        refuses("no count of attacks", run(["--score", ok95, "--serious", "0", "--reviews", "1", "--corrected", "0", "--left", "1"],
+                                           repo), "missing --attacks")
         refuses("not-approved at 90 with no serious", ask("SCORE: 90 of 100 - not-approved"))
         refuses("proven with no serious", ask("SCORE: none - not-approved, serious problem proven; group size not examined"))
-        refuses("left below serious", ask("SCORE: 95 of 100 - not-approved", "--attacks", "1", serious=1, left=1))
+        refuses("left below serious", ask("SCORE: 95 of 100 - not-approved", attacks=1, serious=1, left=1))
         refuses("no problem left below 100", ask(ok95, left=0))
         refuses("no review", ask(ok95, reviews=0))
         refuses("score above 100", ask("SCORE: 101 of 100 - approved"))
@@ -336,8 +356,8 @@ def selftest():
             return done.returncode, done.stdout, done.stderr
 
         configure("")
-        gives("command with a score", command("--score", ok95, "--serious", "0", "--reviews", "1", "--corrected", "0",
-                                              "--left", "1"), 0, scored(95))
+        gives("command with a score", command("--score", ok95, "--serious", "0", "--attacks", "0", "--reviews", "1",
+                                              "--corrected", "0", "--left", "1"), 0, scored(95))
         refuses("command with wrong input", command("--none", "no time"), "unknown reason")
 
     print(f"{sum(results)}/{len(results)} cases passed")
