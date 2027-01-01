@@ -27,7 +27,7 @@ A problem outside the scope of the item SHALL go to the unrelated findings. A do
 calling loop, and counts as serious when confirmed.
 
 The score SHALL be of the final version: code changed after it SHALL have what changed reviewed once more before it is sent, and the line
-corrected. That reviewer SHALL receive the last answer whole and what changed since, and the score SHALL be of the whole change, with the earlier
+corrected. That reviewer SHALL receive the earlier answers whole and what changed since, and the score SHALL be of the whole change, with the earlier
 problems still counted. That review SHALL NOT count in the limit of two, and SHALL count among the reviews made. With several repositories there SHALL be one review and one line for each, and nothing SHALL be sent from any before all
 of them pass or are accepted.
 

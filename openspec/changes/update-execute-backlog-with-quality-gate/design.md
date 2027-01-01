@@ -33,7 +33,8 @@ o `git push` no mesmo comando e 1441 dão o caminho do corpo numa variável (con
   O estado é `passed`, `accepted by the person` ou `not passed`. Os parênteses repetem o que a primeira linha do revisor diz que não foi
   visto. Sem tempo informado pelo harness em alguma rodada, o campo do tempo sai.
   Sem nota: `Quality: none, <razão>`, e a razão vem de uma lista fechada: `no code in the change`, `turned off by the person`, ou uma destas
-  seguida de `, accepted by the person`: `reviewer not available`, `reviewer failed`, `above the ceiling`, `group <nome> not examined`.
+  seguida de `, accepted by the person`: `reviewer not available`, `reviewer failed`, `above the ceiling`. Um grupo que ninguém olhou troca só o começo:
+  `Quality: none, group safety not examined, minimum 90, 1 serious, accepted by the person, 2 reviews, 1 corrected, 2 left`.
 - **D6. Passar.** Nota igual ou maior que o mínimo do projeto e zero graves. Um ataque confirmado que ficou aberto conta como grave. A
   palavra `approved` do revisor não decide, porque ela vale para 90: decide o número. Uma nota de 90 ou mais com `not-approved` e zero graves
   informados é entrada errada, e o script recusa.
@@ -43,12 +44,12 @@ o `git push` no mesmo comando e 1441 dão o caminho do corpo numa variável (con
 - **D8. Aceitar é só da pessoa.** Vale a resposta que escolhe aceitar, dada com a nota, o que falta e o custo à vista. Um "ok" a outra
   pergunta, ou a aprovação do plano, não vale.
 - **D9. Dúvida que nomeia um problema grave.** O script do revisor rebaixa a dúvida um grave com a linha errada. Quem chama confere essas,
-  e só essas: confirmada, conta como grave.
+  e só essas: confirmada, conta como grave, e entra na conta do script como um ataque aberto, porque a linha do revisor não a traz.
 - **D10. O que uma revisão aprovada deixou** é contado na linha e listado abaixo dela, sem correção: corrigir muda o código e pede outra
   revisão. É uma exceção à regra de hoje, pela qual o que pertence à issue é resolvido na hora: a especificação dela e a regra 4 do `SKILL.md`
   ganham a exceção. Um critério de aceite não provado continua parando.
 - **D11. A nota é da versão final.** Código mudado depois dela, pelo questionamento do resultado ou por uma revisão do pull request, volta a
-  um agente novo. Ele recebe a última resposta inteira, a árvore de agora e o que mudou desde então, e responde pelo contrato da segunda revisão do
+  um agente novo. Ele recebe as respostas anteriores inteiras, a árvore de agora e o que mudou desde então, e responde pelo contrato da segunda revisão do
   agente: mantém as outras respostas, julga só o que mudou e calcula a nota da mudança toda. Assim um 90 com problemas não vira 100 por uma correção
   pequena. A linha leva essa nota e conta essa volta entre as revisões feitas, mas ela não gasta o limite de duas. Se não passar, a correção usa o
   que sobrou do limite; sem sobra, pergunta.

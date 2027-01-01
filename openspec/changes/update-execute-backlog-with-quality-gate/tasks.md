@@ -11,17 +11,19 @@
 
 ## 2. Script e hook
 
-- [ ] 2.1 `skills/execute-backlog/references/quality-gate.py`: mínimo, decisão e linha (D2, D5, D6), com `--selftest`
-- [ ] 2.2 `claude/global/hooks/quality-rite.py` (D16, D17), com `--selftest`
-- [ ] 2.3 `.github/workflows/ci.yml`: os dois selftests como passos bloqueantes
-- [ ] 2.4 Replay, sem custo, dos `gh pr create` dos transcripts locais, só com contagens no registro: silêncio fora de um branch `backlog/`; dentro dele,
+- [x] 2.1 `skills/execute-backlog/references/quality-gate.py`: mínimo, decisão e linha (D2, D5, D6), com `--selftest`
+- [x] 2.2 `claude/global/hooks/quality-rite.py` (D16, D17), com `--selftest`
+- [x] 2.3 `.github/workflows/ci.yml`: os dois selftests como passos bloqueantes
+- [x] 2.4 Replay, sem custo, dos `gh pr create` dos transcripts locais, só com contagens no registro: silêncio fora de um branch `backlog/`; dentro dele,
       quantos foram negados e quantos passaram com mensagem; e, pondo a linha no corpo dos negados, todos passam
+      Evidência: 2332 comandos com pull request, 1464 de um branch `backlog/` pelo próprio comando: 1221 negados, 243 com mensagem. Com a linha no corpo:
+      1197 tentados, 1194 em silêncio, 3 com mensagem, 0 negados. Outros 20000 comandos: 2 não silenciosos, os dois abrem pull request por outro caminho.
 
 ## 3. Protocolo, passos e configuração
 
-- [ ] 3.1 `skills/execute-backlog/references/quality-gate.md` (D3 a D15, D18)
-- [ ] 3.2 `skills/execute-backlog/SKILL.md`, passos 7, 11, 12, 13, 14 e 15; versão nova
-- [ ] 3.3 `validation-matrix.md`, `execution-flow.md` e `spec-rite.md` do `execute-backlog`
+- [x] 3.1 `skills/execute-backlog/references/quality-gate.md` (D3 a D15, D18)
+- [x] 3.2 `skills/execute-backlog/SKILL.md`, passos 7, 11, 12, 13, 14 e 15; versão nova
+- [x] 3.3 `validation-matrix.md`, `execution-flow.md` e `spec-rite.md` do `execute-backlog`
 - [ ] 3.4 `skills/backlog/references/backlog-config.md`: a chave; versão nova de `backlog`
 - [ ] 3.5 `docs/en/SETUP.md`, `docs/en/OPERATIONS.md` e `docs/en/SKILLS.md`; cópias geradas por `generate.sh`
 
