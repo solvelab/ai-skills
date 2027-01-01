@@ -50,6 +50,8 @@ não entende, então o texto do agente não basta: a medida é o mantenedor, em 
 - **D19. O sorteio fica num arquivo só,** de onde saem o pacote da pessoa e o caso do agente, e o caso é comparado com o pacote. Sortear de novo a
   cada comando dava outro trecho quando o projeto andava.
 - **D20. Depois que a pessoa recebe o pacote, a lista, o agente e a chave não mudam.** Se mudarem, as respostas dela não servem, e são outros trechos.
+- **D21. As respostas vieram de três modelos, a pedido do mantenedor,** e por isso a prova não mede acordo com uma pessoa. Entraram pares inventados, com a
+  resposta fixada antes. A prova reprovou, e o agente não é publicado sem outra, com outros trechos.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 

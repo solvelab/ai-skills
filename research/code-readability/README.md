@@ -7,6 +7,7 @@ code a change left behind, and does it point to the places where they got stuck?
 |---|---|
 | [`protocol.md`](protocol.md) | The draw of the pieces, what each reader receives, isolation, key, pass rule and spending limit, written before the draw |
 | [`key.md`](key.md) | The answers the agent is measured against, given by three models, and how they were reached |
+| [`results.md`](results.md) | What happened in the trial, and what it cost |
 | [`draw_pieces.py`](draw_pieces.py) | Draws the pieces and makes what each reader receives. `--selftest` checks the rules; CI does not run it |
 | [`package-texts/`](package-texts/) | The texts the maintainer receives with the pieces, in his language |
 | [`invented-pairs/`](invented-pairs/) | Two small changes, each with a clear version and one with a planted obstacle, with the right answers fixed beforehand by the author |
@@ -16,7 +17,8 @@ The name of one function in `request-case/after/` hides a second job on purpose.
 
 ## Status
 
-**The key is ready, and the sessions did not run.** The protocol was written and the pieces were drawn on 2027-01-01. No paid session ran, and there is no result.
+**The trial failed on 2027-01-01, and the agent is not published.** In three readings out of three it did not write its predictions before it opened the code, which the protocol counts as an error. It was stopped there, after
+US$ 1.49. The answers it was measured against came from three models: no person has measured it. See [`results.md`](results.md).
 
 | | Python | TypeScript |
 |---|---|---|

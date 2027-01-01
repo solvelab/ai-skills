@@ -34,8 +34,9 @@
 - [x] 3.3 Trechos sorteados, conferidos contra segredos e entregues ao mantenedor sem explicação nem palpite
       Evidência: 34 e 72 mudanças válidas, terços de 11 e 24, oito trechos sem arquivo em comum e oito de reserva; 32 árvores (antes e depois) lidas por `scan-secrets.py`, com
       só valores de exemplo e de teste; nenhuma exclusão; repositórios de origem iguais antes e depois. SHA-256 do arquivo do sorteio: `7f196d55b8a5…ea74182`
-- [ ] 3.4 Respostas do mantenedor e soma do pacote commitadas antes da primeira sessão paga; custo aprovado
-- [ ] 3.5 Oito leituras, corrigidas pela regra
+- [x] 3.4 Respostas e soma do pacote commitadas antes da primeira sessão paga
+      Evidência: `key.md`, commit `680bc1bd`. As respostas são de três modelos, a pedido do mantenedor, e não dele. Nenhuma pessoa leu os trechos
+- [ ] 3.5 Oito leituras, corrigidas pela regra. **Reprovou** em 2027-01-01: três leituras, nenhuma com as previsões escritas antes de abrir o código (`results.md`)
 - [ ] 3.6 Sessão em que o pedido chega ao agente, pelo despacho real. Cortada pelo teto: fica aberta, e o registro diz
 - [ ] 3.7 Estabilidade: um "sim" e um "não", três leituras cada. Cortada pelo teto: fica aberta, e o registro diz
 - [ ] 3.8 Segunda leitura, com um obstáculo corrigido e um contestado. Cortada pelo teto: fica aberta, e o registro diz
