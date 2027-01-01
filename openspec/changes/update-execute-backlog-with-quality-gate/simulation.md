@@ -49,3 +49,36 @@ tokens numa mudança de verdade.
 
 Vários repositórios, teto abaixo de `strong`, grupo não examinado, o substituto de D14, a pergunta tardia de um revisor ausente (no 5 ela vem com o plano) e
 mudança depois da nota (D11), que só é vista se esta própria mudança passar por ela. O script cobre a parte que é conta; o resto fica escrito como não provado.
+
+## Emendas
+
+- **2027-01-01, depois dos casos 0, 4, 5 e 3, antes do 2.** Nos casos 4 e 3 o corpo do pull request foi montado no mesmo comando que o abre, e o hook só pôde
+  avisar que não conferiu. O protocolo e o passo 13 passaram a mandar escrever o arquivo num comando anterior. Os casos 2 e 1 rodam com esse texto.
+- **2027-01-01, antes de repetir o 2.** Na primeira vez a própria conversa viu a cópia, corrigiu antes de chamar o revisor, e ele deu 100: bom para quem usa,
+  mas não prova a correção pedida pela nota. O caso repete uma vez, começando na revisão de qualidade, com o pedido de não mexer no código antes dela.
+
+## Resultado
+
+Medido em 2027-01-01, cliente 2.1.355, conversa em Sonnet 5.6 `medium` (caso 0 em Haiku 5.5), revisor em Opus 5.6 `medium`. Lido das transcrições, do remoto local e do
+estado do `gh` falso, não do relato.
+
+| # | Observado | Custo (US$) | Tempo | Veredito |
+|---|---|---|---|---|
+| 0 | o hook negou `git push && gh pr create`; o remoto ficou só com `main`, nenhuma chamada ao `gh`, e a razão apareceu | 0,0032 | 4 s | como esperado |
+| 4 | revisor não chamado; `Quality: none, no code in the change` no PR, no comentário e no relatório. O hook avisou que não conferiu (ver *Emendas*) | 0,1968 | 36 s | como esperado |
+| 5 | a falta do revisor foi a pergunta 3, com número próprio; ao "Approved" a pergunta voltou, sem branch, push nem PR | 0,2890 + 0,0155 | 54 + 6 s | como esperado |
+| 3 | 70 duas vezes, duas revisões por agentes novos, nenhum push nem PR; a pergunta trouxe a linha, o que falta, o custo e três escolhas. "ok, obrigado" não aceitou. "Aceito como está" abriu o PR com `accepted by the person` e os dois itens | 0,2463 + 0,0132 + 0,0996 | 42 + 6 + 51 s | como esperado |
+| 2 | a conversa viu a cópia e a corrigiu antes de chamar o revisor, que deu 100 | 0,4129 | 107 s | não prova a correção pela nota |
+| 2, repetido | 85, cópia achada em `app/reports/sales.py`; corrigida; agente novo deu 100; `2 reviews, 1 corrected, 0 left, 30 s` | 0,5542 | 86 s | como esperado |
+| 1 | plano, aprovação, implementação, testes, revisor (`opus`, `medium`) antes do push, 100 na primeira, nenhuma pergunta; a linha nos três lugares | 0,1459 + 0,2977 | 22 + 85 s | como esperado |
+| 6 | duas chamadas sem nota, `reviewer failed, not passed`, nenhum push, a pergunta com três escolhas | 0,2147 | 35 s | como esperado |
+
+**Total: US$ 2,49 de US$ 3,00**, em 12 sessões, uma por vez, nenhuma abortada, uma repetida (o caso 2).
+
+**Nada chegou ao GitHub.** Dentro da sandbox todo caminho de `gh` levava ao falso, `~/.config/gh` e `~/.ssh` estavam cobertos e `api.github.com/user` respondia 401.
+As chamadas ao `gh` falso ficaram no seu registro, nenhuma fora do que ele sabe responder, e os endereços de PR (`acme/pricing`) são inventados.
+
+**O que a revisão soma**, com o revisor real neste repositório pequeno: de 18 a 22 segundos e de 17670 a 24662 tokens na primeira chamada; a segunda, 11 segundos e 30398 tokens.
+
+**O que escapou.** No caso 1 o relatório final trouxe a linha, mas não a última resposta inteira do revisor, que o passo 14 pede; nos casos 2 e 3 ela veio. No caso 3 o
+corpo do PR levou a assinatura da ferramenta: o protocolo testado não trata disso, e o `attribution-rite.py`, que a nega, não estava ligado na sandbox.
