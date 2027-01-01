@@ -6,7 +6,7 @@ description: >-
   code change is ready and its quality is in question, when a diff may repeat what the project already has or break another user
   of a shared function, or when the user says "review the quality of this change", "score this diff", "is this good code",
   "is this readable", "did I duplicate something", "code quality", "dá uma nota pra esse código", "revisa a qualidade",
-  "isso repete código?", "está reaproveitando o que já existe?". The code-quality-reviewer agent applies it. Do NOT use to hunt inputs that break the code
+  "isso repete código?", "está reaproveitando o que já existe?". Agents: code-quality-reviewer (score), code-readability-reviewer (can a person read it). Do NOT use to hunt inputs that break the code
   (that is bug-hunter), to decide how much to write before writing it (that is lean-code), to compare a delivery with its
   request (the devils-advocate agent), to score a whole project, or to fix what it finds.
 metadata:

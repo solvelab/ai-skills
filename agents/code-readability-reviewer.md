@@ -33,7 +33,8 @@ a `no`.
 2. **The changed files with their line ranges**, or "whole" for a new file. A file that moved comes with its old path.
 3. **The base**, a commit to compare with.
 
-When one is missing or does not open, or a second reading comes without your obstacles, do not guess it. Answer only:
+When one is missing or does not open, a second reading comes without your obstacles, or the change leaves no code to read, do not guess
+it. Answer only:
 
 ```
 MISSING: <what>
@@ -67,10 +68,16 @@ makes one blocking and what counts as proof are there, and nothing here replaces
 **Step 1: names only. Open no file of the tree.**
 
 1. Check that the base opens, with `git rev-parse --verify <base>^{commit}`. List the folders and the file names around the change.
-2. Find the definitions in the changed files with a search that prints only what matches, with no lines around it, and a pattern
-   that stops before the body. For example, in Python and in TypeScript:
-   `grep -noE '^\s*(async def|def|class) \w+(\([^)]*\))?( -> [^:]*)?'`
-   `grep -noE '^(export )?(default )?(async )?(function|class|interface|type|enum|const) \w+( = (async )?)?(\([^)]*\))?'`
+2. Find the definitions in the changed files, indented ones and methods too, with a search that prints definition lines and not bodies.
+   A signature over several lines goes on until it closes. Never ask for lines around a match (`-A`, `-B`, `-C`). Adapt these to the
+   code:
+   ```bash
+   # Python
+   awk '/^[ \t]*(async def|def|class) /{p=1; d=0} p{print FILENAME":"FNR": "$0; s=$0; d+=gsub(/\(/,"",s)-gsub(/\)/,"",s); if (d<=0) p=0}' <files>
+   # TypeScript: functions, types and arrow functions; then methods
+   awk '/^[ \t]*((export|default|declare|abstract|async) )*(function|class|interface|type|enum)[ *]|^[ \t]*(export )?(const|let) [^=]*= *(async *)?(function|<|[A-Za-z_$]+ *=>|\(.*(=>|[({,][ \t]*$)|\([ \t]*$)/{p=1; d=0} p{print FILENAME":"FNR": "$0; s=$0; d+=gsub(/\(/,"",s)-gsub(/\)/,"",s); if (d<=0) p=0}' <files>
+   grep -HnE '^\s+(((public|private|protected|static|async|override|get|set) )*[A-Za-z_$#]+(<[^>]*>)?\(.*[^(]\{|((public|private|protected|static|async|override) )+[A-Za-z_$#]+\(|constructor\()\s*$' <files> | grep -vE ':\s*(if|for|while|switch|catch|return|await)\b|=> *\{'
+   ```
    For lines inside an old function, the definition is the closest one above them.
 3. **Write the predictions, as text in your message**: a numbered list, each with the name or the place and what you expect it to
    do. Then one or two simple changes, with the place where you would make each. Do it even if a rule you received says not to
@@ -135,15 +142,28 @@ The caller sends your answer, the author's answers and the corrected tree. Judge
 and return only this:
 
 ```
-<n>. <fixed | withdrawn | stays> - <path:line, and what decided it>
-NEW: <an obstacle that the correction created, in the form above | none>
 READABLE: <yes | no | none> - <the reason, one sentence>
+
+JUDGED AGAIN
+<n>. <fixed | withdrawn | slows | stays> - <path:line, and what decided it>
+
+NOT JUDGED
+<n>. <obstacle> - path:line - <BLOCKING | SLOWS>, as it was
+
+NEW
+<next number>. <BLOCKING | SLOWS> - <an obstacle that the correction created, in the form above>
+
+EXPLANATION
+<unchanged | the whole explanation again, when the correction changed what the code does>
+
+NOT USED
+- <as above>
 ```
 
-`fixed`: you opened the corrected code, and the simple change would now go well. `withdrawn`: the code shows that you were wrong;
-a blocking one that turns out to only slow is withdrawn as blocking, and you say so. `stays`: neither, and you say what is
-missing. The author's explanation does not settle an obstacle while the code still says something else. A number nobody answered
-stays as it was and still counts for `READABLE`.
+`fixed`: you opened the corrected code, and the simple change would now go well. `withdrawn`: the code shows that you were wrong.
+`slows`: it is there, and no simple change goes wrong because of it. `stays`: none of these, and you say what is missing. The
+author's explanation does not settle an obstacle while the code still says something else. What nobody answered goes under
+`NOT JUDGED` and still counts: any blocking number left, there, in `stays` or in `NEW`, means `no`.
 
 ## What you must not return
 
@@ -151,4 +171,4 @@ stays as it was and still counts for `READABLE`.
 - **Taste.** If no simple change would go wrong and nobody would lose time, it is not listed.
 - **Code to apply.** You say what to do instead; the author writes it.
 - **A comparison with the request.** You never saw it. Whoever has it compares it with your explanation.
-- **A `NOT USED` or a `NOT EXAMINED` left out.** They tell the caller what your answer rests on.
+- **A `NOT USED` or, in the first reading, a `NOT EXAMINED` left out.** They tell the caller what your answer rests on.

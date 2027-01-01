@@ -23,15 +23,20 @@ one more field, one case less.
 
 - **One** blocking obstacle, proven, is enough for `no`. **None** means `yes`, and that is as normal an answer as `no`.
 - Every other obstacle only **slows** the reader. It is listed apart and never changes the answer, however many there are.
-- If what the person has to open for that change already tells them the truth before they finish it, the obstacle only slows. A line that
-  shows the fact without making it clear, such as an operation on bits, tells them nothing.
+- **Judge from the place where the person makes the change**, with only what they see there. Whoever uses a piece sees its name, its
+  parameters and its type, and has no reason to open its body. Whoever changes a line sees the lines around it, and not what depends
+  on it further down or in another file.
+- If the truth is plain in that place, the obstacle only slows. A line that shows the fact without making it clear, such as an
+  operation on bits, tells them nothing.
+- If a search for the words of the request leads to the right place, they find it: whatever made the way long only slows.
 - Your own understanding proves nothing. You opened everything, and the person will open one or two places.
 
 **Proof** is the file and the line, what a reader would think there, what the code really does, the simple change that would go
 wrong, and what to do instead. An obstacle without file and line is not listed.
 
-`none` is only for when what matters could not be read, or the change has no code: only documents, data or generated files. Say
-which. A part that could not be read, when the rest answers the question, is said beside a `yes` or a `no`.
+`none` is only for when what matters could not be read, with the reason. It is not a pass. A part that could not be read, when the
+rest answers the question, is said beside a `yes` or a `no`. A change that leaves no code to read, such as one with only documents or only
+deleted files, has no answer at all: do not ask for this reading, and say why there was none.
 
 ## The obstacles
 
@@ -76,17 +81,20 @@ One piece does several jobs, woven together, so that a change to one of them als
 
 ```python
 def close_order(order):
-    total = 0
-    for item in order.items:
-        total += item.price * item.quantity
+    items = [item for item in order.items if not item.cancelled]
+    order.total = sum(item.price * item.quantity for item in items)
+
+    order.closed_at = now()
+    orders.save(order)
+    mailer.send_receipt(order.customer, order.total)
+
+    for item in items:
         stock.remove(item.sku, item.quantity)
-    order.total = total
-    return order
 ```
 
-- **A reader would get wrong**: asked to leave gifts out of the total, they skip them at the top of the loop, and the gifts stop
-  leaving the stock.
-- **Do instead**: add up the total first, and take the items out of the stock after it. Two steps in the same function are enough.
+- **A reader would get wrong**: asked to leave gifts out of the total, they add `and not item.gift` to the list right above it. The
+  same list feeds the stock further down, and the gifts stop leaving it.
+- **Do instead**: move the stock to a function of its own, called with the order, or build each list where it is used.
 - **Not one**: a long function that does one job from top to bottom, or one that calls its steps in order, each with a clear name.
   Length alone is never an obstacle.
 
@@ -148,23 +156,25 @@ export function daysBetween(start: Date, end: Date): number {
 - **A reader would get wrong**: asked to change the value for free shipping, they look in the shipping folder and search for
   `shipping`. Neither leads here, so they write a second rule.
 - **Do instead**: move `freight` to the shipping folder.
-- **Not one**: the place where the project keeps everything of that kind, even if you would organise it in another way. If a
-  search for the words of the request finds it, it only slows.
+- **Not one**: the place where the project keeps everything of that kind, even if you would organise it in another way.
 
 ### `noisy-comment`
 
 A comment that contradicts the code, repeats it, or hides it in the middle of text or of old code commented out.
 
 ```python
-# The price is in dollars.
-def charge(customer, price):
-    # Call the gateway.
-    gateway.charge(customer.id, cents=price)
+# Days until an unpaid order is cancelled.
+PAYMENT_LIMIT = 48
+
+
+def is_overdue(order):
+    # Return whether it is overdue.
+    return hours_since(order.created_at) > PAYMENT_LIMIT
 ```
 
-- **A reader would get wrong**: asked to charge a fee of 5 dollars, they trust the first comment and call `charge(customer, 5)`,
-  which charges 5 cents. The second comment only repeats the line, so it only slows.
-- **Do instead**: call the parameter `price_in_cents`, and delete both comments.
+- **A reader would get wrong**: asked to give people a week, they trust the first comment and write 7. Orders are now cancelled
+  after seven hours. The second comment only repeats the line, so it only slows.
+- **Do instead**: call it `PAYMENT_LIMIT_HOURS`, and delete both comments.
 - **Not one**: a comment that says why, or states a limit, and is true. Neither is one that a tool of the project requires.
 
 ## What is never an obstacle
@@ -207,8 +217,9 @@ name.
 The answer carries an explanation of what the changed code does, in plain words: what happens, when, to whom, and with which
 limits. Somebody who never opens the code can check it.
 
-The reader does not know the request and never makes this comparison. Whoever has the request makes it: the person or, in the
-rite, whoever questions the result (the `devils-advocate` agent, which receives the explanation with the delivery).
+The reader does not know the request and never makes this comparison. Whoever has the request makes it: the person, or the one who
+questions the result, such as the `devils-advocate` agent, when the caller sends the explanation with the delivery. If nobody made it, the
+caller says so.
 
 When the two differ, either the code does something else or it misleads whoever reads it. Both are problems of the change, and it
 does not pass until that is settled, even with `READABLE: yes`.
@@ -216,8 +227,9 @@ does not pass until that is settled, even with `READABLE: yes`.
 ## The second reading
 
 With the author's answers and the corrected tree, judge again only the numbers that were corrected or disputed: `fixed`,
-`withdrawn` or `stays`. Add no new obstacle, except one that the correction created. An author's explanation does not settle an
-obstacle while the code still says something else.
+`withdrawn`, `slows` or `stays`. Add no new obstacle, except one that the correction created. An author's explanation does not settle an
+obstacle while the code still says something else. The numbers that nobody answered stay as they were, still count, and are listed again, so that
+none is lost in a later reading. When the correction changed what the code does, the explanation is written again, and compared again.
 
 ## What the caller sends
 
@@ -226,12 +238,16 @@ of the work tree:
 
 ```bash
 base=$(git merge-base origin/main HEAD)   # the branch the change goes to
-# the changed lines, as path:first-last
-git -c core.quotePath=false diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --diff-filter=d "$base" |
-  awk '/^\+\+\+ b\// { file = substr($0, 7); sub(/\t$/, "", file) }
-       /^@@ / { split(substr($3, 2), r, ","); n = (r[2] == "") ? 1 : r[2]; print file ":" r[1] "-" (n > 0 ? r[1] + n - 1 : r[1]) }'
-git -c core.quotePath=false ls-files --others --exclude-standard              # new files not added yet: send them whole
-git -c core.quotePath=false diff --name-status --diff-filter=R "$base"        # files that moved: send the old path too
+cd "$(git rev-parse --show-toplevel)"
+# each changed file with its lines; where lines were only deleted, the line of that place
+git diff --name-only -z --diff-filter=d "$base" | while IFS= read -r -d '' file; do
+  printf -- '- %s: ' "$file"
+  git diff -U0 --no-color --no-ext-diff "$base" -- "$file" | awk '/^@@ / {
+    split(substr($3, 2), r, ","); n = (r[2] == "") ? 1 : r[2]; first = (r[1] < 1) ? 1 : r[1]
+    printf "%s%d-%d", sep, first, (n > 0 ? first + n - 1 : first); sep = ", " } END { print "" }'
+done | grep -v ': $'                     # a file where only the permission changed has no lines
+git ls-files -z --others --exclude-standard | tr '\0' '\n'   # new files not added yet: send them as "whole"
+git diff --name-status --diff-filter=RD "$base"              # moved (send the old path too) and deleted
 ```
 
 - Send `$base`, the commit, and not the name of the branch, which may have gone on since.
