@@ -36,17 +36,18 @@
       só valores de exemplo e de teste; nenhuma exclusão; repositórios de origem iguais antes e depois. SHA-256 do arquivo do sorteio: `7f196d55b8a5…ea74182`
 - [x] 3.4 Respostas e soma do pacote commitadas antes da primeira sessão paga
       Evidência: `key.md`, commit `680bc1bd`. As respostas são de três modelos, a pedido do mantenedor, e não dele. Nenhuma pessoa leu os trechos
-- [ ] 3.5 Oito leituras, corrigidas pela regra. **Reprovou** em 2027-01-01: três leituras, nenhuma com as previsões escritas antes de abrir o código (`results.md`)
+- [x] 3.5 Primeira prova. **Reprovou** em 2027-01-01: três leituras, nenhuma com as previsões escritas antes de abrir o código (`results.md`)
 - [x] 3.6 Segunda prova: leitura em duas mensagens, conferida sem custo pelos dois caminhos; quatro pares inventados e quatro trechos reais novos; emenda 2 commitada antes de qualquer sessão
       Evidência: commit `0cf3a4ba`, com a árvore do plugin `079d1e014907`. Contra um servidor local, com `claude` 2.1.355 e sem rede: `--resume` com a mesma sessão responde `READABLE`, e o agente despachado
       por uma sessão `claude-haiku-5-5` `low` é continuado por `SendMessage` e segue em `claude-opus-5-6` `medium`. Uma revisão fria em duas rodadas: 12 e 3 achados, todos tratados
 - [x] 3.7 Gabarito dos quatro trechos reais commitado antes do piloto
       Evidência: `key-second.md`. Os quatro têm chave "sim": a prova não diz nada sobre achar obstáculo em código real
-- [ ] 3.8 Piloto e as doze leituras, corrigidas pela regra da emenda 2
+- [x] 3.8 Piloto e as doze leituras, corrigidas pela regra da emenda 2. **Reprovou**
+      Evidência: `results-second.md`. Ordem mantida nas 13 sessões; 8 de 8 inventados e 1 de 4 reais, quando eram precisos 3. US$ 2,84
 - [ ] 3.9 Sessão em que o pedido chega ao agente, pelo despacho real
 - [ ] 3.10 Estabilidade: um "sim" e um "não", três leituras cada
 - [ ] 3.11 Segunda leitura, com um obstáculo corrigido e um contestado
-- [ ] 3.12 `results.md` e `README.md`, com custo, limites e a ordem conferida no registro de cada sessão
+- [x] 3.12 `results-second.md` e `README.md`, com custo, limites e a ordem conferida no registro de cada sessão
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

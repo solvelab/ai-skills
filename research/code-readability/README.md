@@ -1,6 +1,6 @@
 # research/code-readability
 
-Backing evidence for issue #479: does the agent [`code-readability-reviewer`](../../agents/code-readability-reviewer.md) agree with other readers about whether a person could change the
+Backing evidence for issue #479: does an agent, `code-readability-reviewer`, agree with other readers about whether a person could change the
 code a change left behind, and does it point to the places where they got stuck? The readers were three models. No person has read the pieces. This directory sits outside `skills/` and `agents/`, so `generate.sh` does not publish it.
 
 | File | What it is |
@@ -8,7 +8,8 @@ code a change left behind, and does it point to the places where they got stuck?
 | [`protocol.md`](protocol.md) | The draw of the pieces, what each reader receives, isolation, key, pass rule and spending limit, written before the draw |
 | [`key.md`](key.md) | The answers the agent is measured against, given by three models, and how they were reached |
 | [`key-second.md`](key-second.md) | The answers of the second trial, and how they were reached |
-| [`results.md`](results.md) | What happened in the trial, and what it cost |
+| [`results.md`](results.md) | What happened in the first trial, and what it cost |
+| [`results-second.md`](results-second.md) | The same for the second |
 | [`draw_pieces.py`](draw_pieces.py) | Draws the pieces and makes what each reader receives. `--selftest` checks the rules; CI does not run it |
 | [`package-texts/`](package-texts/) | The texts the maintainer receives with the pieces, in his language |
 | [`invented-pairs/`](invented-pairs/) | Two small changes, each with a clear version and one with a planted obstacle, with the right answers fixed beforehand by the author |
@@ -19,8 +20,16 @@ The name of one function in `request-case/after/` hides a second job on purpose.
 
 ## Status
 
-**The trial failed on 2027-01-01, and the agent is not published.** In three readings out of three it did not write its predictions before it opened the code, which the protocol counts as an error. It was stopped there, after
-US$ 1.49. The answers it was measured against came from three models: no person has measured it. See [`results.md`](results.md).
+**Two trials, both on 2027-01-01, and both failed. The agent is not published, and no person has measured it.**
+
+| Trial | What happened | US$ |
+|---|---|---|
+| [first](results.md) | in three readings out of three it did not write its predictions before it opened the code; stopped there | 1.49 |
+| [second](results-second.md) | with the reading in two messages the order held; eight of eight invented cases right, and one of four real pieces, where three were needed | 2.84 |
+
+What stays in the catalog is the list of obstacles, in [`readability.md`](../../skills/code-quality/references/readability.md), for whoever writes code. No trial says that following it makes code easier to read.
+
+The numbers of the first draw, which the second used again without the sixteen pieces already drawn:
 
 | | Python | TypeScript |
 |---|---|---|
