@@ -33,7 +33,8 @@ o `git push` no mesmo comando e 1441 dão o caminho do corpo numa variável (con
   O estado é `passed`, `accepted by the person` ou `not passed`. Os parênteses repetem o que a primeira linha do revisor diz que não foi
   visto. Sem tempo informado pelo harness em alguma rodada, o campo do tempo sai.
   Sem nota: `Quality: none, <razão>`, e a razão vem de uma lista fechada: `no code in the change`, `turned off by the person`, ou uma destas
-  seguida de `, accepted by the person`: `reviewer not available`, `reviewer failed`, `above the ceiling`. Um grupo que ninguém olhou troca só o começo:
+  seguida de `, accepted by the person`: `reviewer not available`, `reviewer failed`, `above the ceiling`. `turned off by the person` não está na issue: vale
+  só quando a pessoa nomeia esta revisão e manda tirá-la, e o relatório traz as palavras dela. Um grupo que ninguém olhou troca só o começo:
   `Quality: none, group safety not examined, minimum 90, 1 serious, accepted by the person, 2 reviews, 1 corrected, 2 left`.
 - **D6. Passar.** Nota igual ou maior que o mínimo do projeto e zero graves. Um ataque confirmado que ficou aberto conta como grave. A
   palavra `approved` do revisor não decide, porque ela vale para 90: decide o número. Uma nota de 90 ou mais com `not-approved` e zero graves

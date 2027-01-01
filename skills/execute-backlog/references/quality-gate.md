@@ -13,7 +13,8 @@ A new agent reads the code of the change and gives it a score, and a script deci
 6. **Exit 1** → correct each problem, or answer it with proof, and check what you touched. A **new** agent reviews it again. Run the script again.
 7. **Still exit 1** → no push and no pull request. [Ask the person](#when-it-does-not-pass): correct more, accept it as it is, or stop.
 8. **No score at all** → [ask too](#when-there-is-no-score). Never send the change as approved, and never write a score yourself.
-9. **Put the line in the body** of the pull request, then [push and open it in one command](#where-the-line-goes).
+9. **Put the line in the body** of the pull request, then [push and open it in one command](#where-the-line-goes). The final report also shows
+   **the last answer of the reviewer, whole**, even when the change passed: it is what proves the line.
 
 ## When
 
@@ -23,7 +24,8 @@ of them, and before step 12. One review of the whole change, not one for each sl
 - **Code is what a machine runs or obeys**: source, scripts, tests, queries, migrations, pipelines, infrastructure, and configuration that changes
   behaviour. Prose, images, spec artifacts, generated copies and lock files are not. In doubt, it is code. One file of code is enough.
 - **Several repositories**: one review and one line for each, with its own minimum. Nothing is sent from any before all pass or are accepted.
-- **Turned off**: only when the person asks for it, in any words. Do not offer it. The line is `Quality: none, turned off by the person`.
+- **Turned off**: only when the person names this review, or its score, and says to leave it out. Being in a hurry, "just send it" or turning off
+  another check does not. Do not offer it. The line is `Quality: none, turned off by the person`, and the report quotes their words.
 
 ## What to send
 
@@ -92,7 +94,7 @@ python3 <this-skill>/references/quality-gate.py --none "no code in the change"
 |---|---|
 | `--score` | the whole first line of the last review (in a later review, its `SCORE:` line), copied with its parentheses, never retyped |
 | `--serious` | the entries under `SERIOUS` that are still there: in a later review, those not marked `fixed` or `withdrawn`, and a serious `NEW` |
-| `--attacks` | confirmed attacks of the adversarial review still open, and confirmed doubts that name a serious problem; none already in `--serious` |
+| `--attacks` | confirmed attacks of the adversarial review not corrected, also when the limit was written down, and confirmed doubts that name a serious problem; none already in `--serious` |
 | `--reviews` | every review that answered with a score line, those of the final version included |
 | `--corrected` | the problems that a later review marked `fixed` |
 | `--left` | everything still there: `SERIOUS`, `PROBLEMS` and what `--attacks` counts. Not what was `withdrawn`, nor `BEFORE THE CHANGE` |
@@ -152,7 +154,6 @@ nothing left → ask. Then correct the line in every place it was written.
 - **The body of each pull request**: the line of its repository, on a line of its own. The issue comment and the final report: one for each.
 - **Below it, what is left**: `path:line`, the problem and what happens if it stays. On GitHub, only what its readers may see (*The line* in
   `devils-advocate.md`, *An open question written on GitHub*).
-- **The final report also shows the last answer of the reviewer**, whole: it is what proves the line.
 - **The pull request that archives a spec change** comes from a `backlog/` branch too. Its body carries `Quality: none, no code in the change`.
 
 **Write the body file first, in a command of its own**: the hook reads it before the command runs, and a file put together there is not checked.

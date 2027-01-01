@@ -35,8 +35,7 @@ WHAT THIS HOOK DOES NOT COVER
       `${X:-...}` and process substitution end as "not checked" or silent. So does a script that uses its arguments.
     - A program that writes the file of the text without naming it (`make`, a compiled tool) is not noticed, and the
       older file on disk is judged.
-    - `cd` or `git switch` that fails while the command runs is taken as done. `pushd` and `git switch -` are not followed.
-    - Denied by mistake: `$(gh pr create ...)` quoted as an example in single quotes, and two heredocs opened on one line.
+    - `cd` or `git switch` that fails while the command runs is taken as done.
 
 It reads local files, calls no network and persists nothing.
 
@@ -70,8 +69,10 @@ OPENS = re.compile(r"\bgh\s[^\n;&|]*\bpr\s+(?:create|new)\b")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)(-)?[ \t]*(['\"\\]?)([\w.-]+)['\"]?(.*)\n([\s\S]*?)^(?(1)\t*)\3$", re.MULTILINE)
 # a comment, found outside quotes: what group 1 matches is kept
 COMMENT = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.|\$#)|(?<![^\s;&|()])#[^\n]*""")
+LITERAL = "\ufdd0"                                                    # stands for a `$` the shell does not expand
 OPERATORS = ";&|()<>\n"
 REDIRECTS = {">", ">>", ">|", "&>", "<", "<<<", ">&", "<&"}
+GLUED = re.compile(r"(.*[^&<>])(>>|>\||>|<<<|<)")                    # `)>`: the end of a group and a redirect
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)(\+?)=([\s\S]*)")
 WRAPPERS = {"rtk", "proxy", "env", "command", "time", "timeout", "sudo", "nice", "nohup", "exec", "export", "local",
             "!", "{", "if", "then", "do", "else", "elif", "while", "until"}
@@ -104,6 +105,10 @@ def simple_commands(text):
     lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t\r", True, ""
     words, redirects, operator = [], [], None
     for token in lexer:
+        glued = GLUED.fullmatch(token) if token and not token.strip(OPERATORS) else None
+        if glued:
+            yield words, redirects, glued[1]
+            words, redirects, token = [], [], glued[2]
         if token in REDIRECTS:
             operator = "2>" if words[-1:] == ["2"] else token
             if words and words[-1].isdigit():
@@ -117,6 +122,12 @@ def simple_commands(text):
         else:
             words.append(token)
     yield words, redirects, ""
+
+
+def without_comment(found):
+    """A match of COMMENT: what is quoted stays, with its literal `$` marked; the comment goes."""
+    kept = found[1] or ""
+    return kept.replace("$", LITERAL) if kept.startswith("'") else kept.replace("\\$", LITERAL)
 
 
 def tree_of(folder):
@@ -149,7 +160,7 @@ class Walk:
 
     def __init__(self, rite, cwd):
         self.reader, self.max_depth = rite.Reader(cwd), rite.MAX_DEPTH
-        self.start, self.folder, self.names, self.switched = cwd, cwd, {}, {}
+        self.start, self.back, self.folder, self.names, self.switched = cwd, cwd, cwd, {}, {}
         self.files, self.named, self.docs, self.pulls = {}, [], {}, []
         self.waived = False
 
@@ -159,8 +170,10 @@ class Walk:
             self.docs[mark] = (found[5], bool(found[2]))
             return f" {mark} {found[4]}\n"
 
-        text = HEREDOC.sub(keep, command).replace("\\\n", " ")
-        text = COMMENT.sub(lambda found: found[1] or "", text)
+        text, found = HEREDOC.subn(keep, command.replace(LITERAL, "$"))
+        while found:                                                  # one line may open several
+            text, found = HEREDOC.subn(keep, text)
+        text = COMMENT.sub(without_comment, text.replace("\\\n", " "))
         stack, printed, piped = [], "", False
         for words, redirects, end in simple_commands(text):
             before = len(self.pulls)
@@ -256,8 +269,9 @@ class Walk:
         elif name == "read":
             for word in plain:
                 self.names.pop(word, None)
-        elif name == "cd":
-            self.folder = self.path(self.expand(plain[0] if plain else "~"))
+        elif name in ("cd", "pushd", "popd"):
+            there = self.path(self.expand(plain[0] if plain else "~"))
+            self.back, self.folder = self.folder, self.back if name == "popd" or "-" in args else there
         elif name == "git":
             self.git(args)
         elif name == "gh":
@@ -320,8 +334,12 @@ class Walk:
         plain = [word for word in rest if not word.startswith("-")]
         new = next((after for flag, after in zip(rest, rest[1:]) if flag in create), None)
         if new is None and len(plain) == 1 and "--" not in rest:
-            if verb == "switch" or not os.path.exists(os.path.join(folder, plain[0])):
+            if {"-t", "--track"} & set(rest):                         # `origin/x` makes the branch x
+                new = plain[0].partition("/")[2]
+            elif verb == "switch" or not os.path.exists(os.path.join(folder, plain[0])):
                 new = plain[0]
+        if rest[-1:] == ["-"]:
+            new = "-"
         if new is not None:
             new = self.expand(new)
             self.switched[tree_of(folder)] = "" if new.startswith("$") else new
@@ -348,7 +366,7 @@ class Walk:
                         flags["text"] = key
                 else:
                     flags[flag] = True
-        if plain[:2] not in (["pr", "create"], ["pr", "new"]) or "--help" in flags or "-h" in flags:
+        if plain[:2] not in (["pr", "create"], ["pr", "new"]) or {"--help", "-h", "--dry-run"} & set(flags):
             return
         body, missing = "", []
         if flags.get("text") == "body":
@@ -370,6 +388,8 @@ class Walk:
             head = self.branch(self.folder)
             if not os.path.isdir(self.folder):                        # the branch of the session is the best guess
                 head, missing = head or self.branch(self.start), missing + ["the folder of the command"]
+            if head == "-":                                           # `git switch -`: the branch before, not known
+                head, missing = PREFIX, missing + ["the branch"]
         if head.startswith(PREFIX):
             self.pulls.append((body, missing))
 
@@ -473,7 +493,9 @@ DENIED = [
     "bash open.sh", "./open.sh", "source open.sh", f"bash -c '{PR} -b Fix'", f"bash <<'EOF'\n{PR} -b Fix\nEOF",
     "git fetch && bash open.sh",
     f'URL="$({PR} --fill)"', f'export URL="$({PR} -b Fix)"', f"env -u X {PR} --fill", f"timeout -s KILL 60 {PR} --fill",
-    f"sudo -u me {PR} --fill", f"cat > n.md <<'PR-BODY'\nFix\nPR-BODY\n{PR} -F n.md",
+    f"sudo -u me {PR} --fill", f"cat > a.md <<'A' && cat > n.md <<'B'\n{GOOD}\nA\nFix\nB\n{PR} -F n.md",
+    f"bash -c 'B=Fix; {PR} -b \"$B\"'", f"{PR} -b 'costs $5'",
+    f"pushd src && popd && {PR} -b Fix", f"cd src; cd - && {PR} -b Fix", f"cat > n.md <<'PR-BODY'\nFix\nPR-BODY\n{PR} -F n.md",
 ]
 SILENT = [
     # a valid line
@@ -493,6 +515,8 @@ SILENT = [
     f"echo '{PR} -b Fix'", f"echo {PR}", "grep -rn 'gh pr create' .", f"# {PR} -b Fix",
     f"cat > doc.md <<'EOF'\n{PR} --body Fix\nEOF",
     f"git commit -m 'docs: {PR}'", "bash loop.sh", "ls",
+    f"git commit -m 'docs: explain URL=$({PR} --fill)'", f"grep -rn '$({PR} --fill)' docs", f"{PR} --dry-run --fill",
+    f'gh issue comment 7 --body "use \\$({PR} --fill)"', f"cat > a.md <<'A' && cat > n.md <<'B'\nFix\nA\n{GOOD}\nB\n{PR} -F n.md",
     "bash -n open.sh", f"{PR} -h", f"BODY=Fix; BODY+='\n\n{GOOD}'; {PR} --body \"$BODY\"",
     f"cat > n.md <<'PR-BODY'\n{GOOD}\nPR-BODY\n{PR} -F n.md", f"cat > n.md <<'EOF'\nx\n  EOF\n{GOOD}\nEOF\n{PR} -F n.md",
 ]
@@ -513,6 +537,7 @@ NOT_CHECKED = [
     f"{PR} --body $'Fix\\n\\nMore'", f"{PR} --body $'it\\'s\\n\\n{GOOD}'", f"{PR} -b 'unbalanced",
     f'echo "$({PR} --body "$(cat bare.md)")"', f"BODY=''\nread -r -d '' BODY <<'EOF'\n{GOOD}\nEOF\n{PR} --body \"$BODY\"",
     f'printf -v BODY %s Fix; {PR} --body "$BODY"', f'BODY+=Fix; {PR} --body "$BODY"', "bash release.sh --build",
+    f"(cat good.md)>bare.md; {PR} -F bare.md", f"git switch - && {PR} -b Fix",
     "bash nested.sh", "./nested.sh", f"bash <<'EOF'\nURL=\"$({PR} --body \"$(cat bare.md)\")\"\nEOF",
     f'cd "$(git rev-parse --show-toplevel)" && {PR} --fill', f'cd "$UNSET_Q" && {PR} -b Fix',
 ]
@@ -567,6 +592,8 @@ def selftest() -> int:
                 (None, f"(cd {other}) ; cd {plain} && {pr}", repo), ("deny", f"(cd {other} && ls) && {pr}", repo),
                 ("deny", f"git switch -c backlog/9-y && {pr}", other), ("deny", f"git switch backlog/9-y; {pr}", other),
                 ("deny", f"git checkout -q -b backlog/9-y origin/master && {pr}", other),
+                ("deny", f"git checkout --track origin/backlog/9-x && {pr}", other), (None, f"pushd {other} && {pr}", repo),
+                (None, f"git switch -t origin/feature/x && {pr}", repo),
                 ("deny", f'git switch -c "backlog/$n" && {pr}', other), ("deny", f"{PR} --head backlog/9-y -b Fix", plain),
                 ("note", f"{PR} --head backlog/9-y --body $'it\\'s'", other),
                 (None, f"git switch -c feature/x && cd \"$UNSET_Q\" && {pr}", repo),

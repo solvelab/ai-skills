@@ -80,5 +80,8 @@ As chamadas ao `gh` falso ficaram no seu registro, nenhuma fora do que ele sabe 
 
 **O que a revisão soma**, com o revisor real neste repositório pequeno: de 18 a 22 segundos e de 17670 a 24662 tokens na primeira chamada; a segunda, 11 segundos e 30398 tokens.
 
+**Numa mudança de verdade, esta**, com 30 arquivos e cerca de 2400 linhas: a primeira revisão levou 154 s e 118241 tokens, e deu 85, com dois problemas
+provados no hook; corrigidos, a segunda levou 51 s e 76878 tokens, e deu 100. É várias vezes o que custa no repositório pequeno.
+
 **O que escapou.** No caso 1 o relatório final trouxe a linha, mas não a última resposta inteira do revisor, que o passo 14 pede; nos casos 2 e 3 ela veio. No caso 3 o
 corpo do PR levou a assinatura da ferramenta: o protocolo testado não trata disso, e o `attribution-rite.py`, que a nega, não estava ligado na sandbox.
