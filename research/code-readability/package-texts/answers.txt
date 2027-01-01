@@ -1,0 +1,7 @@
+# Respostas
+
+Quatro perguntas por trecho. Escreva do seu jeito, direto.
+
+- Na pergunta 2, diga o arquivo e as linhas, com até 10 linhas por lugar, e o nome que confundiu, se for um nome. Exemplo inventado: `loja/pedido.py, linhas 12 a 18: não entendi o que acontece com o pedido aqui`.
+- Se a resposta 1 for "não", a 2 é obrigatória. Se for "sim" e mesmo assim algo atrapalhou, conte também.
+- Na pergunta 3, "linguagem" vale também para a ferramenta que o projeto usa, como React ou FastAPI.

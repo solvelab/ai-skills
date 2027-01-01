@@ -137,6 +137,20 @@ A key the script does not know is an error, not a detail: correct it and run aga
 - The score covers what was examined. `95` with a check not examined is not the same as `95`, and the first line of the script says so.
 - A proven blocker fails the change even when a group was not examined: there is no score, and it is still not approved.
 
+## Can a person read it
+
+The score does not say whether a person could follow the code and change it, and nothing in this skill answers that for a change. What it has is the closed list
+of what gets in the way, with examples: [`references/readability.md`](https://github.com/solvelab/ai-skills/blob/master/skills/code-quality/references/readability.md). It is for whoever writes the code, and `lean-code` sends
+them there.
+
+- The list takes no points and is not a blocker. A place that also fails one of the eleven checks is reported under that check.
+- **Never report a change as readable** because of its score, or because a model compared it with the list. When the question comes up and no person read the
+  code, say that no person checked it.
+- An agent that answered yes or no from this list was tried twice and failed both trials, so it is not published. The second time it said "no" to three of four
+  real pieces that most of the other readers found possible to change. Those readers were models too, and no person has measured it. None of the four had a "no"
+  from them, so finding obstacles in real code was not measured:
+  [`research/code-readability/`](https://github.com/solvelab/ai-skills/blob/master/research/code-readability/README.md).
+
 ## Second review
 
 With the author's answers, judge again only what was disputed or corrected, and calculate the score again with the other answers

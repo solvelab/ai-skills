@@ -11,7 +11,7 @@ description: >-
   request (the devils-advocate agent), to score a whole project, or to fix what it finds.
 metadata:
   author: solvelab
-  version: 1.0.0
+  version: 1.1.0
   category: process
 license: MIT
 compatibility: The score script needs python3 (standard library only). The checks need read access to the work tree and git.
