@@ -29,9 +29,9 @@
 - [ ] 3.3 Trechos sorteados, conferidos contra segredos e entregues ao mantenedor sem explicação nem palpite
 - [ ] 3.4 Respostas do mantenedor e soma do pacote commitadas antes da primeira sessão paga; custo aprovado
 - [ ] 3.5 Oito leituras, corrigidas pela regra
-- [ ] 3.6 Estabilidade: um "sim" e um "não", três leituras cada
-- [ ] 3.7 Segunda leitura, com um obstáculo corrigido e um contestado. Cortada pelo teto: fica aberta, e o registro diz
-- [ ] 3.8 Sessão em que o pedido chega ao agente, pelo despacho real. Cortada pelo teto: fica aberta, e o registro diz
+- [ ] 3.6 Sessão em que o pedido chega ao agente, pelo despacho real. Cortada pelo teto: fica aberta, e o registro diz
+- [ ] 3.7 Estabilidade: um "sim" e um "não", três leituras cada. Cortada pelo teto: fica aberta, e o registro diz
+- [ ] 3.8 Segunda leitura, com um obstáculo corrigido e um contestado. Cortada pelo teto: fica aberta, e o registro diz
 - [ ] 3.9 `results.md` e `README.md`, com custo, limites e a ordem de previsão conferida no registro de cada sessão
 
 ## 4. Simulation & Field Proof (MANDATORY)

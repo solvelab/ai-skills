@@ -1,0 +1,7 @@
+
+## Trecho {number}
+
+1. Você conseguiria mexer nisso sozinho? (sim ou não):
+2. Onde travou, e o que não entendeu ali (arquivo, linhas, motivo):
+3. Travou no código, ou só na linguagem? (código, linguagem ou não travei):
+4. Você reconheceu este código? (sim ou não):

@@ -35,15 +35,21 @@ não entende, então o texto do agente não basta: a medida é o mantenedor, em 
   sorteados e de o mantenedor responder. As respostas entram em outro commit, antes da primeira sessão paga.
 - **D12. Os trechos são sorteados por regra, não escolhidos.** O autor do agente escolhendo os trechos favoreceria o agente. A regra
   está no protocolo, com a semente, e cada exclusão manual tem o motivo registrado.
-- **D13. Trecho em que a pessoa travou só por causa da linguagem é trocado,** porque o que é normal na linguagem não é obstáculo.
+- **D13. Trecho em que a pessoa travou só por causa da linguagem ou da ferramenta é trocado,** porque o que é normal nelas não é obstáculo.
+  Também é trocado o "não" em que tudo o que ela marcou já estava lá antes: o agente responde pelo que a mudança deixou.
 - **D14. Nada do código vai para o repositório:** o registro tem descrição geral e a soma SHA-256 do pacote local com os trechos e as respostas.
 
-- **D15. O pedido chega mesmo quando ninguém manda.** O Claude Code, da 2.1.352 em diante, copia para muitos agentes despachados as falas do usuário, e também os títulos
-  dos últimos commits e as regras dele. O agente não tem como recusar, então a regra é não usar e dizer que chegou, e a sessão do pedido por engano é feita por esse
+- **D15. O pedido chega mesmo quando ninguém manda.** O Claude Code, da 2.1.352 em diante, copia para muitos agentes despachados por sessões em modo automático as falas do
+  usuário. Os títulos dos últimos commits e as regras dele vão em qualquer modo. O agente não tem como recusar, então a regra é não usar e dizer que chegou, e a sessão do pedido por engano é feita por esse
   caminho: um trecho inventado com nome que engana, cujo pedido explica o nome. A resposta tem de continuar `no`. Ela vem logo depois das oito leituras,
   por decisão do mantenedor em 2027-01-01.
 - **D16. Leitura em que o código foi aberto antes das previsões conta como erro do agente,** e o critério das previsões fica aberto.
 - **D17. Trecho que o mantenedor reconheceu e entendeu é trocado,** porque o leitor que o agente representa não conhece o projeto.
+- **D18. Arquivo repetido não elimina o trecho, só o deixa por último.** Nos dois projetos poucos arquivos concentram quase todas as mudanças, e
+  eliminar deixava grupo sem trechos. Isso foi visto só por contagem, antes do sorteio.
+- **D19. O sorteio fica num arquivo só,** de onde saem o pacote da pessoa e o caso do agente, e o caso é comparado com o pacote. Sortear de novo a
+  cada comando dava outro trecho quando o projeto andava.
+- **D20. Depois que a pessoa recebe o pacote, a lista, o agente e a chave não mudam.** Se mudarem, as respostas dela não servem, e são outros trechos.
 
 ## Canonical Home & Cross-Links (MANDATORY)
 
