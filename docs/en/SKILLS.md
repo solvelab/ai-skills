@@ -188,9 +188,9 @@ The human-readable view of the catalog: every skill under `skills/`, grouped, wi
 
 ### code-quality
 
-**Triggers**: "review the quality of this change", "score this diff", "did I duplicate something", "is this good code", "is this readable", "dá uma nota pra esse código", "revisa a qualidade", "isso repete código?"
+**Triggers**: "review the quality of this change", "score this diff", "did I duplicate something", "is this good code", "dá uma nota pra esse código", "revisa a qualidade", "isso repete código?"
 
-**What it does**: Reviews the code a change leaves behind: eleven checks in five groups (reuse, other flows, size, the project's way, safety net), each answered with the file and line that prove it, and a closed list of serious problems. A script calculates the score from 0 to 100, and 90 with no serious problem approves. Applied by the `code-quality-reviewer` agent, which only reads; its trial on real changes is in `research/code-quality/`. It also owns the closed list of what makes code hard to read; the `code-readability-reviewer` agent applies it, and a proven "no" fails the change whatever the score
+**What it does**: Reviews the code a change leaves behind: eleven checks in five groups (reuse, other flows, size, the project's way, safety net), each answered with the file and line that prove it, and a closed list of serious problems. A script calculates the score from 0 to 100, and 90 with no serious problem approves. Applied by the `code-quality-reviewer` agent, which only reads; its trial on real changes is in `research/code-quality/`. It also owns the closed list of what makes code hard to read, for whoever writes; no agent applies it, and the score says nothing about it
 
 ### lean-code
 

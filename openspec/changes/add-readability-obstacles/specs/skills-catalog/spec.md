@@ -3,87 +3,31 @@
 ### Requirement: What makes code hard to read has one closed list
 
 The `code-quality` skill SHALL own, in one reference file, the closed list of obstacles to reading: `misleading-name`, `empty-name`, `mixed-jobs`,
-`hidden-trick`, `scattered-path`, `wrong-place` and `noisy-comment`. Each SHALL have a short example in code. The list SHALL say what makes an obstacle
-blocking, that what is normal in the language or the framework is not an obstacle, and that what to do instead never asks for more layers,
-files or comments when a better name or place solves it. It SHALL carry no limit by number, such as lines per function.
+`hidden-trick`, `scattered-path`, `wrong-place` and `noisy-comment`. Each SHALL have a short example in code. The list SHALL say which obstacle to
+correct first, by a simple change that a person would make wrong, would make in the wrong place or would not find where to make. It SHALL say that what is normal in the
+language or the framework is not an obstacle, and that what to do instead never asks for more layers, files or comments when a better name or place solves it. It SHALL
+carry no limit by number, such as lines per function.
 
-It SHALL say who compares the reader's explanation with the request, which is never the reader itself, and that a difference between the two holds the
-change until it is settled. It SHALL name the model and the effort the trial used.
+The list SHALL serve whoever writes, and a person who reviews. It SHALL take no points, and the skill SHALL say that a score does not say whether a person can read the code. The
+catalog SHALL NOT publish an agent that answers whether a person can read a change, unless it passes a trial whose cases, answers and pass rule were committed before its
+paid sessions. Every page that gives the result of such a trial SHALL say whether a person took part in it.
 
 #### Scenario: A long function that reads plainly
 
 - **WHEN** a function is long and every simple change to it would be made in the right place
 - **THEN** its length alone is not an obstacle
 
-#### Scenario: The explanation and the request differ
+#### Scenario: A change with a high score
 
-- **WHEN** whoever has the request finds that the explanation describes something else
-- **THEN** either the code does something else or it misleads, and the change does not pass until that is settled
+- **WHEN** a change scores 100 and nobody checked whether a person could follow it
+- **THEN** the report does not call it readable
+
+#### Scenario: A reader that fails its trial
+
+- **WHEN** an agent that answers yes or no about readability does not meet the pass rule
+- **THEN** it is not published, its text is not adjusted to the same cases, and the record of the trial stays in the repository
 
 ## MODIFIED Requirements
-
-### Requirement: Code quality review has a canonical home
-
-The catalog SHALL publish one skill, `code-quality`, that owns the list of checks applied to the code a change leaves behind, the
-points of each check, the closed list of serious problems and the minimum for approval. It SHALL link to `lean-code` for reuse and
-size and to `bug-hunter` for attacks, instead of repeating them. Rules of a stack SHALL come from the skills of that stack and
-from the project, and the project SHALL win when they disagree.
-
-The checks SHALL be in five groups: `reuse`, `callers`, `size`, `conventions` and `safety`. Each check SHALL end in exactly one of
-`met`, `not-met`, `not-applicable` and `not-examined`. A `not-met` SHALL carry the file and line, what is wrong and what to do
-instead and, when the project already had it, the path of what exists.
-
-The score SHALL be calculated by a script from those answers and never chosen by the model. The same answers SHALL give the same
-score. A problem without proof SHALL take no points and SHALL be listed as a doubt. A problem that was there before the change
-SHALL take no points, except an old line that only fails because of the change, which is a problem of the change. Approved SHALL mean a score of 90 or more and no proven serious problem. A check that was not examined SHALL
-be shown beside the score, and a group where nobody looked at any check that applies SHALL leave
-the change without a score. A proven serious problem SHALL still be shown as not approved. Input the script does not know SHALL be refused.
-A check looked at only in part SHALL be shown beside the score, and a check that does not apply SHALL be listed with its reason.
-
-The skill SHALL say that a proven `READABLE: no` fails the change whatever the score, and that a `READABLE: yes` does not raise the score. The
-script and its points SHALL NOT depend on that answer. A change whose readability nobody checked SHALL be reported so, and never as readable.
-
-The script SHALL ship with a self-test that runs in the pipeline and covers the minimum at 89, 90 and 91.
-
-#### Scenario: A serious problem with a high score
-
-- **WHEN** a change loses few points and one of its proven problems is in the closed list
-- **THEN** it is not approved, whatever the score
-
-#### Scenario: A problem without proof
-
-- **WHEN** a problem has no file and line, or names a file that is not in the tree
-- **THEN** it is listed as a doubt and takes no points
-
-#### Scenario: A whole group was not examined
-
-- **WHEN** every check of a group that applies is `not-examined`
-- **THEN** there is no score, and the answer says which group and why
-
-#### Scenario: A check looked at only in part
-
-- **WHEN** some users of what changed live where the reviewer cannot look
-- **THEN** the line of the score names that check, and the answer says what was not seen
-
-#### Scenario: A misspelled key
-
-- **WHEN** the answers carry a key the script does not know
-- **THEN** there is no result, and the error names the key
-
-#### Scenario: The same answers twice
-
-- **WHEN** the script reads the same answers again
-- **THEN** the score, the lost points and the approval are the same
-
-#### Scenario: An old line that the change makes fail
-
-- **WHEN** a line the change did not touch starts to fail because of what the change does
-- **THEN** it is a problem of the change, and not one that was there before
-
-#### Scenario: A perfect score on code that nobody can follow
-
-- **WHEN** a change scores 100 and the reader of readability answers `READABLE: no` with a blocking obstacle
-- **THEN** the change does not pass, and the score stays 100
 
 ### Requirement: Code volume has a canonical home
 

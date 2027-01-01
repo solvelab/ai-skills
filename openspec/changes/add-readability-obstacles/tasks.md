@@ -9,16 +9,15 @@
 - [ ] E.4 Scope check: this change does what the proposal asked and what belongs to it, and nothing else.
       Only unrelated findings are listed here as follow-ups, not performed (`execute-backlog`)
 
-## 2. Lista, agente e condição em `lean-code`
+## 2. Lista e condição em `lean-code`
 
-- [x] 2.1 `skills/code-quality/references/readability.md`: sete obstáculos com exemplo, o que é impeditivo, o que não é obstáculo, quem compara a
-      explicação com o pedido, a segunda leitura
-- [x] 2.2 `skills/code-quality/SKILL.md`: link para a lista, efeito de `no` e de `yes`, modelo e esforço, versão nova
-- [x] 2.3 `agents/code-readability-reviewer.md` com o contrato das duas rodadas
-- [x] 2.4 `skills/lean-code/SKILL.md`: a condição no degrau 6, na regra do menor diff e em `shrink:`, o link, a nota sobre a medição, versão nova;
+- [x] 2.1 `skills/code-quality/references/readability.md`: sete obstáculos com exemplo, qual corrigir primeiro, o que não é obstáculo
+- [x] 2.2 `skills/code-quality/SKILL.md`: link para a lista, e a frase de que a nota não diz se uma pessoa consegue ler; versão 1.1.0
+- [x] 2.3 `skills/lean-code/SKILL.md`: a condição no degrau 6, na regra do menor diff e em `shrink:`, o link, a nota sobre a medição, versão 1.3.0;
       `skills/lean-code/references/upstream.md` registra a edição em texto literal
-- [x] 2.5 `claude/global/personal-rules.md`: uma linha no bloco *Lean Code*
-- [x] 2.6 `generate.sh`, `docs/en/ARCHITECTURE.md` com a razão da admissão, `docs/en/SKILLS.md` e as cópias geradas
+- [x] 2.4 `claude/global/personal-rules.md`: uma linha no bloco *Lean Code*
+- [x] 2.5 `docs/en/SKILLS.md` e as cópias geradas
+- [x] 2.6 O agente `code-readability-reviewer`, escrito e reprovado nas duas provas, sai do catálogo, de `generate.sh` e de `docs/en/ARCHITECTURE.md`
 
 ## 3. Provas de leitura
 
@@ -44,10 +43,8 @@
       Evidência: `key-second.md`. Os quatro têm chave "sim": a prova não diz nada sobre achar obstáculo em código real
 - [x] 3.8 Piloto e as doze leituras, corrigidas pela regra da emenda 2. **Reprovou**
       Evidência: `results-second.md`. Ordem mantida nas 13 sessões; 8 de 8 inventados e 1 de 4 reais, quando eram precisos 3. US$ 2,84
-- [ ] 3.9 Sessão em que o pedido chega ao agente, pelo despacho real
-- [ ] 3.10 Estabilidade: um "sim" e um "não", três leituras cada
-- [ ] 3.11 Segunda leitura, com um obstáculo corrigido e um contestado
-- [x] 3.12 `results-second.md` e `README.md`, com custo, limites e a ordem conferida no registro de cada sessão
+- [x] 3.9 Sessão em que o pedido chega ao agente, estabilidade e segunda leitura: não foram feitas, porque a prova já tinha reprovado. `results-second.md` diz que nada se sabe sobre elas
+- [x] 3.10 `results-second.md` e `README.md`, com custo, limites e a ordem conferida no registro de cada sessão
 
 ## 4. Simulation & Field Proof (MANDATORY)
 

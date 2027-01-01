@@ -39,7 +39,8 @@ constants, without their values. The strict reading of the rule could count that
 
 Read after the answers were known, by who ran the trial, so this explains nothing for certain.
 
-- In the three wrong rows the agent and the readers saw many of the same places. In row 11 both places the agent called blocking had been named by two of the three readers. In rows 9 and 10 at least one had been.
+- In the three wrong rows the agent and the readers saw many of the same places. In row 11 both places the agent called blocking had been named by two of the three readers. In row 9 one of the three had been named by all of them. In row 10 two of them had described the problem of
+  the only one, at another line of the same file.
 - What differs is the weight. The readers called them something that gets in the way, and still answered that a developer could make a simple change. The agent found a simple change that would go wrong there, and one is enough for `no`.
 - So either the agent is too strict, or the readers are too kind. **This trial cannot tell which**, because nobody in it is a person. The rule was written before the answers, and by it the agent is wrong.
 - Finding one planted obstacle in very small code says little about real code: eight right there, and one of four here.
