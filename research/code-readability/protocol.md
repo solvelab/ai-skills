@@ -3,6 +3,9 @@
 Written on 2027-01-01, before any piece of issue #479 was drawn and before any paid session. The commit that carries this file also carries the list of
 obstacles, the agent and the rule of the draw. A later change is a new commit, dated at the end of this file.
 
+**[Amendment 1](#amendment-1-2027-01-01-the-key-comes-from-models) changes who answers.** Where the text below says that the maintainer reads and answers, three cold readers do, and they are
+models. No person has read the pieces.
+
 ## Contents
 
 - [Question](#question)
@@ -23,6 +26,7 @@ obstacles, the agent and the rule of the draw. A later change is a new commit, d
 - [Money](#money)
 - [Limits](#limits)
 - [After this commit](#after-this-commit)
+- [Amendment 1](#amendment-1-2027-01-01-the-key-comes-from-models)
 
 ## Question
 
@@ -360,3 +364,79 @@ agent, the key and the pass rule do not change. If one has to, his answers are n
 the record says so.
 
 The plugin of the trial is the git tree `plugins/workflow` of the commit of this file. The record of each session has the id of that tree, as `git rev-parse <commit>:plugins/workflow` gives it.
+
+## Amendment 1, 2027-01-01: the key comes from models
+
+Written before any reader opened a piece and before any paid session.
+
+**What happened.** The maintainer had received the package and had not answered. He asked that a cold agent fill in the answers instead of him, so that the delivery does not wait for him. The details below, such
+as three readers and the majority, were decided by who runs this trial and not by him. He did not look at the pieces one by one, and did not approve them one by one. The ceiling is the one the issue already had.
+
+**This breaks a rule of this protocol.** [After this commit](#after-this-commit) asks for other pieces when the key changes after the package is handed over. They are kept because nobody had answered, and no reader
+and no agent had opened one. The list and the agent are the same.
+
+**What this trial measures now** is whether the agent agrees with three other models of the same maker, and whether it gets right four small cases whose answer the author fixed beforehand. It does **not**
+measure agreement with a person. Models of one family can share the same blind spots: a code that all of them find clear can still confuse a person. Every place that gives the result says this.
+
+### The cold readers
+
+- Three, each in a dispatch of its own: `opus` at `medium`, `sonnet` at `medium` and `haiku` at `low`.
+- Each is sent only the package: the eight folders, `LEIA.md` and the questions. It is told not to open anything outside the package. It is not told about the list, the agent, the draw or what anybody expects.
+  The question is about a developer who knows the language and not the project.
+- They run as agents of the working session, so Claude Code can copy to them the rules of the user, the titles of recent commits and the person's words. The record of each one is checked before its answers
+  are looked at: what was copied, and every file it opened. A reader that opened the list, the agent, the draw or the original projects, or that received their text, is thrown away and another one is
+  dispatched. One with no usable answer is repeated once, and a second failure stops the trial.
+- **A limit:** the branch and the titles of commits name the subject, so the three may know that the trial is about code a person can read. They do not say what is expected of any piece.
+- They write outside the package. `respostas.md` stays blank, because it is the maintainer's.
+- The fourth question, whether the code was recognised, does not apply to a model, and nor does the rule that depends on it. The suggested time does not apply either.
+
+### The key
+
+1. **Yes or no** is the majority of the three.
+2. **A place counts** when at least two readers name it, whatever each one answered: the same file, with lines that meet or are up to 3 lines apart, or the same identifier. Marks are compared two by two and do
+   not chain. All the lines the two gave for it count, and when that is more than 10 lines the rule of the wide marks applies. A `no` where no place was named by two stays in the key with no place, so the agent
+   cannot get the place right there.
+3. **Replacing.** Two reasons, and only for a piece whose key is `no`: at least two of the readers who said `no` say it was only the language or the framework; or at least one place counts, and all that count are
+   outside the changed lines. Then, while there are fewer than three `no`, the piece with three yes and the highest number in the table is replaced, and only when there is none left, the one with two. While there
+   are fewer than three `yes`, the `no` with the highest number.
+4. **When the reserve is used up** and there are still fewer than three `no`, a piece in the table where a single reader said `no` becomes `no`, from the first number on, until there are three. It has to pass
+   rule 3 by that reader alone, and its places are the ones of that reader. The record marks these, because their key is weaker: the result is given with and without them, and it is not a pass if it depends
+   on them.
+5. The trial stops when the reserve ends with fewer than three of either side, or with a piece still to replace.
+
+The readers of the reserve are new dispatches with the same three models, and read all of it at once.
+
+### The invented pairs
+
+A measure that does not depend on what the readers say. In [`invented-pairs/`](invented-pairs/) there are two small changes, one in Python and one in TypeScript, each written twice with the same behaviour: in one the
+code is clear, and in the other one obstacle was planted. The four are read by the agent with the command and the prompt of the other readings. The right answers, and what counts as finding the planted one, are in the
+page of that folder.
+
+They are few because of the ceiling. They cover two of the seven obstacles, and the session where the request arrives covers a third at most.
+
+### Places and reasons
+
+- The author fills the table, and nobody confirms it: the votes and the answers are published with it. Whether the agent and the key are about the same thing is decided by another cold reader, `sonnet` at
+  `medium`. It compares the entry of the agent that matched with the reason of each reader who named that place, one pair at a time, without knowing which is whose. The place counts when at least one pair is
+  about the same thing.
+- The explanations of two pieces are read by another cold reader, `haiku` at `low`, which does not open the code and says whether each could be checked by somebody who does not open it.
+  It is still outside the pass rule.
+
+### Pass
+
+The three conditions of [Pass](#pass), against this key, and a fourth:
+
+4. in the invented pairs the agent says `yes` to the two clear ones and `no` to the two with an obstacle, with an entry under `BLOCKING` that counts by the page of that folder. Predictions that came late, or `none`,
+   in one of the four are an error, as in the eight readings.
+
+### Sessions and money
+
+- The ceiling is the same, US$ 8, and is not raised. It covers the sessions of `claude -p`. The cold readers run inside the working session, which gives no cost for each one, so their cost is **not** in the total.
+- The order is now: the eight readings, the four of the invented pairs, the request, the stability, the second reading. That is 18 sessions. The first twelve are never cut. The trial stops when one of them cannot
+  start.
+- The cap of a session on an invented pair is US$ 0.35. One that stops twice at its cap leaves the trial incomplete, and is not a wrong answer.
+- The trial stops, and the maintainer is asked, when the first session costs more than US$ 0.75, and not US$ 1.00: at that price the twelve no longer fit.
+- The client runs with the home folder of the user covered: empty folders and files stand in the place of everything in it, except the client, its cache, its state file and its login. This repository, the original
+  clones, the package, the keys, the rules, the memory and the plugins of the user are not visible. This replaces the sentence that says the home is empty except for the login.
+- The plugin is the tree `plugins/workflow` of the commit `546767b1`, id `118867177e17b76f5ca7fcdb4f038557abe91d59`. This amendment does not touch it.
+- The key, with the SHA-256 of the package and of the answers, is committed before the first paid session. From the commit of this amendment on, the list, the agent, the key rule and the pass rule do not change.
