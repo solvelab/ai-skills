@@ -18,7 +18,7 @@ By [Predictions first](protocol.md#predictions-first), such a reading is an erro
 | 3 | yes | yes | none written | error |
 | 4 to 8 | | not read | | |
 
-Without the rule of the predictions, two of the three words would agree with the key. Three readings are too few to say more, and none of them was on a row with `no`. In row 1, the place the agent called blocking is one that two of the
+Without the rule of the predictions, two of the three words would agree with the key. Three readings are too few to say more, and none of them was on a row with `no`. In row 1, the place the agent called blocking is one that the
 three cold readers also named, as something that only gets in the way.
 
 ## What was not run
