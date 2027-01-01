@@ -61,7 +61,8 @@ o `git push` no mesmo comando e 1441 dão o caminho do corpo numa variável (con
   `devils-advocate.md`. Sem arquivo, ou sem um tipo assim → não há nota, e a pergunta vai junto do plano, numerada à parte, para não parar
   no fim. Chamada que morre ou volta sem a linha → mais uma tentativa; depois, a pergunta.
 - **D15. Push e pull request num comando só**, quando há nota a conferir: a negação do hook barra os dois. Com o hook ausente, a ordem fica
-  por conta do texto.
+  por conta do texto. O arquivo do corpo é escrito num comando anterior: nas simulações 3 e 4 ele foi montado no mesmo comando, e o hook só pôde avisar
+  que não conferiu.
 - **D16. O hook.** `PreToolUse` em `Bash`. Nega `gh pr create` e `gh pr new` quando o branch começa com `backlog/` e o texto não tem uma linha
   válida: ausente, com razão fora da lista, `not passed`, ou `passed` com a nota abaixo do mínimo escrito ou com graves. O branch vem de
   `--head`, do branch criado no mesmo comando ou do `HEAD` da pasta.

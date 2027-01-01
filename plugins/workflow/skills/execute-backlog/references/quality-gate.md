@@ -155,7 +155,8 @@ nothing left → ask. Then correct the line in every place it was written.
 - **The final report also shows the last answer of the reviewer**, whole: it is what proves the line.
 - **The pull request that archives a spec change** comes from a `backlog/` branch too. Its body carries `Quality: none, no code in the change`.
 
-With the line already in the body file, **push and open in one command**, so that a denial stops both:
+**Write the body file first, in a command of its own**: the hook reads it before the command runs, and a file put together there is not checked.
+Then **push and open in one command**, so that a denial stops both:
 
 ```bash
 git push -u origin backlog/<n>-<slug> && gh pr create --title "<title>" --body-file <file> --base <base> --head backlog/<n>-<slug> --assignee "@me"

@@ -274,7 +274,7 @@ it can discover there (tests/lint/build/typecheck).
     Every pull request of the run is opened with `--assignee "@me"`; no `--reviewer`: reviewers come from the
     platform, such as a `CODEOWNERS` file. No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
     and the issue comment to files first, then send push, PR, card move and comment as one batch. With or without one, the push and
-    `gh pr create` go in **one command**, with the quality line already in the body.
+    `gh pr create` go in **one command**, and the body file, with the quality line, is written in an earlier one.
 14. **Sync & report** — once the PR exists, move the card to the review column (`--to review`), and the
     parent's too when the PR closes it, then read the column again after the board's own workflows had time
     to act (*A workflow that pulls the card back* in `references/board-sync.md`); for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
