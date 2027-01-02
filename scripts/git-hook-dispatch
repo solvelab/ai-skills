@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+# HEAD may not exist during git init.
+common=$(git rev-parse --git-common-dir 2>/dev/null) || common=${GIT_DIR:-.git}
+name=${0##*/}
+local_hook="$common/hooks/$name"
+if [ -x "$local_hook" ] && [ ! "$local_hook" -ef "$0" ]; then
+    if [ "$name" != commit-msg ]; then
+        exec "$local_hook" "$@"
+    fi
+    "$local_hook" "$@"
+fi
+if [ "$name" = commit-msg ]; then
+    exec python3 -IB "${0%/*}/check-message.py" "$1"
+fi

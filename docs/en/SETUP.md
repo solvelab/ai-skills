@@ -126,6 +126,31 @@ curl -sSL https://raw.githubusercontent.com/solvelab/ai-skills/master/install.sh
 
 This clones the repo into `~/ai-skills` and, for Claude Code, symlinks each skill into `~/.claude/skills/` (native discovery — no config edits). Use `--legacy` for the old `~/.claude/CLAUDE.md` block instead.
 
+### Codex installation
+
+Both `--tool codex` and `--tool all` require Python 3.7+ and symlink support. They link each
+`~/ai-skills/skills/<name>` into `~/.agents/skills/` for native discovery (Codex CLI 0.180.0).
+Unrelated skills stay in place. **Review the maintainer's [personal rules](../../claude/global/personal-rules.md)
+before installing.** The installer replaces `~/.codex/AGENTS.md` with those portable instructions
+and the expanded [terse-response](../../skills/terse-response/SKILL.md) body. It prints the private
+`~/.codex/backup-*` directory for each replacement. Unchanged files keep their timestamps.
+
+Edit the sources in your fork. Run `~/.codex/sync-personal-rules` after editing. The clone's
+`post-merge` and `post-index-change` hooks run it automatically. A custom `core.hooksPath` can
+bypass those hooks. Reinstall after adding skills or updating the installed scripts.
+
+**Optional global commit checks affect every repository.** Run
+`bash ~/ai-skills/install.sh --tool codex --git-hooks` to set the global `core.hooksPath`
+to `~/.config/git/ai-skills-hooks`. A different global path stops installation. The dispatcher
+runs standard local hooks from the common Git directory and checks the final commit message for
+attribution and co-author trailers. Repository-specific hook paths take precedence.
+
+To disable global checks, verify `git config --global --get core.hooksPath` still points to that directory,
+then run `git config --global --unset core.hooksPath`. To restore earlier instructions, remove the
+two sync links from `~/ai-skills/.git/hooks/`, rename any corresponding `.before-ai-skills` files
+back to their original names and move the saved `AGENTS.md` back to `~/.codex/`. Restore a replaced
+skill by removing its installed link and moving the saved entry back to `~/.agents/skills/`.
+
 ## Option D — Manual install
 
 ```bash
@@ -138,13 +163,8 @@ git clone https://github.com/solvelab/ai-skills.git ~/ai-skills
 mkdir -p ~/.claude/skills
 for s in ~/ai-skills/skills/*/; do ln -sfn "${s%/}" ~/.claude/skills/"$(basename "$s")"; done
 
-# OpenAI Codex — add to ~/.codex/AGENTS.md
-echo '
-# AI Skills
-
-Skills are located at ~/ai-skills/codex/skills/.
-Each skill has an AGENTS.md file with instructions for specific tasks.
-' >> ~/.codex/AGENTS.md
+# OpenAI Codex — review the personal rules in Option C first
+bash ~/ai-skills/install.sh --tool codex
 
 # Cursor — copy inline rules into your project
 # (each .mdc is self-contained; its references/ links resolve through the repository URL,

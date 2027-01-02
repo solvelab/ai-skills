@@ -8,7 +8,7 @@
 # This script clones the repo to ~/ai-skills and wires each tool:
 #   claude   symlinks skills into ~/.claude/skills/ (native discovery)
 #            --legacy appends the Skills block to ~/.claude/CLAUDE.md instead
-#   codex    appends the Skills block to ~/.codex/AGENTS.md
+#   codex    links ~/.agents/skills and installs personal rules (Python 3)
 #   cursor   points at cursor/rules/*.mdc (copy per project)
 #   copilot  points at copilot/instructions/ (copy per project)
 #
@@ -33,6 +33,7 @@ set -euo pipefail
 REPO_URL="${AI_SKILLS_REPO_URL:-https://github.com/solvelab/ai-skills.git}"
 INSTALL_DIR="$HOME/ai-skills"
 LEGACY=0
+GIT_HOOKS=0
 SUPPORTED_TOOLS="claude codex cursor copilot all"
 
 # --- Tool-specific configurations ---
@@ -87,22 +88,7 @@ Each skill has a SKILL.md file. Read the relevant skill before performing any ma
 }
 
 setup_codex() {
-    local CODEX_DIR="$HOME/.codex"
-    local CODEX_MD="$CODEX_DIR/AGENTS.md"
-    local SKILLS_BLOCK='# AI Skills
-
-Skills are located at ~/ai-skills/codex/skills/.
-Each skill has an AGENTS.md file with instructions for specific tasks.'
-
-    mkdir -p "$CODEX_DIR"
-    [ -f "$CODEX_MD" ] || touch "$CODEX_MD"
-
-    if grep -q "# AI Skills" "$CODEX_MD"; then
-        echo "  ⏭️  Codex: Skills section already exists. Skipping."
-    else
-        echo "  ✏️  Codex: Adding Skills section to ~/.codex/AGENTS.md..."
-        printf '\n%s\n' "$SKILLS_BLOCK" >> "$CODEX_MD"
-    fi
+    python3 -I "$INSTALL_DIR/scripts/sync-personal-rules" --install "$GIT_HOOKS"
 }
 
 setup_cursor() {
@@ -130,16 +116,21 @@ while [[ $# -gt 0 ]]; do
             fi
             shift 2
             ;;
+        --git-hooks)
+            GIT_HOOKS=1
+            shift
+            ;;
         --legacy)
             LEGACY=1
             shift
             ;;
         --help|-h)
-            echo "Usage: install.sh [--tool <tool>] [--legacy]"
+            echo "Usage: install.sh [--tool <tool>] [--legacy] [--git-hooks]"
             echo ""
             echo "Tools: claude (default), codex, cursor, copilot, all"
             echo ""
             echo "Options:"
+            echo "  --git-hooks   codex/all: enable global Git attribution checks in every repository"
             echo "  --legacy   Claude Code: append Skills block to ~/.claude/CLAUDE.md"
             echo "             instead of symlinking into ~/.claude/skills/"
             echo ""
@@ -166,6 +157,13 @@ case " $SUPPORTED_TOOLS " in
         exit 1
         ;;
 esac
+
+if [[ "$TOOL" == codex || "$TOOL" == all ]]; then
+    command -v python3 >/dev/null || { echo "Codex installation requires Python 3."; exit 1; }
+elif [ "$GIT_HOOKS" = 1 ]; then
+    echo "--git-hooks requires --tool codex or --tool all"
+    exit 1
+fi
 
 # Check git is installed
 if ! command -v git &> /dev/null; then
