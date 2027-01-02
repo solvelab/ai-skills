@@ -80,6 +80,6 @@
       Evidência: `npx skills add <clone> --list` -> `Found 42 skills`, o mesmo que `ls skills | wc -l`.
 - [x] V.3 README / docs updated where the change alters catalog composition or usage
       Evidência: `docs/en/SETUP.md`, `docs/en/OPERATIONS.md` e `docs/en/SKILLS.md` mudaram; a composição do catálogo é a mesma.
-- [ ] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
+- [x] V.4 Once every task above is `[x]` and the pull request of this change is merged: tick this one and run
       `openspec archive <id> --yes`, on its own branch and pull request. Until then it stays open, and is
       not a gap (`execute-backlog`)
