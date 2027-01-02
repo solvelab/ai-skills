@@ -72,9 +72,10 @@ def publish(path, content, mode):
 
 def install(global_hooks):
     if global_hooks:
-        current = subprocess.run(["git", "config", "--global", "--get", "core.hooksPath"],
+        current = subprocess.run(["git", "-C", str(ROOT), "config", "--global", "--includes",
+                                  "--get-all", "core.hooksPath"],
                                  stdout=subprocess.PIPE, text=True)
-        if current.returncode != 1 and current.stdout.strip() != str(GLOBAL):
+        if current.returncode != 1 and (current.returncode or set(current.stdout.splitlines()) != {str(GLOBAL)}):
             sys.exit("Cannot install --git-hooks over an existing global core.hooksPath")
     for skill in (ROOT / "skills").glob("*/SKILL.md"):
         link(skill.parent, HOME / ".agents/skills" / skill.parent.name)
@@ -98,11 +99,17 @@ def install(global_hooks):
                 (ROOT / "claude/global/hooks/attribution-rite.py").read_bytes(), 0o600)
         names = """applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit
                    prepare-commit-msg commit-msg post-commit pre-rebase post-checkout post-merge
-                   pre-push pre-receive update post-receive post-update pre-auto-gc post-rewrite
-                   sendemail-validate reference-transaction post-index-change""".split()
+                   pre-push pre-receive update proc-receive push-to-checkout post-receive post-update pre-auto-gc post-rewrite
+                   sendemail-validate reference-transaction post-index-change
+                   p4-changelist p4-prepare-changelist p4-post-changelist p4-pre-submit""".split()
         for name in names:
             link(GLOBAL / "dispatch", GLOBAL / name)
-        if current.returncode == 1:
+        # includeIf may supply this value only inside the catalog.
+        direct = subprocess.run(["git", "config", "--global", "--no-includes", "--get",
+                                 "core.hooksPath"], stdout=subprocess.DEVNULL)
+        if direct.returncode not in (0, 1):
+            sys.exit("Cannot read global core.hooksPath")
+        if direct.returncode == 1:
             subprocess.run(["git", "config", "--global", "core.hooksPath", str(GLOBAL)], check=True)
 
 

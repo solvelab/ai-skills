@@ -59,7 +59,8 @@ run() {
     local home="$1"; shift
     mkdir -p "$home"
     set +e
-    OUT="$(HOME="$home" AI_SKILLS_REPO_URL="$ORIGIN" \
+    OUT="$(HOME="$home" GIT_CONFIG_GLOBAL="$home/.gitconfig" XDG_CONFIG_HOME="$home/.config" \
+           AI_SKILLS_REPO_URL="$ORIGIN" \
            GIT_CONFIG_COUNT=2 \
            GIT_CONFIG_KEY_0=protocol.https.allow GIT_CONFIG_VALUE_0=never \
            GIT_CONFIG_KEY_1=protocol.ssh.allow   GIT_CONFIG_VALUE_1=never \
@@ -184,8 +185,13 @@ want_rc 0
 want "index change refreshes rules" grep -qx 'refresh marker' "$RULES"
 finish accept "install: clone-local sync"
 
+run "$H" git config --file "$H/conditional" core.hooksPath "$H/.config/git/ai-skills-hooks"
+run "$H" git config --global "includeIf.gitdir:$C/.git.path" "$H/conditional"
 run "$H" bash "$ROOT/install.sh" --tool codex --git-hooks
 want_rc 0
+run "$H" git config --global --no-includes --get core.hooksPath
+want_rc 0
+want_out "$H/.config/git/ai-skills-hooks"
 OTHER="$H/other"
 run "$H" git init -q "$OTHER"
 want_rc 0
@@ -196,7 +202,7 @@ mkdir -p "$OTHER/.git/hooks"
     printf '%s\n' '#!/bin/sh' 'echo local >> "$1"' > "$hook"
     chmod +x "$hook"
     echo 'foreign marker' >> "$C/skills/terse-response/SKILL.md"
-    run "$H" git -C "$OTHER" "${GIT_ID[@]}" commit --allow-empty -m normal
+    run "$H" git -C "$OTHER" "${GIT_ID[@]}" commit --allow-empty -m "Generated with protoc"
     want_rc 0
     want "local hook runs" grep -qx local "$OTHER/.git/COMMIT_EDITMSG"
     want "foreign repo cannot sync" test -z "$(grep 'foreign marker' "$RULES")"
@@ -210,11 +216,39 @@ mkdir -p "$OTHER/.git/hooks"
     want_rc 0
     want "local refresh survives global opt-in" grep -qx 'foreign marker' "$RULES"
     finish accept "install: post-merge through global dispatcher"
-    run "$H" git config --global core.hooksPath /custom
+    run "$H" git -C "$OTHER" config receive.denyCurrentBranch updateInstead
+    run "$H" git clone -q --no-hardlinks "$OTHER" "$H/source"
+    echo new > "$H/source/new"
+    run "$H" git -C "$H/source" add new
+    run "$H" git -C "$H/source" "${GIT_ID[@]}" commit -qm new
+    run "$H" git -C "$H/source" push origin HEAD
+    want_rc 0
+    want "clean checkout advances on push" grep -qx new "$OTHER/new"
+    finish accept "install: updateInstead without a local hook"
+    run "$H" git init -q "$H/empty"
+    run "$H" git -C "$H/empty" config receive.denyCurrentBranch updateInstead
+    run "$H" git -C "$H/source" push "$H/empty" HEAD
+    want_rc 0
+    want "first push populates empty checkout" grep -qx new "$H/empty/new"
+    finish accept "install: updateInstead on an unborn branch"
+    run "$H" git -C "$H/source" "${GIT_ID[@]}" commit --allow-empty -qm another
+    echo dirty > "$OTHER/new"
+    run "$H" git -C "$H/source" push origin HEAD
+    want_rc_not 0
+    want "dirty checkout is preserved" grep -qx dirty "$OTHER/new"
+    finish refuse "install: updateInstead with local edits"
+    printf '%s\n' '#!/bin/sh' 'echo veto >&2' 'exit 1' > "$OTHER/.git/hooks/push-to-checkout"
+    chmod +x "$OTHER/.git/hooks/push-to-checkout"
+    run "$H" git -C "$H/source" push origin HEAD
+    want_rc_not 0
+    want_out veto
+    finish refuse "install: local push-to-checkout veto"
+    run "$H" git config --file "$H/custom" core.hooksPath /custom
+    run "$H" git config --global --add include.path "$H/custom"
     run "$H" bash "$ROOT/install.sh" --tool all --git-hooks
     want_rc_not 0
     want_out "existing global core.hooksPath"
-    run "$H" git config --global --get core.hooksPath
+    run "$H" git config --global --includes --get core.hooksPath
     want_out "/custom"
     finish refuse "install: keep existing global hook configuration"
 }
