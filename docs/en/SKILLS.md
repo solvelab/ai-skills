@@ -160,7 +160,7 @@ The human-readable view of the catalog: every skill under `skills/`, grouped, wi
 
 **Triggers**: /execute-backlog <n>, "implement issue #N", "pick up this ticket"
 
-**What it does**: Drives an existing backlog item to a validated PR: completeness gate, plan approved before code, branch-per-item, repo-discovered validations sized by what the change can reach, `Closes #n` linking, board moved to review; a split idea runs part by part from its parent; on the person's yes it merges and checks the card reached Done — never merges without that yes, never closes issues itself
+**What it does**: Drives an existing backlog item to a validated PR: completeness gate, plan approved before code, branch-per-item, repo-discovered validations sized by what the change can reach, a quality score for the code before it is sent, `Closes #n` linking, board moved to review; a split idea runs part by part from its parent; on the person's yes it merges and checks the card reached Done — never merges without that yes, never closes issues itself
 
 ### verify-before-claiming
 

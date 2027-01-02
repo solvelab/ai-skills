@@ -14,13 +14,13 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.26.0
+  version: 1.27.0
   category: process
 license: MIT
 compatibility: >-
   Requires the gh CLI (>= 2.73) authenticated with project,read:project scopes, write access to
   the affected repositories, and a local clone (repo mode) or workspace with clones (workspace
-  mode). python3 (stdlib only) for the card script. Reuses the backlog skill's config files.
+  mode). python3 (stdlib only) for the scripts. Reuses the backlog skill's config files.
 ---
 
 # Execute-backlog — backlog item → implemented, validated PR
@@ -77,6 +77,7 @@ it can discover there (tests/lint/build/typecheck).
 - **Board transitions + PR↔issue linking + recovery**: `references/board-sync.md`
 - **Split sets: reading a parent, choosing the next part, closing the set**: `references/split-sets.md`
 - **Having the plan and the result questioned by a cold reader**: `references/devils-advocate.md`
+- **The quality score the code needs before it is sent, and the line that says it**: `references/quality-gate.md`
 
 ## CRITICAL: Safety rails
 
@@ -91,7 +92,8 @@ it can discover there (tests/lint/build/typecheck).
 4. **Scope is law, and what belongs to it is finished here** — the issue's Scope/Out of scope/Acceptance
    criteria bound the work. Each finding of the run gets a destination when it appears: `belongs` is done in
    this issue, without asking; `unrelated` goes to one list, shown at the end with one question; `dropped` is
-   one line. In doubt, it belongs. A few cases still stop and ask, and no issue is created without an answer.
+   one line. In doubt, it belongs. A problem left by a quality review that passed is listed with its line, not
+   corrected (`references/quality-gate.md`). A few cases still stop and ask, and no issue is created without an answer.
    **At the first finding, read *Findings during the run* in `references/execution-flow.md`**: the conditions
    and the cases that ask are there. The restate-before-acting block and the generic off-script guard are
    `verify-before-claiming`.
@@ -223,7 +225,10 @@ it can discover there (tests/lint/build/typecheck).
    table — tier, model, effort and reason on every row — which the user may change
    (`references/execution-flow.md`, *Dispatch by tier*). At level `area` or `full`, **before showing the plan, have it
    questioned**, and correct it; at `local`, no call, unless a standing rule of the person or the project asks for one. **Read `references/devils-advocate.md` before the call, not after it**: it says what
-   the message carries, with model and effort both stated. The plan carries the line of that file either way. **Wait for approval.**
+   the message carries, with model and effort both stated. The plan carries the line of that file either way.
+   When the plan has code, it also says whether the `code-quality-reviewer` agent is available. When it is not and no stand-in
+   is possible, or the ceiling is below `strong`, ask what to do in **a question of its own, with its own number**, which an
+   approval of the plan does not answer (*When there is no score* in `references/quality-gate.md`). **Wait for approval.**
 8. **Card to In progress** — the plan is approved, so move the card before the branch exists and
    before the first edit outside the spec workflow's own directory: the same script with
    `--to in_progress`. Then assign the issue to the session's account, the one `gh` is logged in as:
@@ -260,8 +265,12 @@ it can discover there (tests/lint/build/typecheck).
     pipeline or here. Report honest blockers. With a binding, the commands run as a batch that returns
     exit codes and failing lines; the fix is decided here. A repo that wires an identifier-locale check
     is running one of its own discovered commands — never invent one where none exists.
+    **Then the quality score, when the change has code, at every level, `local` included.** Read
+    `references/quality-gate.md` and follow it here, before step 12. Nothing is pushed before the change passes or
+    the person accepts it.
 12. **Question the result, then the acceptance sweep** — at level `area` or `full`, or where a standing rule asks, have the result questioned first,
-    with the message, the model and the effort that `references/devils-advocate.md` asks for; what it changes is checked again before going on. Then walk the item's checkboxes one by one, assign each a verdict backed by
+    with the message, the model and the effort that `references/devils-advocate.md` asks for; what it changes is checked again before going on, and code changed here goes back to the quality reviewer
+    (*The final version* in `references/quality-gate.md`). Then walk the item's checkboxes one by one, assign each a verdict backed by
     the validation evidence, tick the proven ones in the issue body (surgical read-modify-write),
     and gate on the rest: nothing that belongs is left out, an unmet criterion the run can still solve goes
     back to step 9 (or asks, rail 4), and only what depends on something outside the run is a gap, which stops
@@ -274,16 +283,18 @@ it can discover there (tests/lint/build/typecheck).
     the parent only when the last part proved the whole set; others reference `Relates to <issue-url>`, plus the evidence table, the check level with its reason and the checks left
     out, the simulation's measured counts when the item shipped a runtime artifact, an **Included during the
     run** section when a finding was solved here, the line of the check that nothing that belongs was left out,
-    always, the lines of `references/devils-advocate.md` with what is open, and a **Known gaps** section when the sweep left anything
+    always, the lines of `references/devils-advocate.md` with what is open, the quality line of that repository with what is
+    left (`references/quality-gate.md`, in every pull request), and a **Known gaps** section when the sweep left anything
     unticked (the archive task aside) or a finding was set apart or left out.
     Where the repo gates on a spec rite, the body also carries the line that gate reads — the change id, or the written waiver and its reason (`references/spec-rite.md`).
     Every pull request of the run is opened with `--assignee "@me"`; no `--reviewer`: reviewers come from the
     platform, such as a `CODEOWNERS` file. No auto-merge. Follow `conventional-commit` PR rules when present. With a binding, write the body
-    and the issue comment to files first, then send push, PR, card move and comment as one batch.
+    and the issue comment to files first, then send push, PR, card move and comment as one batch. With or without one, the push and
+    `gh pr create` go in **one command**, and the body file, with the quality line, is written in an earlier one.
 14. **Sync & report** — once the PR exists, move the card to the review column (`--to review`), and the
     parent's too when the PR closes it, then read the column again after the board's own workflows had time
     to act (*A workflow that pulls the card back* in `references/board-sync.md`); for a part, check what the PR closes (`references/split-sets.md`); comment on the issue with
-    links to the PR(s), the criteria table, the same **Included during the run** list, the same questioning lines and the **roles line**,
+    links to the PR(s), the criteria table, the same **Included during the run** list, the same questioning lines, the quality line with what is left, and the **roles line**,
     every value read from GitHub at that moment, never written from memory
     (`gh issue view <n> --json author,assignees` and `gh pr view <pr> --json author,assignees,reviewRequests`):
     `Roles: created by @<author> · assigned to @<login> · pull request by @<author> · reviewers requested: none`,
@@ -291,11 +302,12 @@ it can discover there (tests/lint/build/typecheck).
     the complete run is the pipeline's, read its result, or say that it was not read. Present summary:
     the roles line, what changed, validation evidence, the check level, the checklist items applied by title and where the complete run
     happened, the criteria table with every verdict, the column moves the script confirmed, the line of
-    the check that nothing that belongs was left out, the questioning lines with what is open, the lists of
+    the check that nothing that belongs was left out, the questioning lines with what is open, the quality line with what is left and the last answer of the reviewer, the lists of
     findings (included, unrelated, what depends on something outside the run) with the one question about the
     unrelated ones, for each finding set apart the offer to execute its item now, in this session
     (*A finding set apart* in `references/split-sets.md`).
-    Until the merge, what a review finds and belongs goes to the same branch. For a part, also where the set stands: the part
+    Until the merge, what a review finds and belongs goes to the same branch; code corrected then follows *The final version* in
+    `references/quality-gate.md` before its push, and the line is corrected. For a part, also where the set stands: the part
     that comes next, or that the set is done. For dispatched slices, also the model each
     one used, the escalations and the tokens the harness reported, or that it reported none. A change
     left active on purpose is reported as pending, naming what closes it.
@@ -355,7 +367,7 @@ it can discover there (tests/lint/build/typecheck).
     - **Spec rite**: once the pull request is merged and every other task of the change is ticked (one still open →
       report the archive as pending, naming the task), archive the change on its own branch, `backlog/<n>-archive`,
       cut from the default branch just fetched, and its own pull request carrying `Relates to #<n>`
-      (`references/spec-rite.md`). Show its file list, then merge it under the same yes and the same readings,
+      and its quality line (`references/spec-rite.md`). Show its file list, then merge it under the same yes and the same readings,
       or report it pending, with the reason. Path filters that skip it are no reason to merge it with no
       checks: the question never read its head.
     - **Split set**: the check names the part the merge left free, or that the set is done

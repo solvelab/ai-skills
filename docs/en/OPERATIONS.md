@@ -106,7 +106,7 @@ The rules file states that every code change starts as a backlog item ([`backlog
 it — and the failure mode is specific: a request to *diagnose* something drifts into implementing the
 fix, and no new prompt ever arrives to trigger the rite.
 
-Seven hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
+Eight hooks under `claude/global/hooks/` close that gap, each on the harness event where its rule can
 be measured. This is the complete wiring; every block is optional, and each hook is described below.
 
 ```jsonc
@@ -156,6 +156,16 @@ be measured. This is the complete wiring; every block is optional, and each hook
           {
             "type": "command",
             "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/attribution-rite.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/YOUR_USER/ai-skills/claude/global/hooks/quality-rite.py",
             "timeout": 10
           }
         ]
@@ -243,6 +253,17 @@ cannot read lets the command run, with a message. `ATTRIBUTION_RITE_MODE=inform`
 command, is for a project whose rules require the use of AI to be declared, after the person said yes. The rule
 is in [`conventional-commit`](../../skills/conventional-commit/); what the hook does not see is in its docstring.
 Turning the signature off at the source is in [the setup guide](SETUP.md#turn-the-ai-signature-off).
+
+**The quality rite.** `claude/global/hooks/quality-rite.py` is a `PreToolUse` hook on `Bash`. It denies
+`gh pr create` from a `backlog/` branch when the text of the pull request has no valid line of the quality score, so
+a `git push` in the same command does not run either. The form of the line is judged by
+[`quality-gate.py`](../../skills/execute-backlog/references/quality-gate.py). When the hook cannot read the whole text
+and finds no valid line in what it read, or cannot load that script, the command runs with a message that the line was
+not checked. `QUALITY_RITE_MODE=inform`, exported or prefixed to one command, turns the denial into a message: it is
+for a mistake of the hook, only after the person said yes. The hook does not see whether the line is true or is of the
+final version, nor a `git push` alone, `gh pr edit`, `gh api`, an MCP tool, a browser or a branch with another name;
+the rest is in its docstring. When a change is scored is in
+[`quality-gate.md`](../../skills/execute-backlog/references/quality-gate.md).
 
 **The UI design reminder.** `claude/global/hooks/ui-design-reminder.py` is a `PreToolUse` hook on the skill
 tool and on file writes. The [`ui-design`](../../skills/ui-design/) skill loads by itself when a request talks about

@@ -40,7 +40,7 @@ contract is `full`, and three hundred isolated lines can be `local`.
 
 | Level | The change | Tests | Adversarial review |
 |---|---|---|---|
-| `local` | isolated: every direct user of it was found and read, the effect ends there, and no shared piece is touched | of the changed files and of whatever uses them directly | in the conversation, only the checklist items that fit, each one named by its title; no review agent |
+| `local` | isolated: every direct user of it was found and read, the effect ends there, and no shared piece is touched | of the changed files and of whatever uses them directly | in the conversation, only the checklist items that fit, each one named by its title; no agent for this review |
 | `area` | behavior changed inside one module, and the effect goes past the direct users or through several files of it | of the module and of whatever depends on it | one, limited to the diff and to the lines of attack that fit |
 | `full` | a shared or sensitive piece | every discovered validation | complete |
 
@@ -79,6 +79,10 @@ non-trivial logic does not change either (`lean-code`).
 
 **Who questions:** in `area` and `full` a cold reader compares the plan, and later the result, with the request; in `local`, no
 one does, unless a standing rule asks for it (`references/devils-advocate.md`). It does not replace the adversarial review, which looks for how the change breaks.
+
+**Who scores the quality:** the `code-quality-reviewer` agent, in the **three** levels, whenever the change has code
+(`references/quality-gate.md`). The "no agent" of the `local` row is only about the adversarial review. The order: the
+validations, the adversarial review, the quality score, and then the questioning of the result.
 
 **Who reviews:** the depth per level is `bug-hunter`; whether an agent does it in `area` and `full` is
 `agent-delegation`. An agent receives the diff, the level and the lines of attack to use.

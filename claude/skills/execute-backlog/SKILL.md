@@ -14,13 +14,13 @@ description: >-
   backlog), for merging PRs this run did not open, for deploying, or for non-GitHub trackers.
 metadata:
   author: solvelab
-  version: 1.26.0
+  version: 1.27.0
   category: process
 license: MIT
 compatibility: >-
   Requires the gh CLI (>= 2.73) authenticated with project,read:project scopes, write access to
   the affected repositories, and a local clone (repo mode) or workspace with clones (workspace
-  mode). python3 (stdlib only) for the card script. Reuses the backlog skill's config files.
+  mode). python3 (stdlib only) for the scripts. Reuses the backlog skill's config files.
 ---
 
 Read and follow all instructions in ~/ai-skills/skills/execute-backlog/SKILL.md

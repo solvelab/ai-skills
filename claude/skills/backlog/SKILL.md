@@ -14,7 +14,7 @@ description: >-
   for creating pull requests, or for non-GitHub trackers (Jira, Linear, Trello).
 metadata:
   author: solvelab
-  version: 1.18.0
+  version: 1.19.0
   category: process
 license: MIT
 compatibility: >-

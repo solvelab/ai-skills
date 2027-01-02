@@ -32,6 +32,8 @@ the written waiver and its reason (omit the whole line in a repo with no spec ri
 its checklist items by title (`bug-hunter`, *Depth by check level*); what is left out, each with its reason; where the complete run happens (`references/validation-matrix.md`, *Check level*)
 **Risks**: item risks + anything new found in re-analysis
 **Questioning**: the line, and the open questions when there are any (`references/devils-advocate.md`)
+**Quality review**: the reviewer is available, or a stand-in is; neither, or a ceiling below `strong` → question <number>, answered apart from the
+approval; or no code in the plan (`references/quality-gate.md`)
 **Out of scope (respected)**: restate the issue's exclusions
 ```
 
@@ -98,11 +100,13 @@ the issue flow there are two, and neither takes a row in the slice table unless 
 | Batch | Commands | Written here first | Read here after |
 |---|---|---|---|
 | Validation | every command the check level calls for, on the final tree | the list, in order, and which ones may be missing | exit codes and failing lines; a fix is decided here, and what it touched is checked again (`references/validation-matrix.md`, *After a fix*) |
-| Closing | commit, push, `gh pr create --body-file`, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree; the exact paths to stage | one call that reads the PR, its files and the card, at least 30 seconds after the PR opened (`references/board-sync.md`, *A workflow that pulls the card back*) |
+| Closing | commit, push and `gh pr create --body-file` in one command, `move-card.py --to review`, `gh issue comment --body-file` | commit message, PR body and comment, each in a file outside the work tree, the quality line already in the last two; the exact paths to stage | one call that reads the PR, its files and the card, at least 30 seconds after the PR opened (`references/board-sync.md`, *A workflow that pulls the card back*) |
 
 With `light` unbound, both run in the calling loop and the plan says so. Merging is in neither: the merge
 of step 15 runs in the calling loop, after the person's yes (`agent-delegation` keeps it out of every batch).
 A batch that stops halfway returns what already ran, and the calling loop continues from there. It never sends the same batch again, because a pull request or a comment would be duplicated.
+A denial of the quality hook stops the batch: the agent returns the message. Only the calling loop writes the quality line
+(`references/quality-gate.md`).
 
 ## Findings during the run
 
@@ -137,6 +141,9 @@ decides the destination, never an agent.
 3. It follows the check level of the item. When it reaches further than the plan, the level goes up
    (`references/validation-matrix.md`).
 4. Solve the cause for every caller, not only the place where it showed (`lean-code`), and go on.
+
+**One exception**: a problem left by a quality review that passed is listed with the line of the score and not corrected, unless an
+acceptance criterion depends on it (`references/quality-gate.md`).
 
 ### The cases that still ask
 
@@ -181,6 +188,7 @@ out with a new commit that reverts it. Both go in **Known gaps**.
   Example: `Checked before the pull request: 3 findings belong, 2 solved here, 1 set apart by the person.`
 - **The questioning lines** (`references/devils-advocate.md`): the plan's, the result's and any other of the run, in the pull request, in that same issue comment
   and in the final report.
+- **The quality line** (`references/quality-gate.md`, *Where the line goes*): in the same three places, with what is left below it.
 - **A finding set apart** gets its offer in the final report: execute its item now, in this same
   session, or after the merge when it needs the code of this pull request. "It can start too" is not an offer.
 - **Unrelated findings** are listed at the end, also when the run stops before the pull request, with one
@@ -191,8 +199,9 @@ out with a new commit that reverts it. Both go in **Known gaps**.
 
 What a review or a check finds after the pull request is open follows the same table, and what belongs goes
 to the same branch. Check what the fix touched and the complete run (*After a fix* in
-`references/validation-matrix.md`), then update the pull request body and that same comment, the
-**Included during the run** list in both, and with it the line of the check before the pull request and the questioning
+`references/validation-matrix.md`). When it changed code, have it reviewed before the push (*The final version* in
+`references/quality-gate.md`). Then update the pull request body and that same comment, the
+**Included during the run** list in both, and with it the line of the check before the pull request, the quality line when the code was reviewed again, and the questioning
 lines when one was settled, instead of posting another. The run ends at the merge and its closing check (step 15 in SKILL.md), not at the open
 pull request.
 

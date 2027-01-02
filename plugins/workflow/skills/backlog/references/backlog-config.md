@@ -62,6 +62,10 @@ spec_rite:
 # See "Execution" below.
 # execution: {ceiling: ..., tiers: {...}}
 
+# Optional — the lowest quality score a change may be sent with; absent → 90. See "Quality" below.
+# quality:
+#   minimum_score: 90
+
 # Optional — `off` turns the board standard check off. See "Board standard" below.
 # board_standard: off
 ```
@@ -134,6 +138,25 @@ execution:
   tier is unbound. Never guess a replacement.
 - **Which file answers** follows *Precedence* above, file by file. In workspace mode it is always the
   workspace `backlog.yml`, for every affected repo: one run has one calling loop and one binding.
+
+## Quality (`quality`)
+
+The lowest score, from the quality review of `execute-backlog`, that a change may be sent with.
+
+```yaml
+quality:
+  minimum_score: 85     # whole number from 0 to 100; absent → 90
+```
+
+- **Key absent** ⇒ the minimum is 90.
+- **Any other value** (above 100, negative, a fraction, a quoted number, a text) ⇒ it is reported and 90 is used.
+- **Block form only**, as above: the config reader takes the inline `quality: {minimum_score: 85}` as a text, so it
+  is reported and 90 is used.
+- **Which file answers** follows *Precedence* above, file by file. In workspace mode each affected repo has its own
+  answer: its `.github/backlog.yml` when it has one, even without `quality`, else the workspace `backlog.yml`.
+
+It is consumed by the `execute-backlog` skill (its protocol is the file
+`skills/execute-backlog/references/quality-gate.md` in that skill).
 
 ## Board standard (`board_standard`)
 

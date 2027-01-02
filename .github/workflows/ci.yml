@@ -205,6 +205,10 @@ jobs:
         # Scores invented answers over a tree in a temporary directory; no network (#475).
         run: python3 skills/code-quality/references/score.py --selftest
 
+      - name: Quality gate self-test (the shipped script is itself gated)
+        # Judges invented score lines with configs in a temporary directory; no network (#476).
+        run: python3 skills/execute-backlog/references/quality-gate.py --selftest
+
       - name: Execution cost report self-test (the shipped script is itself gated)
         # Reads invented transcripts in a temporary directory; no network and no real session (#317).
         run: python3 research/execution-routing/measure.py --selftest
@@ -219,6 +223,10 @@ jobs:
       - name: Attribution rite hook self-test (the shipped hook is itself gated)
         # Drives the decisions over files in a temporary directory; no network (#472).
         run: python3 claude/global/hooks/attribution-rite.py --selftest
+
+      - name: Quality rite hook self-test (the shipped hook is itself gated)
+        # Drives the decisions over work trees in a temporary directory; no network (#476).
+        run: python3 claude/global/hooks/quality-rite.py --selftest
 
       - name: Backlog rite hook self-test (the shipped hook is itself gated)
         run: python3 claude/global/hooks/backlog-rite.py --selftest
