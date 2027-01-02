@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Install native skills and render the shared rules. No arguments refreshes rules only."""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HOME = Path.home()
+ROOT = HOME / "ai-skills"
+CODEX = HOME / ".codex"
+SYNC = CODEX / "sync-personal-rules"
+GLOBAL = HOME / ".config/git/ai-skills-hooks"
+
+
+def render():
+    rules = (ROOT / "claude/global/personal-rules.md").read_text(encoding="utf-8")
+    terse = (ROOT / "skills/terse-response/SKILL.md").read_text(encoding="utf-8")
+    # Fail before replacing instructions if the shared source loses a boundary.
+    rules = rules[rules.index("## Collaboration Style"):rules.index("- The register itself")]
+    for start, end in [
+        ("- Three things are questioned", "- Full doctrine, templates"),
+        ("- This is enforced, not only remembered:", "- Full doctrine, exception"),
+        ("- This is enforced, not only remembered:", "## Terse Response"),
+    ]:
+        i = rules.index(start)
+        rules = rules[:i] + rules[rules.index(end, i):]
+    rules = rules.replace("../../skills/", "~/ai-skills/skills/")
+    rules = rules.replace("(`~/.claude`)", "including `~/.codex` and `~/.claude`")
+    rules = rules.replace("`ExitPlanMode`", "plan approval")
+    header = """# Personal rules for Codex
+Refresh with ~/.codex/sync-personal-rules after editing the shared rules or terse-response.
+Read the matching SKILL.md under ~/.agents/skills before working. Treat slash commands as skill workflows.
+Check new identifiers against code-locale before editing and review the diff before delivery.
+Review high-impact actions, costly decisions and deep analyses for counterarguments before proceeding.
+
+"""
+    return header + rules + terse.split("\n---\n", 1)[1]
+
+
+def backup(path):
+    if path.is_symlink() or path.exists():
+        directory = Path(tempfile.mkdtemp(prefix="backup-", dir=CODEX))
+        print(f"Saving {path} in {directory}")
+        shutil.move(str(path), str(directory / path.name))
+
+
+def link(target, path):
+    if path.is_symlink() and os.readlink(path) == str(target):
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    backup(path)
+    path.symlink_to(target)
+
+
+def publish(path, content, mode):
+    if path.is_file() and not path.is_symlink():
+        if path.read_bytes() == content and path.stat().st_mode & 0o777 == mode:
+            return
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(content)
+        os.fchmod(tmp.fileno(), mode)
+    try:
+        backup(path)
+        os.replace(tmp.name, path)
+    finally:
+        if os.path.exists(tmp.name):
+            os.unlink(tmp.name)
+
+
+def install(global_hooks):
+    if global_hooks:
+        current = subprocess.run(["git", "-C", str(ROOT), "config", "--global", "--includes",
+                                  "--get-all", "core.hooksPath"],
+                                 stdout=subprocess.PIPE, text=True)
+        if current.returncode != 1 and (current.returncode or set(current.stdout.splitlines()) != {str(GLOBAL)}):
+            sys.exit("Cannot install --git-hooks over an existing global core.hooksPath")
+        # includeIf may supply this value only inside the catalog.
+        direct = subprocess.run(["git", "config", "--global", "--no-includes", "--get",
+                                 "core.hooksPath"], stdout=subprocess.DEVNULL)
+        if direct.returncode not in (0, 1):
+            sys.exit("Cannot read global core.hooksPath")
+        if direct.returncode == 1:
+            # Git cannot expose values in inactive includeIf branches. A global
+            # write after such an include could silently mask another checkout's hooks.
+            conditions = subprocess.run(
+                ["git", "-C", str(ROOT), "config", "--global", "--includes", "--name-only",
+                 "--get-regexp", r"^includeif\..*\.path$"],
+                stdout=subprocess.PIPE, text=True)
+            catalog_only = f"includeif.gitdir:{ROOT}/.git.path"
+            if conditions.returncode not in (0, 1) or any(
+                    key != catalog_only for key in conditions.stdout.splitlines()):
+                sys.exit("Cannot safely set core.hooksPath with conditional Git includes")
+    for skill in (ROOT / "skills").glob("*/SKILL.md"):
+        link(skill.parent, HOME / ".agents/skills" / skill.parent.name)
+    publish(SYNC, Path(__file__).read_bytes(), 0o700)
+    common = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--git-common-dir"],
+                                     text=True).strip()
+    for name in ("post-merge", "post-index-change"):
+        hook = ROOT / common / "hooks" / name
+        if hook.exists() and not hook.samefile(SYNC):
+            saved = hook.with_name(name + ".before-ai-skills")
+            if saved.exists() or saved.is_symlink():
+                sys.exit(f"Cannot preserve {hook}: {saved} already exists")
+            hook.rename(saved)
+        link(SYNC, hook)
+    if global_hooks:
+        # A checkout in the catalog must not change executable code in other repositories.
+        GLOBAL.mkdir(parents=True, exist_ok=True)
+        publish(GLOBAL / "dispatch", (ROOT / "scripts/git-hook-dispatch").read_bytes(), 0o700)
+        publish(GLOBAL / "check-message.py", (ROOT / "scripts/check-message.py").read_bytes(), 0o600)
+        publish(GLOBAL / "attribution-rite.py",
+                (ROOT / "claude/global/hooks/attribution-rite.py").read_bytes(), 0o600)
+        names = """applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit
+                   prepare-commit-msg commit-msg post-commit pre-rebase post-checkout post-merge
+                   pre-push pre-receive update proc-receive push-to-checkout post-receive post-update pre-auto-gc post-rewrite
+                   sendemail-validate reference-transaction post-index-change
+                   p4-changelist p4-prepare-changelist p4-post-changelist p4-pre-submit""".split()
+        for name in names:
+            link(GLOBAL / "dispatch", GLOBAL / name)
+        if direct.returncode == 1:
+            subprocess.run(["git", "config", "--global", "core.hooksPath", str(GLOBAL)], check=True)
+
+
+if __name__ == "__main__":
+    hook = Path(sys.argv[0])
+    if hook.name in ("post-merge", "post-index-change"):
+        saved = hook.with_name(hook.name + ".before-ai-skills")
+        if os.access(saved, os.X_OK):
+            subprocess.run([str(saved), *sys.argv[1:]], check=True)
+        if not Path.cwd().samefile(ROOT):
+            sys.exit(0)
+    elif sys.argv[1:] in (["--install", "0"], ["--install", "1"]):
+        CODEX.mkdir(parents=True, exist_ok=True)
+        install(sys.argv[2] == "1")
+    publish(CODEX / "AGENTS.md", render().encode(), 0o600)

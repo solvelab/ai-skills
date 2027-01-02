@@ -59,7 +59,8 @@ run() {
     local home="$1"; shift
     mkdir -p "$home"
     set +e
-    OUT="$(HOME="$home" AI_SKILLS_REPO_URL="$ORIGIN" \
+    OUT="$(HOME="$home" GIT_CONFIG_GLOBAL="$home/.gitconfig" XDG_CONFIG_HOME="$home/.config" \
+           AI_SKILLS_REPO_URL="$ORIGIN" \
            GIT_CONFIG_COUNT=2 \
            GIT_CONFIG_KEY_0=protocol.https.allow GIT_CONFIG_VALUE_0=never \
            GIT_CONFIG_KEY_1=protocol.ssh.allow   GIT_CONFIG_VALUE_1=never \
@@ -150,18 +151,123 @@ want_out "Adding Skills section to ~/.claude/CLAUDE.md"
 want "CLAUDE.md carries the Skills block" grep -q "## Skills" "$H1/.claude/CLAUDE.md"
 finish accept "install: --legacy"
 
-# ── 4. --tool codex ───────────────────────────────────────────────────────
-run "$H1" bash "$ROOT/install.sh" --tool codex
+# ── 4. Native discovery, replacement and local refresh ────────────────────
+H="$WORK/codex home"
+C="$H/ai-skills"
+RULES="$H/.codex/AGENTS.md"
+mkdir -p "$H/.codex" "$H/.agents/skills/other"
+echo original > "$RULES"
+ln -s missing "$H/.agents/skills/backlog"
+run "$H" bash "$ROOT/install.sh" --tool codex
 want_rc 0
-want_out "Adding Skills section to ~/.codex/AGENTS.md"
-want "AGENTS.md carries the block" grep -q "# AI Skills" "$H1/.codex/AGENTS.md"
-finish accept "install: --tool codex"
+for skill in "$C"/skills/*/SKILL.md; do
+    dir="${skill%/*}"
+    want "native link for ${dir##*/}" test "$(readlink "$H/.agents/skills/${dir##*/}")" = "$dir"
+done
+want "unrelated skill preserved" test -d "$H/.agents/skills/other"
+want "previous rules saved" grep -qx original "$H"/.codex/backup-*/AGENTS.md
+want "previous link saved" test -L "$H"/.codex/backup-*/backlog
+want "terse body" grep -q '^## Turning it on and off' "$RULES"
+want "personal rules" grep -q '^## Collaboration Style' "$RULES"
+want "no includes or Claude hooks" test -z "$(grep -E '^@|locale-rite.py|Model & Effort Tiering' "$RULES")"
+run "$H" git config --global --get core.hooksPath
+want_rc 1
+finish accept "install: native discovery and portable rules"
+
+run "$H" bash "$ROOT/install.sh" --tool all
+want_rc 0
+want "no redundant backups" test "$(find "$H/.codex" -name AGENTS.md | wc -l)" -eq 2
+finish accept "install: unchanged rules on repeat"
+
+echo 'refresh marker' >> "$C/skills/terse-response/SKILL.md"
+run "$H" git -C "$C" add skills/terse-response/SKILL.md
+want_rc 0
+want "index change refreshes rules" grep -qx 'refresh marker' "$RULES"
+finish accept "install: clone-local sync"
+
+run "$H" git config --file "$H/conditional" core.hooksPath "$H/.config/git/ai-skills-hooks"
+run "$H" git config --global "includeIf.gitdir:$C/.git.path" "$H/conditional"
+run "$H" git config --file "$H/custom" core.hooksPath /custom
+run "$H" git config --global "includeIf.gitdir:$H/other/.git.path" "$H/custom"
+run "$H" git config --global core.editor vi
+cp "$H/.gitconfig" "$H/before"
+run "$H" bash "$ROOT/install.sh" --tool codex --git-hooks
+want_rc_not 0
+want_out "conditional Git includes"
+want "conditional paths unchanged" cmp "$H/before" "$H/.gitconfig"
+finish refuse "install: never mask another checkout's conditional hooks"
+run "$H" git config --global --unset "includeIf.gitdir:$H/other/.git.path"
+run "$H" bash "$ROOT/install.sh" --tool codex --git-hooks
+want_rc 0
+run "$H" git config --global --no-includes --get core.hooksPath
+want_rc 0
+want_out "$H/.config/git/ai-skills-hooks"
+OTHER="$H/other"
+run "$H" git init -q "$OTHER"
+want_rc 0
+finish accept "install: optional global hooks allow git init"
+mkdir -p "$OTHER/.git/hooks"
+{
+    hook="$OTHER/.git/hooks/commit-msg"
+    printf '%s\n' '#!/bin/sh' 'echo local >> "$1"' > "$hook"
+    chmod +x "$hook"
+    echo 'foreign marker' >> "$C/skills/terse-response/SKILL.md"
+    run "$H" git -C "$OTHER" "${GIT_ID[@]}" commit --allow-empty -m "Generated with protoc"
+    want_rc 0
+    want "local hook runs" grep -qx local "$OTHER/.git/COMMIT_EDITMSG"
+    want "foreign repo cannot sync" test -z "$(grep 'foreign marker' "$RULES")"
+    finish accept "install: global dispatcher chains local hooks"
+    printf '%s\n' 'echo "Co-Authored-By: example" >> "$1"' >> "$hook"
+    run "$H" git -C "$OTHER" "${GIT_ID[@]}" commit --allow-empty -m normal
+    want_rc_not 0
+    want_out "Commit rejected"
+    finish refuse "install: signature added by local hook"
+    run "$H" git -C "$C" hook run post-merge -- 0
+    want_rc 0
+    want "local refresh survives global opt-in" grep -qx 'foreign marker' "$RULES"
+    finish accept "install: post-merge through global dispatcher"
+    run "$H" git -C "$OTHER" config receive.denyCurrentBranch updateInstead
+    run "$H" git clone -q --no-hardlinks "$OTHER" "$H/source"
+    echo new > "$H/source/new"
+    run "$H" git -C "$H/source" add new
+    run "$H" git -C "$H/source" "${GIT_ID[@]}" commit -qm new
+    run "$H" git -C "$H/source" push origin HEAD
+    want_rc 0
+    want "clean checkout advances on push" grep -qx new "$OTHER/new"
+    finish accept "install: updateInstead without a local hook"
+    run "$H" git init -q "$H/empty"
+    run "$H" git -C "$H/empty" config receive.denyCurrentBranch updateInstead
+    run "$H" git -C "$H/source" push "$H/empty" HEAD
+    want_rc 0
+    want "first push populates empty checkout" grep -qx new "$H/empty/new"
+    finish accept "install: updateInstead on an unborn branch"
+    run "$H" git -C "$H/source" "${GIT_ID[@]}" commit --allow-empty -qm another
+    echo dirty > "$OTHER/new"
+    run "$H" git -C "$H/source" push origin HEAD
+    want_rc_not 0
+    want "dirty checkout is preserved" grep -qx dirty "$OTHER/new"
+    finish refuse "install: updateInstead with local edits"
+    printf '%s\n' '#!/bin/sh' 'echo veto >&2' 'exit 1' > "$OTHER/.git/hooks/push-to-checkout"
+    chmod +x "$OTHER/.git/hooks/push-to-checkout"
+    run "$H" git -C "$H/source" push origin HEAD
+    want_rc_not 0
+    want_out veto
+    finish refuse "install: local push-to-checkout veto"
+    run "$H" git config --file "$H/custom" core.hooksPath /custom
+    run "$H" git config --global --add include.path "$H/custom"
+    run "$H" bash "$ROOT/install.sh" --tool all --git-hooks
+    want_rc_not 0
+    want_out "existing global core.hooksPath"
+    run "$H" git config --global --includes --get core.hooksPath
+    want_out "/custom"
+    finish refuse "install: keep existing global hook configuration"
+}
 
 # ── 5. --tool all ─────────────────────────────────────────────────────────
 run "$H1" bash "$ROOT/install.sh" --tool all
 want_rc 0
 want_out "0 skill(s) symlinked into ~/.claude/skills/ ($SKILL_COUNT already up to date)"
-want_out "Codex: Skills section already exists"
+want "all installs native skills" test -L "$H1/.agents/skills/backlog"
 want_out "Cursor: rules are in"
 want_out "Copilot: instructions are in"
 want_out "installed successfully for all"

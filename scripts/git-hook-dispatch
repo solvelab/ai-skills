@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+# HEAD may not exist during git init.
+common=$(git rev-parse --git-common-dir 2>/dev/null) || common=${GIT_DIR:-.git}
+name=${0##*/}
+local_hook="$common/hooks/$name"
+if [ -x "$local_hook" ] && [ ! "$local_hook" -ef "$0" ]; then
+    if [ "$name" != commit-msg ]; then
+        exec "$local_hook" "$@"
+    fi
+    "$local_hook" "$@"
+fi
+# Presence of push-to-checkout overrides updateInstead, even without a local hook.
+if [ "$name" = push-to-checkout ]; then
+    git update-index -q --ignore-submodules --refresh
+    git diff-files --quiet --ignore-submodules --
+    # The first push to an unborn branch starts from the empty tree.
+    base=$(git rev-parse --verify -q HEAD) || base=$(git hash-object -t tree --stdin </dev/null)
+    git diff-index --cached --quiet --ignore-submodules "$base" --
+    exec git read-tree -u -m "$1"
+fi
+if [ "$name" = proc-receive ]; then
+    echo "Missing local proc-receive hook" >&2
+    exit 1
+fi
+if [ "$name" = commit-msg ]; then
+    exec python3 -IB "${0%/*}/check-message.py" "$1"
+fi
