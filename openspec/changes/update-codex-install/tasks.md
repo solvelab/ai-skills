@@ -7,26 +7,26 @@
 
 ## 2. Installation
 
-- [ ] 2.1 Cover discovery, rendering, backups and optional hooks in the smoke suite.
-- [ ] 2.2 Implement the installer and sync command.
+- [x] 2.1 Cover discovery, rendering, backups and optional hooks in the smoke suite.
+- [x] 2.2 Implement the installer and sync command.
 
 ## 3. Simulation & Field Proof (MANDATORY)
 
-- [ ] S.1 Run the offline distribution suite.
-- [ ] S.2 Record the case matrix.
-- [ ] S.3 Record escapes.
+- [x] S.1 `bash scripts/smoke-install-scripts.sh` -> smoke: 30/30 cases passed.
+- [x] S.2 Refusals 12/12, successful paths 18/18.
+- [x] S.3 No gaps in the final matrix. A separate probe covered local hooks on a linked worktree and repeated global opt-in.
 
 ## 4. Quality Gates (MANDATORY)
 
-- [ ] Q.1 Check skill frontmatter.
-- [ ] Q.2 Check English content.
-- [ ] Q.3 Check trigger changes.
-- [ ] Q.4 Check rule reuse.
-- [ ] Q.5 Check identifier locale.
+- [x] Q.1 Check skill frontmatter.
+- [x] Q.2 Check English content.
+- [x] Q.3 No skill triggers changed.
+- [x] Q.4 Reused the terse body and canonical attribution patterns.
+- [x] Q.5 Check identifier locale.
 
 ## 5. Validation & Closure (MANDATORY)
 
-- [ ] V.1 Validate the change strictly.
-- [ ] V.2 Confirm discovery count.
-- [ ] V.3 Document setup and recovery.
+- [x] V.1 Validate the change strictly.
+- [x] V.2 `npx -y skills add . --list` -> Found 42 skills.
+- [x] V.3 Document setup and recovery.
 - [ ] V.4 Archive on a separate branch after merge.
