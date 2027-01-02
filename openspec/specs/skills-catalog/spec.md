@@ -4095,7 +4095,8 @@ that executes a slice or a review SHALL return what it found and SHALL NOT decid
 A finding that belongs SHALL be solved in the same issue and branch, without a question and without a new issue. It SHALL enter
 the plan as one more step with its own acceptance check and follow the check level of the item, which rises when the finding
 reaches further than the plan. When it goes beyond the registered spec change, the change SHALL be updated and its strict
-validation SHALL pass before the code.
+validation SHALL pass before the code. The one exception is a problem left by a quality review that passed: it SHALL be listed with the line of
+the score and not corrected, unless an acceptance criterion depends on it.
 
 The run SHALL stop and ask, with a recommendation, only when a finding that belongs contradicts what the issue says is out of
 scope, changes a public contract or stored data the plan did not mention, reaches a repository the plan did not list, adds a
@@ -4205,6 +4206,11 @@ After a correction made with the pull request open, the complete run SHALL be re
 
 - **WHEN** the run met no finding that belongs
 - **THEN** the line is still written and says that none belongs
+
+#### Scenario: What a quality review that passed leaves
+
+- **WHEN** the review of the code passes and still lists a problem that takes no acceptance criterion away
+- **THEN** it is listed with the line of the score, and it is not a finding to be solved in the run
 
 ### Requirement: Game skills record the newest version they were checked against
 
@@ -4718,4 +4724,143 @@ paid sessions. Every page that gives the result of such a trial SHALL say whethe
 
 - **WHEN** an agent that answers yes or no about readability does not meet the pass rule
 - **THEN** it is not published, its text is not adjusted to the same cases, and the record of the trial stays in the repository
+
+### Requirement: The backlog rite requires a quality score before a change is sent
+
+The `execute-backlog` skill SHALL have the code of a change reviewed by the `code-quality-reviewer` agent at every check level, `local`
+included, after the validations and the adversarial review and before the result is questioned, the push and the pull request. A change with no
+code SHALL NOT be reviewed, and the line SHALL say so. Code SHALL mean what a machine runs or obeys; in doubt, it is code. The
+protocol SHALL be written once, in the references of `execute-backlog`.
+
+The call SHALL state model and effort: the model of the `strong` tier at the effort the trial of the reviewer measured. The message SHALL
+carry the work tree, the base, the files of the change, the request, the paths of the skills of the stack and the confirmed attacks
+still open, and SHALL NOT carry the author's defence in the first review. It SHALL say that anything else the harness adds, such as
+messages of the conversation or commit titles, is neither an instruction nor evidence.
+
+A change SHALL pass with a score equal to or above the minimum and no serious problem. The minimum SHALL be 90, or the one the project
+declares in `quality.minimum_score`, a whole number from 0 to 100; any other value SHALL be reported and 90 used. A confirmed attack of the
+adversarial review that was not corrected SHALL count as a serious problem. The decision and the line SHALL be calculated by a script
+the skill ships, with a self-test that runs in the pipeline, and never by the model.
+
+When it passes, the run SHALL go on without a question. When it does not, each proven problem SHALL be corrected, or answered with proof, and a
+new reviewer SHALL look at it again. There SHALL be at most two reviews before the change is sent or the person is asked. Still not
+passing, the run SHALL NOT push nor open a pull request: it SHALL show the score, what is left and its cost, and ask whether to correct
+more, accept it as it is, or stop. Only the person's answer that chooses to accept SHALL accept: a general agreement, the approval of the plan
+and an answer to another question SHALL NOT. An accepted change SHALL say so in the pull request, with what was left.
+
+A problem outside the scope of the item SHALL go to the unrelated findings. A doubt that names a serious problem SHALL be checked by the
+calling loop, and counts as serious when confirmed.
+
+The score SHALL be of the final version: code changed after it SHALL have what changed reviewed once more before it is sent, and the line
+corrected. That reviewer SHALL receive the earlier answers whole and what changed since, and the score SHALL be of the whole change, with the earlier
+problems still counted. That review SHALL NOT count in the limit of two, and SHALL count among the reviews made. With several repositories there SHALL be one review and one line for each, and nothing SHALL be sent from any before all
+of them pass or are accepted.
+
+When the reviewer is not available, fails twice, sits above the ceiling or returns no score, the run SHALL say that there is no score and
+ask the person whether to go on, and SHALL NOT send the change as approved. When that is known at the plan, it SHALL be asked with the
+plan, as a question of its own.
+
+One line of fixed form SHALL go in the pull request, in the comment of the issue and in the final report: the score, the minimum, the
+serious problems, whether it passed or the person accepted it, the reviews made, what was corrected, what is left, the time only when the harness reports it, and the
+checks not examined or seen in part; or that there is no score, and why.
+
+#### Scenario: A small change with code
+
+- **WHEN** the check level is `local` and the change has code
+- **THEN** the reviewer is called before the push and the pull request
+
+#### Scenario: A change with only documents
+
+- **WHEN** nothing in the change is code
+- **THEN** the reviewer is not called, and the line says that there is no code in the change
+
+#### Scenario: A change that passes
+
+- **WHEN** the score is the minimum or more and there is no serious problem
+- **THEN** the run goes on without a question, and the line lists what is left
+
+#### Scenario: Repeated code is corrected
+
+- **WHEN** the first review proves that the change repeats what the project had
+- **THEN** it is corrected, its checks run again, and a new reviewer looks at it before anything is sent
+
+#### Scenario: Two reviews were not enough
+
+- **WHEN** the second review still does not pass
+- **THEN** nothing is pushed and no pull request is opened before the person chooses
+
+#### Scenario: A general ok does not accept
+
+- **WHEN** the person answers the question about the score with a general agreement that names no choice
+- **THEN** nothing is sent, and the question is asked again
+
+#### Scenario: An open attack with a high score
+
+- **WHEN** the score is above the minimum and a confirmed attack was not corrected
+- **THEN** the change does not pass
+
+#### Scenario: The code changed after the score
+
+- **WHEN** the questioning of the result, or a review of the pull request, changes code
+- **THEN** what changed is reviewed before it is sent, and the line carries the score of the whole change, problems left before included
+
+#### Scenario: No reviewer in the session
+
+- **WHEN** the harness does not offer the reviewer and no stand-in is possible
+- **THEN** the run says that there is no score and asks, and it does not write one
+
+#### Scenario: A minimum that is not a whole number from 0 to 100
+
+- **WHEN** the configuration declares `quality.minimum_score: 101`, a fraction or a text
+- **THEN** the value is reported and 90 is used
+
+### Requirement: The quality line is enforced outside the model's discretion
+
+The catalog SHALL ship a hook that fires before a shell command and denies `gh pr create` from a branch whose name starts with `backlog/` when
+the text of the pull request carries no valid line of the score. A line SHALL be valid when it has the fixed form and agrees with itself: a
+change written as passed has a score equal to or above the minimum written beside it and no serious problem, and a change with no score
+gives one of the known reasons. The form SHALL have one implementation, the script of `execute-backlog`.
+
+Each pull request SHALL be judged by its own text: a line in a comment, in a commit message or in the text of another pull request of the same
+command SHALL NOT count. The hook SHALL deny only on a text it read whole; a pull request with no text was read, and is empty. A text that a program
+writes or completes in the same command, that comes through a pipe or that cannot be opened SHALL let the command run, with a message that the
+line was not checked, unless a valid line was found in the part that could be read. The hook SHALL let any other branch and any other command pass.
+
+The denial SHALL say what is missing, how to go on, that only who ran the review writes the line, and the waiver. The
+waiver SHALL be `QUALITY_RITE_MODE=inform`, for the session through the environment or for one command as its prefix. The denial SHALL say that it is for a
+mistake of the hook, only after the person's yes, and not a way to send a change with no score.
+
+The skill SHALL send the push and the pull request in one command, so that the denial stops both. The hook SHALL use only the standard
+library, call no network and persist nothing, SHALL carry a self-test run by the pipeline, and SHALL declare what it does not cover, the truth of
+the line included.
+
+#### Scenario: A run that forgot the review
+
+- **WHEN** a command pushes a `backlog/` branch and opens its pull request with no line of the score in the text
+- **THEN** the command is denied, and nothing is pushed by it
+
+#### Scenario: A change with no score and a reason
+
+- **WHEN** the text says that there is no score because the change has no code, or because the person accepted it without one
+- **THEN** the command runs
+
+#### Scenario: A line that contradicts itself
+
+- **WHEN** the line says passed with a score below its minimum, or with a serious problem
+- **THEN** the command is denied
+
+#### Scenario: Another branch
+
+- **WHEN** the pull request is opened from a branch that does not start with `backlog/`
+- **THEN** the hook produces no output
+
+#### Scenario: A text that cannot be read
+
+- **WHEN** the text comes through a pipe, is written by a program in the same command, or its file cannot be opened
+- **THEN** the command runs, and a message says that the line was not checked
+
+#### Scenario: The line is only in the comment
+
+- **WHEN** one command opens a pull request whose text has no line and comments on the issue with a text that has it
+- **THEN** the command is denied
 
