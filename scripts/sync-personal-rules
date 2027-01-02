@@ -77,6 +77,22 @@ def install(global_hooks):
                                  stdout=subprocess.PIPE, text=True)
         if current.returncode != 1 and (current.returncode or set(current.stdout.splitlines()) != {str(GLOBAL)}):
             sys.exit("Cannot install --git-hooks over an existing global core.hooksPath")
+        # includeIf may supply this value only inside the catalog.
+        direct = subprocess.run(["git", "config", "--global", "--no-includes", "--get",
+                                 "core.hooksPath"], stdout=subprocess.DEVNULL)
+        if direct.returncode not in (0, 1):
+            sys.exit("Cannot read global core.hooksPath")
+        if direct.returncode == 1:
+            # Git cannot expose values in inactive includeIf branches. A global
+            # write after such an include could silently mask another checkout's hooks.
+            conditions = subprocess.run(
+                ["git", "-C", str(ROOT), "config", "--global", "--includes", "--name-only",
+                 "--get-regexp", r"^includeif\..*\.path$"],
+                stdout=subprocess.PIPE, text=True)
+            catalog_only = f"includeif.gitdir:{ROOT}/.git.path"
+            if conditions.returncode not in (0, 1) or any(
+                    key != catalog_only for key in conditions.stdout.splitlines()):
+                sys.exit("Cannot safely set core.hooksPath with conditional Git includes")
     for skill in (ROOT / "skills").glob("*/SKILL.md"):
         link(skill.parent, HOME / ".agents/skills" / skill.parent.name)
     publish(SYNC, Path(__file__).read_bytes(), 0o700)
@@ -104,11 +120,6 @@ def install(global_hooks):
                    p4-changelist p4-prepare-changelist p4-post-changelist p4-pre-submit""".split()
         for name in names:
             link(GLOBAL / "dispatch", GLOBAL / name)
-        # includeIf may supply this value only inside the catalog.
-        direct = subprocess.run(["git", "config", "--global", "--no-includes", "--get",
-                                 "core.hooksPath"], stdout=subprocess.DEVNULL)
-        if direct.returncode not in (0, 1):
-            sys.exit("Cannot read global core.hooksPath")
         if direct.returncode == 1:
             subprocess.run(["git", "config", "--global", "core.hooksPath", str(GLOBAL)], check=True)
 

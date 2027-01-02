@@ -141,7 +141,10 @@ bypass those hooks. Reinstall after adding skills or updating the installed scri
 
 **Optional global commit checks affect every repository.** Run
 `bash ~/ai-skills/install.sh --tool codex --git-hooks` to set the global `core.hooksPath`
-to `~/.config/git/ai-skills-hooks`. A different global path stops installation. The dispatcher
+to `~/.config/git/ai-skills-hooks`. A different global path stops installation. Before
+setting a new path, the installer also refuses conditional includes other than an exact
+`gitdir` match for the catalog. Git cannot show the hook paths of inactive conditions.
+Use the default installation without `--git-hooks` in that case. The dispatcher
 runs standard local hooks from the common Git directory and checks the final commit message for
 attribution and co-author trailers. Repository-specific hook paths take precedence.
 

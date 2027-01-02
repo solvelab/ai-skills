@@ -187,6 +187,16 @@ finish accept "install: clone-local sync"
 
 run "$H" git config --file "$H/conditional" core.hooksPath "$H/.config/git/ai-skills-hooks"
 run "$H" git config --global "includeIf.gitdir:$C/.git.path" "$H/conditional"
+run "$H" git config --file "$H/custom" core.hooksPath /custom
+run "$H" git config --global "includeIf.gitdir:$H/other/.git.path" "$H/custom"
+run "$H" git config --global core.editor vi
+cp "$H/.gitconfig" "$H/before"
+run "$H" bash "$ROOT/install.sh" --tool codex --git-hooks
+want_rc_not 0
+want_out "conditional Git includes"
+want "conditional paths unchanged" cmp "$H/before" "$H/.gitconfig"
+finish refuse "install: never mask another checkout's conditional hooks"
+run "$H" git config --global --unset "includeIf.gitdir:$H/other/.git.path"
 run "$H" bash "$ROOT/install.sh" --tool codex --git-hooks
 want_rc 0
 run "$H" git config --global --no-includes --get core.hooksPath
